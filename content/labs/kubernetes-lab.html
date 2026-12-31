@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kubernetes on RHEL 9 – Interactive Lab Simulator</title>
+<style>
+:root{--bg:#0d1117;--panel:#161b22;--panel2:#1f2630;--bd:#30363d;--tx:#e6edf3;--mut:#8b949e;--acc:#326ce5;--ok:#3fb950;--warn:#d29922;--err:#f85149;--term:#0a0e14;--tt:#c9d1d9}
+body.light{--bg:#f6f8fa;--panel:#fff;--panel2:#eef1f5;--bd:#d0d7de;--tx:#1f2328;--mut:#57606a;--term:#0a0e14;--tt:#c9d1d9}
+*{box-sizing:border-box}body{margin:0;font-family:Segoe UI,system-ui,sans-serif;background:var(--bg);color:var(--tx);height:100vh;display:flex;flex-direction:column}
+header{display:flex;align-items:center;gap:12px;padding:10px 16px;background:var(--panel);border-bottom:1px solid var(--bd)}
+header h1{font-size:17px;margin:0;flex:1}header h1 span{color:var(--acc)}
+.btn{background:var(--panel2);color:var(--tx);border:1px solid var(--bd);border-radius:6px;padding:6px 11px;cursor:pointer;font-size:13px}
+.btn:hover{border-color:var(--acc)}.btn.pri{background:var(--acc);color:#fff;border-color:var(--acc)}
+.prog{width:180px;height:8px;background:var(--panel2);border-radius:4px;overflow:hidden}.prog div{height:100%;background:var(--ok);width:0}
+main{flex:1;display:flex;min-height:0}
+nav{width:250px;background:var(--panel);border-right:1px solid var(--bd);overflow:auto;padding:8px}
+nav .lab{padding:8px 10px;border-radius:6px;cursor:pointer;font-size:13px;display:flex;justify-content:space-between;gap:6px}
+nav .lab:hover{background:var(--panel2)}nav .lab.act{background:var(--acc);color:#fff}
+nav .sec{font-size:11px;text-transform:uppercase;color:var(--mut);margin:12px 8px 4px;letter-spacing:.06em}
+.mid{flex:1;display:flex;flex-direction:column;min-width:0}
+.tabs{display:flex;gap:4px;padding:8px 12px 0;background:var(--bg)}
+.tab{padding:7px 14px;border:1px solid var(--bd);border-bottom:none;border-radius:6px 6px 0 0;cursor:pointer;font-size:13px;background:var(--panel2)}
+.tab.act{background:var(--panel);font-weight:600}
+.pane{flex:1;display:none;min-height:0}.pane.act{display:flex}
+#termWrap{flex:1;flex-direction:column;background:var(--term);margin:0 12px 12px;border:1px solid var(--bd);border-radius:0 6px 6px 6px}
+#hosts{display:flex;gap:6px;padding:6px 10px;border-bottom:1px solid #222;font-size:12px;color:#8b949e;align-items:center}
+#hosts .h{padding:2px 8px;border-radius:10px;border:1px solid #30363d;cursor:pointer}#hosts .h.act{background:#326ce5;color:#fff;border-color:#326ce5}
+#term{flex:1;overflow:auto;padding:10px 12px;font-family:Consolas,Menlo,monospace;font-size:13px;color:var(--tt);white-space:pre-wrap;word-break:break-word}
+#term .p{color:#7ee787}#term .e{color:#ff7b72}#term .w{color:#e3b341}#term .i{color:#79c0ff}#term .s{color:#56d364;font-weight:bold}
+#inl{display:flex;padding:0 12px 10px;font-family:Consolas,Menlo,monospace;font-size:13px;color:#7ee787;background:var(--term)}
+#cmd{flex:1;background:transparent;border:none;outline:none;color:#e6edf3;font:inherit;margin-left:6px}
+.doc{overflow:auto;padding:16px 22px;background:var(--panel);margin:0 12px 12px;border:1px solid var(--bd);border-radius:0 6px 6px 6px;flex:1;font-size:14px;line-height:1.55}
+.doc h2{margin-top:0;color:var(--acc)}.doc h3{margin-bottom:4px}.doc code,.doc pre{font-family:Consolas,monospace;background:var(--panel2);border-radius:4px;padding:1px 5px;font-size:12.5px}.doc pre{padding:10px;overflow:auto}
+.doc table{border-collapse:collapse;width:100%;font-size:13px}.doc td,.doc th{border:1px solid var(--bd);padding:5px 8px;text-align:left;vertical-align:top}
+aside{width:360px;background:var(--panel);border-left:1px solid var(--bd);overflow:auto;padding:14px}
+aside h2{font-size:16px;margin:0 0 4px}aside .intro{font-size:13px;color:var(--mut);margin-bottom:10px}
+.task{border:1px solid var(--bd);border-radius:8px;padding:10px;margin-bottom:8px;font-size:13px;background:var(--panel2)}
+.task.done{border-color:var(--ok)}.task.cur{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
+.task b{display:block;margin-bottom:3px}.task .st{float:right;font-size:12px}
+.task code{font-family:Consolas,monospace;background:var(--bg);padding:1px 4px;border-radius:3px;font-size:12px}
+.hint{display:none;margin-top:6px;padding:6px 8px;border-left:3px solid var(--warn);background:var(--bg);font-family:Consolas,monospace;font-size:12px;white-space:pre-wrap}
+.hint.show{display:block}.task .hb{font-size:11px;margin-top:6px;cursor:pointer;color:var(--acc);background:none;border:none;padding:0}
+#ed{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;z-index:9}
+#ed .box{background:var(--panel);border:1px solid var(--bd);border-radius:8px;width:min(760px,95vw);padding:12px}
+#ed textarea{width:100%;height:55vh;background:var(--term);color:#e6edf3;font-family:Consolas,monospace;font-size:13px;border:1px solid var(--bd);border-radius:6px;padding:10px}
+#ed .row{display:flex;gap:8px;justify-content:flex-end;margin-top:8px;align-items:center}#ed .row span{flex:1;color:var(--mut);font-size:12px}
+.toast{position:fixed;bottom:20px;right:20px;background:var(--ok);color:#fff;padding:10px 16px;border-radius:8px;display:none;z-index:10}
+@media(max-width:1000px){aside{width:280px}nav{width:190px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>☸️ <span>Kubernetes on RHEL 9</span> – Interactive Lab Simulator</h1>
+  <div class="prog" title="Overall progress"><div id="pbar"></div></div><span id="ptxt" style="font-size:12px;color:var(--mut)"></span>
+  <button class="btn" id="ffBtn" title="Instantly build a working 3-node cluster">⚡ Fast-forward cluster</button>
+  <button class="btn" id="resetBtn">↺ Reset</button>
+  <button class="btn" id="themeBtn">🌓</button>
+</header>
+<main>
+  <nav id="nav"></nav>
+  <div class="mid">
+    <div class="tabs"><div class="tab act" data-p="termWrap">🖥️ Terminal</div><div class="tab" data-p="concept">📘 Lab Concepts</div><div class="tab" data-p="cheat">📋 Cheat Sheet</div><div class="tab" data-p="arch">🏗️ Architecture</div></div>
+    <div class="pane act" id="termWrap">
+      <div id="hosts">Hosts: <span class="h" data-h="cp1">cp1 (control-plane)</span><span class="h" data-h="worker1">worker1</span><span class="h" data-h="worker2">worker2</span><span style="flex:1"></span><span>type <b>help</b> · ↑↓ history · Tab complete</span></div>
+      <div id="term"></div>
+      <div id="inl"><span id="prompt"></span><input id="cmd" autocomplete="off" spellcheck="false" autofocus></div>
+    </div>
+    <div class="pane doc" id="concept"></div>
+    <div class="pane doc" id="cheat"></div>
+    <div class="pane doc" id="arch"></div>
+  </div>
+  <aside id="side"></aside>
+</main>
+<div id="ed"><div class="box"><div style="margin-bottom:6px;font-family:Consolas,monospace" id="edName"></div><textarea id="edTx" spellcheck="false"></textarea>
+<div class="row"><span>Simulated editor (vi/nano). Save writes the file on the current host.</span><button class="btn" id="edCancel">Cancel</button><button class="btn pri" id="edSave">Save (:wq)</button></div></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+const $=s=>document.querySelector(s), $$=s=>document.querySelectorAll(s);
+const KEY='k8sRhel9Lab_v1';
+const T=$('#term');
+function H(){return{hn:'localhost',swap:true,fstab:false,se:'Enforcing',mods:false,sysctl:false,fw:false,repo:false,dockrepo:false,ctd:false,ctdOn:false,cg:false,kube:false,kubelet:false}}
+function fresh(){return{host:'cp1',hosts:{cp1:H(),worker1:H(),worker2:H()},cl:{init:false,kc:false,cni:false,metrics:false,ingress:false,helm:false,repos:[],releases:[],snap:false},nodes:{},ns:['default','kube-system','kube-public','kube-node-lease'],deps:[],pods:[],svcs:[],res:[],files:{},pm:{images:['registry.access.redhat.com/ubi9/ubi:latest'],reg:false,pushed:[]},done:{},lab:0,setupDone:{}}}
+let S=load()||fresh();
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function load(){try{return JSON.parse(localStorage.getItem(KEY))}catch(e){return null}}
+const rnd=n=>Math.random().toString(36).slice(2,2+n);
+const hx=()=>Math.random().toString(16).slice(2,12);
+const esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+function out(t,c){const d=document.createElement('div');if(c)d.className=c;d.innerHTML=esc(t);T.appendChild(d);T.scrollTop=T.scrollHeight}
+function table(rows){if(!rows.length)return'';const w=rows[0].map((_,i)=>Math.max(...rows.map(r=>String(r[i]).length))+3);return rows.map(r=>r.map((c,i)=>String(c).padEnd(w[i])).join('').trimEnd()).join('\n')}
+const cur=()=>S.hosts[S.host];
+const ips={cp1:'192.168.50.10',worker1:'192.168.50.11',worker2:'192.168.50.12'};
+
+/* ---------- cluster model ---------- */
+function nodeReady(n){return S.cl.cni && S.hosts[n].kubelet && S.hosts[n].ctdOn}
+function schedNodes(dep){return Object.keys(S.nodes).filter(n=>{const N=S.nodes[n];if(!nodeReady(n)||N.cordon)return false;
+  if(N.taints.some(t=>/NoSchedule/.test(t))&&!(dep&&dep.tol))return false;
+  if(dep&&dep.sel){for(const k in dep.sel)if(N.labels[k]!==dep.sel[k])return false}return true})}
+const badImg=i=>/latesst|doesnotexist|nginx:9|ngnix/.test(i);
+function status(p,dep){if(!p.node)return'Pending';if(!nodeReady(p.node))return'Unknown';if(badImg(p.image))return'ImagePullBackOff';
+  if(dep&&dep.needEnv&&!(dep.env||{})[dep.needEnv])return'CrashLoopBackOff';
+  if(p.pvc){const c=S.res.find(r=>r.kind==='PersistentVolumeClaim'&&r.name===p.pvc);if(!c||c.status!=='Bound')return'Pending'}
+  return p.done?'Completed':'Running'}
+let rr=0;
+function reconcile(){
+  for(const d of S.deps){
+    let mine=S.pods.filter(p=>p.owner===d.name&&p.ns===d.ns);
+    mine.filter(p=>p.image!==d.image||p.hash!==d.hash).forEach(p=>S.pods.splice(S.pods.indexOf(p),1));
+    mine=S.pods.filter(p=>p.owner===d.name&&p.ns===d.ns);
+    while(mine.length>d.replicas){const p=mine.pop();S.pods.splice(S.pods.indexOf(p),1)}
+    const nodes=d.ds?null:schedNodes(d);
+    if(d.ds){schedNodes(d).forEach(n=>{if(!mine.find(p=>p.node===n))S.pods.push(mkPod(d,n))});}
+    else while(mine.length<d.replicas){const p=mkPod(d,nodes.length?nodes[rr++%nodes.length]:null);S.pods.push(p);mine.push(p)}
+    // reschedule pending / pods on cordoned-drained nodes
+    S.pods.filter(p=>p.owner===d.name&&!p.node).forEach(p=>{const n=schedNodes(d);if(n.length)p.node=n[rr++%n.length]});
+  }
+  S.pods.forEach(p=>{if(!p.node&&!p.owner){const n=schedNodes(null);if(n.length)p.node=n[0]}
+    const d=S.deps.find(x=>x.name===p.owner&&x.ns===p.ns);p.status=status(p,d);
+    if(p.status==='CrashLoopBackOff')p.restarts=(p.restarts||0)+1});
+  S.res.filter(r=>r.kind==='PersistentVolumeClaim'&&r.status!=='Bound').forEach(c=>{
+    const pv=S.res.find(r=>r.kind==='PersistentVolume'&&!r.claim&&parseInt(r.size)>=parseInt(c.size));
+    if(pv){pv.claim=c.ns+'/'+c.name;c.status='Bound';c.vol=pv.name}else if(S.cl.sc){c.status='Bound';c.vol='pvc-'+hx()}});
+}
+function mkPod(d,node){return{name:d.name+(d.ds||d.sts?'-':'-'+d.hash+'-')+(d.sts?S.pods.filter(p=>p.owner===d.name).length:rnd(5)),ns:d.ns,owner:d.name,hash:d.hash,image:d.image,node,labels:Object.assign({app:d.name},d.labels||{}),restarts:0,pvc:d.pvc}}
+function mkDep(name,image,rep,ns,extra){const d=Object.assign({name,image,replicas:rep,ns:ns||'default',hash:hx().slice(0,9),rev:1,hist:[image],env:{}},extra||{});S.deps.push(d);reconcile();return d}
+function findDep(n,ns){return S.deps.find(d=>d.name===n&&d.ns===ns)}
+function hasNs(n){return S.ns.includes(n)}
+
+/* ---------- fast-forward ---------- */
+function ensureCluster(){
+  for(const h of ['cp1','worker1','worker2'])Object.assign(S.hosts[h],{hn:h,swap:false,fstab:true,se:'Permissive',mods:true,sysctl:true,fw:true,repo:true,dockrepo:true,ctd:true,ctdOn:true,cg:true,kube:true,kubelet:true});
+  Object.assign(S.cl,{init:true,kc:true,cni:true});
+  if(!S.nodes.cp1)S.nodes.cp1={roles:'control-plane',taints:['node-role.kubernetes.io/control-plane:NoSchedule'],labels:{},cordon:false};
+  for(const w of['worker1','worker2'])if(!S.nodes[w])S.nodes[w]={roles:'<none>',taints:[],labels:{},cordon:false};
+  if(!S.ns.includes('calico-system'))S.ns.push('calico-system','tigera-operator');
+  reconcile();save();
+}
+
+/* ---------- LAB DEFINITIONS ---------- */
+const R=(re)=>(c)=>re.test(c);
+const LABS=[
+{sec:'Build the Cluster',t:'1. Prepare RHEL 9 Nodes',cluster:false,
+ intro:'Every node (control plane and workers) needs the same OS prep. Do it on cp1 first, then switch with "ssh worker1" / "ssh worker2" (or click the host tabs).',
+ concept:`<h2>Preparing RHEL 9 for Kubernetes</h2><p>kubeadm runs <b>preflight checks</b> that fail if the host isn't ready. The kubelet expects:</p><ul><li><b>Swap off</b> – the kubelet by default refuses to run with swap enabled (memory accounting/QoS guarantees).</li><li><b>Kernel modules</b> – <code>overlay</code> (container image layers) and <code>br_netfilter</code> (lets iptables/nftables see bridged pod traffic).</li><li><b>sysctl</b> – <code>net.bridge.bridge-nf-call-iptables=1</code> and <code>net.ipv4.ip_forward=1</code> so pod traffic can be routed between nodes.</li><li><b>SELinux</b> – commonly set to permissive for labs. In production keep enforcing and use container-selinux policies.</li><li><b>firewalld</b> – open the control-plane and node ports, or the cluster can't talk.</li></ul>
+<h3>Ports</h3><table><tr><th>Role</th><th>Port</th><th>Purpose</th></tr><tr><td>Control plane</td><td>6443/tcp</td><td>kube-apiserver</td></tr><tr><td>Control plane</td><td>2379-2380/tcp</td><td>etcd</td></tr><tr><td>All</td><td>10250/tcp</td><td>kubelet API</td></tr><tr><td>Control plane</td><td>10257, 10259/tcp</td><td>controller-manager, scheduler</td></tr><tr><td>Workers</td><td>30000-32767/tcp</td><td>NodePort services</td></tr><tr><td>All (Calico)</td><td>179/tcp, 4789/udp</td><td>BGP / VXLAN</td></tr></table>
+<h3>Persisting settings</h3><pre>cat &lt;&lt;EOF | sudo tee /etc/modules-load.d/k8s.conf
+overlay
+br_netfilter
+EOF
+cat &lt;&lt;EOF | sudo tee /etc/sysctl.d/k8s.conf
+net.bridge.bridge-nf-call-iptables  = 1
+net.bridge.bridge-nf-call-ip6tables = 1
+net.ipv4.ip_forward                 = 1
+EOF</pre><p>In this simulator, <code>vi /etc/sysctl.d/k8s.conf</code> opens a pre-filled editor, or just run the commands.</p>`,
+ tasks:[
+ ['Set the hostname','On cp1 set the hostname to <code>cp1</code> (repeat on workers with their names).','hostnamectl set-hostname cp1',(c)=>S.hosts.cp1.hn==='cp1'],
+ ['Disable swap now and at boot','Turn swap off and comment it out of /etc/fstab.','swapoff -a\nsed -i \'/ swap / s/^/#/\' /etc/fstab',()=>!S.hosts.cp1.swap&&S.hosts.cp1.fstab],
+ ['SELinux to permissive','Set SELinux permissive now and in /etc/selinux/config.','setenforce 0\nsed -i \'s/^SELINUX=enforcing/SELINUX=permissive/\' /etc/selinux/config',()=>S.hosts.cp1.se==='Permissive'],
+ ['Load kernel modules','Load overlay and br_netfilter.','modprobe overlay\nmodprobe br_netfilter',()=>S.hosts.cp1.mods],
+ ['Apply sysctl settings','Create /etc/sysctl.d/k8s.conf and apply it.','vi /etc/sysctl.d/k8s.conf   (save)\nsysctl --system',()=>S.hosts.cp1.sysctl],
+ ['Open firewall ports','Open 6443, 2379-2380, 10250, 10257, 10259 (cp) and reload.','firewall-cmd --permanent --add-port={6443,2379-2380,10250,10257,10259}/tcp\nfirewall-cmd --reload',()=>S.hosts.cp1.fw],
+ ['Prep both workers','ssh to worker1 and worker2 and repeat: hostname, swap, SELinux, modules, sysctl, firewall (10250, 30000-32767/tcp).','ssh worker1\nhostnamectl set-hostname worker1\nswapoff -a; sed -i \'/ swap / s/^/#/\' /etc/fstab\nsetenforce 0\nmodprobe overlay; modprobe br_netfilter\nsysctl --system\nfirewall-cmd --permanent --add-port={10250,30000-32767}/tcp; firewall-cmd --reload\nexit',()=>['worker1','worker2'].every(h=>{const x=S.hosts[h];return!x.swap&&x.mods&&x.sysctl&&x.fw})]
+ ]},
+{sec:'Build the Cluster',t:'2. Container Runtime & Kube Tools',cluster:false,
+ intro:'Install containerd (CRI runtime) and kubeadm/kubelet/kubectl on ALL three nodes.',
+ concept:`<h2>Container runtime (CRI) and Kubernetes packages</h2><p>Kubernetes no longer talks to Docker directly; the kubelet uses the <b>Container Runtime Interface</b>. Common choices on RHEL 9 are <b>containerd</b> (from the Docker CE repo) or <b>CRI-O</b>. This lab uses containerd.</p><h3>Cgroup driver</h3><p>RHEL 9 uses <b>systemd + cgroup v2</b>. The kubelet defaults to the <code>systemd</code> cgroup driver, so containerd must match: set <code>SystemdCgroup = true</code> in <code>/etc/containerd/config.toml</code>. A mismatch causes pods to restart randomly.</p><h3>Kubernetes repo</h3><pre>[kubernetes]
+name=Kubernetes
+baseurl=https://pkgs.k8s.io/core:/stable:/v1.31/rpm/
+enabled=1
+gpgcheck=1
+gpgkey=https://pkgs.k8s.io/core:/stable:/v1.31/rpm/repodata/repomd.xml.key
+exclude=kubelet kubeadm kubectl cri-tools kubernetes-cni</pre><p>The <code>exclude</code> line stops a routine <code>dnf update</code> from upgrading the cluster accidentally, so install with <code>--disableexcludes=kubernetes</code>. Pin the minor version you want to run; the version shown here is just an example.</p><p>The kubelet will crash-loop until <code>kubeadm init/join</code> gives it a config. <b>That's expected.</b></p>`,
+ tasks:[
+ ['Add the Docker CE repo','Add the repo that provides containerd.io.','dnf config-manager --add-repo https://download.docker.com/linux/rhel/docker-ce.repo',()=>S.hosts.cp1.dockrepo],
+ ['Install containerd','Install containerd.io.','dnf install -y containerd.io',()=>S.hosts.cp1.ctd],
+ ['Configure systemd cgroups','Generate the default config and set SystemdCgroup = true.','containerd config default > /etc/containerd/config.toml\nsed -i \'s/SystemdCgroup = false/SystemdCgroup = true/\' /etc/containerd/config.toml',()=>S.hosts.cp1.cg],
+ ['Start containerd','Enable and start containerd.','systemctl enable --now containerd',()=>S.hosts.cp1.ctdOn],
+ ['Add the Kubernetes repo','Create /etc/yum.repos.d/kubernetes.repo.','vi /etc/yum.repos.d/kubernetes.repo   (save)',()=>S.hosts.cp1.repo],
+ ['Install kubeadm, kubelet, kubectl','Install the tools and enable kubelet.','dnf install -y kubelet kubeadm kubectl --disableexcludes=kubernetes\nsystemctl enable --now kubelet',()=>S.hosts.cp1.kube&&S.hosts.cp1.kubelet],
+ ['Repeat on the workers','Do the same on worker1 and worker2.','ssh worker1  (repeat every step)  exit\nssh worker2  (repeat)  exit',()=>['worker1','worker2'].every(h=>S.hosts[h].ctdOn&&S.hosts[h].kube&&S.hosts[h].kubelet&&S.hosts[h].cg)]
+ ]},
+{sec:'Build the Cluster',t:'3. Initialize the Control Plane',cluster:false,
+ intro:'Run kubeadm init on cp1, set up kubectl, and install a pod network (CNI).',
+ concept:`<h2>kubeadm init</h2><p><code>kubeadm init</code> generates the cluster PKI (<code>/etc/kubernetes/pki</code>), writes static pod manifests to <code>/etc/kubernetes/manifests</code> (apiserver, etcd, controller-manager, scheduler), and the kubelet starts them.</p><ul><li><code>--pod-network-cidr</code> must match what your CNI expects (Calico default 192.168.0.0/16. Pick a range that doesn't overlap your LAN.)</li><li><code>--apiserver-advertise-address</code> is the IP the API server listens on.</li><li>For HA, use <code>--control-plane-endpoint</code> with a load balancer VIP from day one.</li></ul><h3>kubeconfig</h3><p><code>/etc/kubernetes/admin.conf</code> holds cluster-admin credentials. Copy it to <code>~/.kube/config</code>. Treat it like a root password.</p><h3>Why nodes are NotReady</h3><p>Until a CNI plugin is installed, nodes report <b>NotReady</b> and CoreDNS stays Pending. Calico, Cilium and Flannel are common choices.</p>`,
+ tasks:[
+ ['Pre-pull images (optional but good practice)','Pull the control-plane images.','kubeadm config images pull',R(/kubeadm config images pull/)],
+ ['Initialize the cluster','Run kubeadm init with a pod CIDR.','kubeadm init --pod-network-cidr=10.244.0.0/16 --apiserver-advertise-address=192.168.50.10',()=>S.cl.init],
+ ['Configure kubectl','Copy admin.conf to ~/.kube/config.','mkdir -p $HOME/.kube\ncp -i /etc/kubernetes/admin.conf $HOME/.kube/config\nchown $(id -u):$(id -g) $HOME/.kube/config',()=>S.cl.kc],
+ ['Check node status','The node should show NotReady (no CNI yet).','kubectl get nodes',R(/kubectl get (nodes|no)\b/)],
+ ['Install Calico CNI','Apply the Calico operator and custom resources.','kubectl create -f https://raw.githubusercontent.com/projectcalico/calico/v3.28.0/manifests/tigera-operator.yaml\nkubectl create -f https://raw.githubusercontent.com/projectcalico/calico/v3.28.0/manifests/custom-resources.yaml',()=>S.cl.cni],
+ ['Verify system pods','All kube-system and calico-system pods should be Running.','kubectl get pods -A',R(/kubectl get (pods|po) (-A|--all-namespaces)/)]
+ ]},
+{sec:'Build the Cluster',t:'4. Join Worker Nodes',cluster:false,
+ intro:'Join worker1 and worker2 using the token printed by kubeadm init.',
+ concept:`<h2>Joining nodes</h2><p><code>kubeadm join</code> uses a <b>bootstrap token</b> (valid 24h by default) and the <b>CA cert hash</b> to securely trust the API server. If you lose it or it expires:</p><pre>kubeadm token create --print-join-command</pre><p>Workers are labeled with no role. You can add one: <code>kubectl label node worker1 node-role.kubernetes.io/worker=</code></p><h3>Control-plane taint</h3><p>The control-plane node has the taint <code>node-role.kubernetes.io/control-plane:NoSchedule</code>, so normal workloads land only on workers. On a single-node lab you can remove it with <code>kubectl taint nodes cp1 node-role.kubernetes.io/control-plane-</code>.</p>`,
+ tasks:[
+ ['Get a join command','On cp1, print a fresh join command.','kubeadm token create --print-join-command',R(/kubeadm token create.*--print-join-command/)],
+ ['Join worker1','ssh to worker1 and run the join command.','ssh worker1\nkubeadm join 192.168.50.10:6443 --token <token> --discovery-token-ca-cert-hash sha256:<hash>\nexit',()=>!!S.nodes.worker1],
+ ['Join worker2','Same for worker2.','ssh worker2\nkubeadm join ...\nexit',()=>!!S.nodes.worker2],
+ ['Label the workers','Give both workers the worker role label.','kubectl label node worker1 node-role.kubernetes.io/worker=\nkubectl label node worker2 node-role.kubernetes.io/worker=',()=>['worker1','worker2'].every(w=>S.nodes[w]&&S.nodes[w].labels['node-role.kubernetes.io/worker']!==undefined)],
+ ['Verify the cluster','All 3 nodes Ready. Check wide output too.','kubectl get nodes -o wide',R(/kubectl get (nodes|no) -o wide/)],
+ ['Check cluster info','View the API endpoint and component status.','kubectl cluster-info',R(/kubectl cluster-info/)]
+ ]},
+{sec:'Using the Cluster',t:'5. Pods & Namespaces',cluster:true,
+ intro:'Run your first pods, inspect them, and organize workloads with namespaces.',
+ concept:`<h2>Pods</h2><p>A <b>Pod</b> is the smallest deployable unit: one or more containers sharing a network namespace (same IP, localhost) and volumes. Pods are <b>ephemeral</b>. If a bare pod's node dies, it's gone. That's why you normally use controllers (Deployments).</p><h2>Namespaces</h2><p>Namespaces scope names, RBAC, quotas, and network policies. Defaults: <code>default</code>, <code>kube-system</code>, <code>kube-public</code>, <code>kube-node-lease</code>.</p><pre>kubectl config set-context --current --namespace=dev   # change default ns</pre><h3>Imperative vs. declarative</h3><p><code>kubectl run</code> is imperative. Use <code>--dry-run=client -o yaml</code> to generate YAML, then manage it with <code>kubectl apply -f</code>, which is the GitOps-friendly way.</p>`,
+ tasks:[
+ ['Create a namespace','Create a namespace called dev.','kubectl create namespace dev',()=>hasNs('dev')],
+ ['Run a pod','Run an nginx pod named web in dev.','kubectl run web --image=nginx:1.27 -n dev',()=>S.pods.some(p=>p.name==='web'&&p.ns==='dev')],
+ ['List pods with node placement','See which node it landed on.','kubectl get pods -n dev -o wide',R(/kubectl get (pods|po).*-n dev.*-o wide|kubectl get (pods|po).*-o wide.*-n dev/)],
+ ['Describe the pod','Look at events, IP, and container state.','kubectl describe pod web -n dev',R(/kubectl describe (pod|po) web/)],
+ ['Generate YAML','Use a client dry run to produce a manifest.','kubectl run tools --image=busybox --dry-run=client -o yaml',R(/--dry-run=client -o yaml/)],
+ ['Apply a manifest','Create pod.yaml in the editor and apply it.','vi pod.yaml   (template is pre-filled, then save)\nkubectl apply -f pod.yaml',()=>S.pods.some(p=>p.name==='busybox'&&!p.owner)],
+ ['Exec into a pod','Open a shell inside web.','kubectl exec -it web -n dev -- /bin/sh',R(/kubectl exec -it web/)],
+ ['Delete a pod','Delete the busybox pod.','kubectl delete pod busybox',()=>!S.pods.some(p=>p.name==='busybox')]
+ ]},
+{sec:'Using the Cluster',t:'6. Deployments, Scaling & Rollouts',cluster:true,
+ intro:'Deployments manage ReplicaSets, which manage pods, giving you self-healing, scaling, and rolling updates.',
+ concept:`<h2>Deployment → ReplicaSet → Pods</h2><p>A <b>Deployment</b> declares the desired state (image, replicas). The controller creates a <b>ReplicaSet</b>, which keeps N pods alive. Changing the pod template (e.g. image) creates a new ReplicaSet and does a <b>rolling update</b> (<code>maxSurge</code>/<code>maxUnavailable</code>).</p><ul><li><code>kubectl rollout status|history|undo|restart</code></li><li><code>kubectl scale</code> or a HorizontalPodAutoscaler (needs metrics-server)</li></ul><p>Delete a pod managed by a Deployment and watch it come back. That's self-healing.</p>`,
+ tasks:[
+ ['Create a deployment','Create deployment shop with nginx:1.26 and 3 replicas.','kubectl create deployment shop --image=nginx:1.26 --replicas=3',()=>!!findDep('shop','default')],
+ ['View deployment objects','See the deployment, ReplicaSet and pods together.','kubectl get deploy,rs,pods',R(/kubectl get (deploy|deployments?),(rs|replicasets?)/)],
+ ['Self-healing','Delete one shop pod and confirm a replacement appears.','kubectl get pods\nkubectl delete pod shop-xxxxx-yyyyy\nkubectl get pods',R(/kubectl delete (pod|po) shop-/)],
+ ['Scale up','Scale shop to 5 replicas.','kubectl scale deployment shop --replicas=5',()=>(findDep('shop','default')||{}).replicas===5],
+ ['Rolling update','Update the image to nginx:1.27.','kubectl set image deployment/shop nginx=nginx:1.27\nkubectl rollout status deployment/shop',()=>(findDep('shop','default')||{}).image==='nginx:1.27'],
+ ['Rollout history','View revisions.','kubectl rollout history deployment/shop',R(/kubectl rollout history/)],
+ ['Roll back','Undo to the previous revision.','kubectl rollout undo deployment/shop',()=>{const d=findDep('shop','default');return d&&d.image==='nginx:1.26'&&d.rev>2}]
+ ]},
+{sec:'Using the Cluster',t:'7. Services & Ingress',cluster:true,
+ intro:'Expose pods with stable networking using ClusterIP, NodePort, and Ingress.',
+ concept:`<h2>Services</h2><p>Pod IPs change, but a <b>Service</b> gives a stable virtual IP and DNS name (<code>svc.ns.svc.cluster.local</code>) and load-balances to pods matched by a <b>label selector</b>.</p><table><tr><th>Type</th><th>Reachable from</th></tr><tr><td>ClusterIP</td><td>Inside the cluster only (default)</td></tr><tr><td>NodePort</td><td>Every node's IP on port 30000-32767</td></tr><tr><td>LoadBalancer</td><td>External LB (cloud or MetalLB on-prem)</td></tr><tr><td>ExternalName</td><td>DNS CNAME to an outside name</td></tr></table><p><b>Endpoints/EndpointSlices</b> list the pod IPs behind a Service. If it's empty, your selector is wrong.</p><h2>Ingress</h2><p>An <b>Ingress</b> routes HTTP(S) by host/path to services. It needs an <b>Ingress Controller</b> (ingress-nginx, HAProxy, Traefik). The Gateway API is its newer successor.</p>`,
+ tasks:[
+ ['ClusterIP service','Expose deployment shop on port 80.','kubectl expose deployment shop --port=80 --target-port=80',()=>S.svcs.some(s=>s.name==='shop')],
+ ['Check endpoints','Confirm the service has pod endpoints.','kubectl get endpoints shop',R(/kubectl get (endpoints|ep) shop/)],
+ ['Test from inside the cluster','Run a temporary curl pod against the service DNS name.','kubectl run tmp --rm -it --image=curlimages/curl --restart=Never -- curl http://shop.default.svc.cluster.local',R(/kubectl run .*--rm.*curl.*shop/)],
+ ['NodePort service','Expose shop as NodePort named shop-np.','kubectl expose deployment shop --name=shop-np --type=NodePort --port=80',()=>S.svcs.some(s=>s.name==='shop-np'&&s.type==='NodePort')],
+ ['Reach the NodePort','curl a worker IP on the node port.','kubectl get svc shop-np\ncurl http://192.168.50.11:<nodePort>',R(/curl .*192\.168\.50\.1[12]:3\d{4}/)],
+ ['Install ingress-nginx','Deploy the ingress controller.','kubectl apply -f https://raw.githubusercontent.com/kubernetes/ingress-nginx/controller-v1.11.2/deploy/static/provider/baremetal/deploy.yaml',()=>S.cl.ingress],
+ ['Create an Ingress','Route shop.lab.local to the shop service.','kubectl create ingress shop --rule="shop.lab.local/*=shop:80"\n  (or vi ingress.yaml + kubectl apply -f ingress.yaml)',()=>S.res.some(r=>r.kind==='Ingress')]
+ ]},
+{sec:'Using the Cluster',t:'8. ConfigMaps & Secrets',cluster:true,
+ intro:'Decouple configuration and credentials from container images.',
+ concept:`<h2>ConfigMaps</h2><p>These hold non-sensitive key/value config. You consume them as <b>env vars</b> (<code>envFrom</code>/<code>valueFrom</code>) or as <b>mounted files</b>. Mounted files update automatically; env vars need a pod restart.</p><h2>Secrets</h2><p>Secrets are only <b>base64-encoded, not encrypted</b> by default. Protect them with:</p><ul><li>RBAC (limit get/list on secrets)</li><li><b>Encryption at rest</b> via <code>EncryptionConfiguration</code> on the API server</li><li>External secret stores (Vault, CyberArk, External Secrets Operator)</li></ul><p>Types: <code>generic/Opaque</code>, <code>tls</code>, <code>docker-registry</code>.</p>`,
+ tasks:[
+ ['Create a ConfigMap','Create app-config with LOG_LEVEL=debug.','kubectl create configmap app-config --from-literal=LOG_LEVEL=debug',()=>S.res.some(r=>r.kind==='ConfigMap'&&r.name==='app-config')],
+ ['Create a Secret','Create db-cred with username and password.','kubectl create secret generic db-cred --from-literal=username=app --from-literal=password=S3cr3t!',()=>S.res.some(r=>r.kind==='Secret'&&r.name==='db-cred')],
+ ['Read a secret','Pull the password with jsonpath and decode it.','kubectl get secret db-cred -o jsonpath=\'{.data.password}\' | base64 -d',R(/get secret db-cred.*jsonpath.*base64 -d/)],
+ ['Inject into a deployment','Set env from both into deployment shop.','kubectl set env deployment/shop --from=configmap/app-config\nkubectl set env deployment/shop --from=secret/db-cred',()=>{const d=findDep('shop','default');return d&&d.env&&d.env.LOG_LEVEL&&d.env.password}],
+ ['Create a TLS secret','Create a TLS secret from a cert/key pair.','openssl req -x509 -nodes -newkey rsa:2048 -keyout tls.key -out tls.crt -subj "/CN=shop.lab.local" -days 365\nkubectl create secret tls shop-tls --cert=tls.crt --key=tls.key',()=>S.res.some(r=>r.kind==='Secret'&&r.name==='shop-tls')]
+ ]},
+{sec:'Using the Cluster',t:'9. Persistent Storage',cluster:true,
+ intro:'Give stateful workloads durable storage with PV, PVC, and StorageClasses.',
+ concept:`<h2>Storage model</h2><ul><li><b>PersistentVolume (PV)</b>: a piece of storage (NFS, iSCSI, Ceph, vSphere, local disk) provisioned by an admin or dynamically.</li><li><b>PersistentVolumeClaim (PVC)</b>: a user's request for storage. It binds to a matching PV.</li><li><b>StorageClass</b>: enables <b>dynamic provisioning</b> via a CSI driver (e.g. nfs-subdir-external-provisioner, Longhorn, OpenShift Data Foundation).</li></ul><p>Access modes: <code>RWO</code> (one node), <code>ROX</code>, <code>RWX</code> (many nodes, e.g. NFS), <code>RWOP</code>. Reclaim policy: <code>Retain</code> or <code>Delete</code>.</p><p>On RHEL nodes with NFS, install <code>nfs-utils</code> on every worker, or mounts will fail with <code>bad option</code>.</p>`,
+ tasks:[
+ ['Install NFS client on workers','Needed for NFS-backed volumes (do it on each worker).','ssh worker1\ndnf install -y nfs-utils\nexit',R(/dnf install -y nfs-utils/)],
+ ['Create a PersistentVolume','Create pv.yaml (5Gi NFS) and apply.','vi pv.yaml (save)\nkubectl apply -f pv.yaml',()=>S.res.some(r=>r.kind==='PersistentVolume')],
+ ['Create a PVC','Create pvc.yaml requesting 2Gi and apply.','vi pvc.yaml (save)\nkubectl apply -f pvc.yaml',()=>S.res.some(r=>r.kind==='PersistentVolumeClaim')],
+ ['Confirm binding','The PVC should be Bound.','kubectl get pv,pvc',R(/kubectl get (pv,pvc|pvc,pv|pvc)/)],
+ ['Mount it in a workload','Apply the db deployment that uses the claim.','vi db.yaml (save)\nkubectl apply -f db.yaml',()=>!!findDep('db','default')]
+ ]},
+{sec:'Operating the Cluster',t:'10. Scheduling & Node Maintenance',cluster:true,
+ intro:'Control placement with labels, nodeSelectors, and taints, and safely drain nodes for patching.',
+ concept:`<h2>Placement controls</h2><ul><li><b>nodeSelector / nodeAffinity</b>: the pod chooses nodes with given labels.</li><li><b>Taints</b> (on nodes) repel pods unless the pod has a matching <b>toleration</b>.</li><li><b>Pod anti-affinity / topologySpreadConstraints</b>: spread replicas across nodes or zones.</li><li><b>Resource requests/limits</b>: the scheduler places pods by requests, and limits cap usage (CPU throttled, memory OOMKilled).</li></ul><h2>Patching a node (RHEL monthly patching)</h2><pre>kubectl cordon worker1          # stop new pods
+kubectl drain worker1 --ignore-daemonsets --delete-emptydir-data
+ssh worker1 'dnf -y update &amp;&amp; reboot'
+kubectl uncordon worker1</pre><p>Use <b>PodDisruptionBudgets</b> so drains don't take down too many replicas at once.</p>`,
+ tasks:[
+ ['Label a node','Label worker2 with disk=ssd.','kubectl label node worker2 disk=ssd',()=>S.nodes.worker2&&S.nodes.worker2.labels.disk==='ssd'],
+ ['Use a nodeSelector','Create deployment fast pinned to disk=ssd nodes.','kubectl create deployment fast --image=nginx:1.27 --replicas=2\nkubectl patch deployment fast -p \'{"spec":{"template":{"spec":{"nodeSelector":{"disk":"ssd"}}}}}\'',()=>{const d=findDep('fast','default');return d&&d.sel&&d.sel.disk==='ssd'}],
+ ['Taint a node','Taint worker1 with maint=true:NoSchedule.','kubectl taint nodes worker1 maint=true:NoSchedule',()=>S.nodes.worker1&&S.nodes.worker1.taints.some(t=>/maint/.test(t))],
+ ['Remove the taint','Remove it again (note the trailing dash).','kubectl taint nodes worker1 maint=true:NoSchedule-',()=>S.done['10-3']&&S.nodes.worker1&&!S.nodes.worker1.taints.some(t=>/maint/.test(t))],
+ ['Drain for patching','Drain worker1.','kubectl drain worker1 --ignore-daemonsets --delete-emptydir-data',()=>S.nodes.worker1&&S.nodes.worker1.cordon&&!S.pods.some(p=>p.node==='worker1'&&p.owner)],
+ ['Patch the node','Update packages on worker1.','ssh worker1\ndnf -y update\nexit',R(/dnf (-y update|update -y)/)],
+ ['Uncordon','Return worker1 to service.','kubectl uncordon worker1',()=>S.done['10-4']&&S.nodes.worker1&&!S.nodes.worker1.cordon]
+ ]},
+{sec:'Operating the Cluster',t:'11. RBAC & Security',cluster:true,
+ intro:'Apply least privilege with ServiceAccounts, Roles, and RoleBindings, and lock down traffic with NetworkPolicy.',
+ concept:`<h2>RBAC</h2><table><tr><th>Object</th><th>Scope</th></tr><tr><td>Role / RoleBinding</td><td>One namespace</td></tr><tr><td>ClusterRole / ClusterRoleBinding</td><td>Cluster-wide (or reused per-namespace)</td></tr></table><p>Subjects: Users (from certs/OIDC, e.g. AD via Dex/Keycloak), Groups, and <b>ServiceAccounts</b> (identities for pods). Test with <code>kubectl auth can-i</code>.</p><h2>Other security controls</h2><ul><li><b>NetworkPolicy</b>: default-deny, then allow. Requires a CNI that enforces it (Calico does).</li><li><b>Pod Security Admission</b>: label namespaces with <code>pod-security.kubernetes.io/enforce=restricted</code>.</li><li>Run as non-root, read-only root FS, drop capabilities, and use <code>seccompProfile: RuntimeDefault</code>.</li><li>Audit logging on the API server, then ship it to Splunk.</li></ul>`,
+ tasks:[
+ ['Create namespace and ServiceAccount','Create namespace team and SA dev-bot in it.','kubectl create namespace team\nkubectl create serviceaccount dev-bot -n team',()=>S.res.some(r=>r.kind==='ServiceAccount'&&r.name==='dev-bot')],
+ ['Create a Role','Allow get/list/watch on pods in team.','kubectl create role pod-reader --verb=get,list,watch --resource=pods -n team',()=>S.res.some(r=>r.kind==='Role'&&r.name==='pod-reader')],
+ ['Bind it','Bind pod-reader to the SA.','kubectl create rolebinding dev-bot-read --role=pod-reader --serviceaccount=team:dev-bot -n team',()=>S.res.some(r=>r.kind==='RoleBinding')],
+ ['Test allowed','Can dev-bot list pods in team?','kubectl auth can-i list pods --as=system:serviceaccount:team:dev-bot -n team',R(/auth can-i list pods .*dev-bot/)],
+ ['Test denied','Can dev-bot delete pods?','kubectl auth can-i delete pods --as=system:serviceaccount:team:dev-bot -n team',R(/auth can-i delete pods .*dev-bot/)],
+ ['Enforce Pod Security','Label team to enforce the restricted profile.','kubectl label ns team pod-security.kubernetes.io/enforce=restricted',R(/label (ns|namespace) team pod-security/)],
+ ['Default-deny NetworkPolicy','Apply a default-deny ingress policy to team.','vi netpol.yaml (save)\nkubectl apply -f netpol.yaml',()=>S.res.some(r=>r.kind==='NetworkPolicy')]
+ ]},
+{sec:'Operating the Cluster',t:'12. Troubleshooting',cluster:true,
+ intro:'Something is broken. Find and fix: an ImagePullBackOff, a CrashLoopBackOff, and a NotReady node.',
+ setup(){if(!findDep('web-broken','prod')){if(!hasNs('prod'))S.ns.push('prod');Object.values(S.nodes).forEach(N=>{N.cordon=false;N.taints=N.taints.filter(t=>/control-plane/.test(t))});S.hosts.worker2.kubelet=false;mkDep('web-broken','nginx:latesst',2,'prod');mkDep('api','registry.lab.local/api:2.1',2,'prod',{needEnv:'DB_HOST'});S.pods.forEach(p=>{if(p.node==='worker2')p.node='worker1'});reconcile()}},
+ concept:`<h2>Troubleshooting workflow</h2><ol><li><code>kubectl get pods -A</code>: what's unhealthy?</li><li><code>kubectl describe pod X</code>: <b>Events</b> at the bottom tell you most of the story.</li><li><code>kubectl logs X</code> / <code>--previous</code>: app output from the crashed container.</li><li><code>kubectl get events -n ns --sort-by=.lastTimestamp</code></li><li>Node issues: <code>kubectl describe node</code>, then on the node <code>systemctl status kubelet</code>, <code>journalctl -u kubelet</code>, <code>crictl ps</code>.</li></ol><table><tr><th>Status</th><th>Usual cause</th></tr><tr><td>ImagePullBackOff / ErrImagePull</td><td>Typo in image/tag, private registry without imagePullSecret, no egress/proxy</td></tr><tr><td>CrashLoopBackOff</td><td>App exits: missing config/env, bad command, failing liveness probe</td></tr><tr><td>Pending</td><td>No node fits (resources, taints, nodeSelector), PVC unbound</td></tr><tr><td>OOMKilled</td><td>Memory limit too low</td></tr><tr><td>Node NotReady</td><td>kubelet/containerd down, CNI broken, disk/memory pressure, cert expiry</td></tr></table>`,
+ tasks:[
+ ['Find unhealthy pods','List pods in prod.','kubectl get pods -n prod',R(/kubectl get (pods|po) .*-n prod|kubectl get (pods|po) -A/)],
+ ['Diagnose the image problem','Describe a web-broken pod and read Events.','kubectl describe pod web-broken-xxxx -n prod',R(/describe (pod|po) web-broken/)],
+ ['Fix the image','Correct the tag to nginx:1.27.','kubectl set image deployment/web-broken nginx=nginx:1.27 -n prod',()=>{const d=findDep('web-broken','prod');return d&&!badImg(d.image)}],
+ ['Diagnose the crash','Read the logs of an api pod.','kubectl logs api-xxxx -n prod',R(/kubectl logs .*api-/)],
+ ['Fix the crash','Provide the missing env var.','kubectl set env deployment/api DB_HOST=postgres.prod.svc -n prod',()=>{const d=findDep('api','prod');return d&&d.env.DB_HOST}],
+ ['Find the bad node','Check node status.','kubectl get nodes\nkubectl describe node worker2',R(/kubectl describe (node|no) worker2/)],
+ ['Fix the node','On worker2 check and restart kubelet.','ssh worker2\nsystemctl status kubelet\njournalctl -u kubelet -n 20\nsystemctl restart kubelet\nexit',()=>S.hosts.worker2.kubelet]
+ ]},
+{sec:'Operating the Cluster',t:'13. Helm, Metrics & etcd Backup',cluster:true,
+ intro:'Package management with Helm, resource metrics, autoscaling, and backing up cluster state.',
+ concept:`<h2>Helm</h2><p>Helm is the package manager for Kubernetes. A <b>chart</b> is templated manifests plus <code>values.yaml</code>, and a <b>release</b> is an installed instance. Commands: <code>helm repo add</code>, <code>helm install</code>, <code>helm upgrade --install</code>, <code>helm rollback</code>, <code>helm uninstall</code>.</p><h2>metrics-server and HPA</h2><p>metrics-server powers <code>kubectl top</code> and the <b>HorizontalPodAutoscaler</b>. On kubeadm labs with self-signed kubelet certs you may need <code>--kubelet-insecure-tls</code>. Don't use that in production.</p><h2>etcd backup</h2><p>etcd holds <b>all</b> cluster state. Back it up regularly:</p><pre>ETCDCTL_API=3 etcdctl --endpoints=https://127.0.0.1:2379 \\
+ --cacert=/etc/kubernetes/pki/etcd/ca.crt \\
+ --cert=/etc/kubernetes/pki/etcd/server.crt \\
+ --key=/etc/kubernetes/pki/etcd/server.key \\
+ snapshot save /backup/etcd-$(date +%F).db</pre><p>Also back up <code>/etc/kubernetes/pki</code>. Check certificate expiry with <code>kubeadm certs check-expiration</code>.</p>`,
+ tasks:[
+ ['Install Helm','Install the helm CLI.','curl -fsSL https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 | bash',()=>S.cl.helm],
+ ['Add a chart repo','Add the bitnami repo and update.','helm repo add bitnami https://charts.bitnami.com/bitnami\nhelm repo update',()=>S.cl.repos.includes('bitnami')],
+ ['Install a release','Install bitnami/redis as cache.','helm install cache bitnami/redis',()=>S.cl.releases.some(r=>r.name==='cache')],
+ ['Install metrics-server','Apply metrics-server.','kubectl apply -f https://github.com/kubernetes-sigs/metrics-server/releases/latest/download/components.yaml',()=>S.cl.metrics],
+ ['View resource usage','Show node and pod usage.','kubectl top nodes\nkubectl top pods -A',R(/kubectl top (nodes|node|pods|pod)/)],
+ ['Autoscale','Create an HPA for shop (2-10, 70% CPU).','kubectl autoscale deployment shop --min=2 --max=10 --cpu-percent=70',()=>S.res.some(r=>r.kind==='HorizontalPodAutoscaler')],
+ ['Back up etcd','Take an etcd snapshot.','ETCDCTL_API=3 etcdctl --endpoints=https://127.0.0.1:2379 --cacert=/etc/kubernetes/pki/etcd/ca.crt --cert=/etc/kubernetes/pki/etcd/server.crt --key=/etc/kubernetes/pki/etcd/server.key snapshot save /backup/etcd.db',()=>S.cl.snap],
+ ['Check cert expiry','Check kubeadm-managed cert expiration.','kubeadm certs check-expiration',R(/kubeadm certs check-expiration/)]
+ ]},
+{sec:'Operating the Cluster',t:'14. Build & Ship Your Own Container',cluster:true,
+ intro:'Use Podman (native on RHEL 9) to build an image, push it to a private registry, and run it on the cluster.',
+ concept:`<h2>Podman on RHEL 9</h2><p>Podman is daemonless and rootless-capable, and its CLI is Docker-compatible. <code>Containerfile</code> = <code>Dockerfile</code>. Use <b>UBI</b> (Universal Base Image) bases for supported, redistributable images.</p><h2>Private registry</h2><p>A quick lab registry: <code>podman run -d -p 5000:5000 --name registry docker.io/library/registry:2</code>. For containerd to pull from an insecure/self-signed registry, configure <code>/etc/containerd/certs.d/&lt;registry&gt;/hosts.toml</code> on every node, or better, use a proper TLS cert from your CA.</p><h2>Other workload types</h2><ul><li><b>Job / CronJob</b>: run-to-completion and scheduled tasks</li><li><b>DaemonSet</b>: one pod per node (log forwarders like the Splunk OTel Collector)</li><li><b>StatefulSet</b>: stable names and per-pod storage (databases)</li></ul>`,
+ tasks:[
+ ['Write a Containerfile','Create a Containerfile based on UBI9 nginx.','vi Containerfile (save)',()=>!!S.files['Containerfile']],
+ ['Build the image','Build and tag it for the lab registry.','podman build -t registry.lab.local:5000/hello:1.0 .',()=>S.pm.images.some(i=>/hello:1\.0/.test(i))],
+ ['Run a local registry','Start registry:2 on port 5000.','podman run -d -p 5000:5000 --name registry docker.io/library/registry:2',()=>S.pm.reg],
+ ['Push the image','Push to the registry.','podman push registry.lab.local:5000/hello:1.0 --tls-verify=false',()=>S.pm.pushed.length>0],
+ ['Deploy it on the cluster','Create deployment hello from your image.','kubectl create deployment hello --image=registry.lab.local:5000/hello:1.0 --replicas=2',()=>!!findDep('hello','default')],
+ ['Run a CronJob','Schedule a job every 5 minutes.','kubectl create cronjob report --image=busybox --schedule="*/5 * * * *" -- echo hello',()=>S.res.some(r=>r.kind==='CronJob')],
+ ['Deploy a DaemonSet','Apply ds.yaml (log agent on every node).','vi ds.yaml (save)\nkubectl apply -f ds.yaml',()=>S.deps.some(d=>d.ds)]
+ ]}
+];
+
+/* ---------- file templates for editor ---------- */
+const TPL={
+'/etc/sysctl.d/k8s.conf':`net.bridge.bridge-nf-call-iptables  = 1\nnet.bridge.bridge-nf-call-ip6tables = 1\nnet.ipv4.ip_forward                 = 1\n`,
+'/etc/modules-load.d/k8s.conf':`overlay\nbr_netfilter\n`,
+'/etc/yum.repos.d/kubernetes.repo':`[kubernetes]\nname=Kubernetes\nbaseurl=https://pkgs.k8s.io/core:/stable:/v1.31/rpm/\nenabled=1\ngpgcheck=1\ngpgkey=https://pkgs.k8s.io/core:/stable:/v1.31/rpm/repodata/repomd.xml.key\nexclude=kubelet kubeadm kubectl cri-tools kubernetes-cni\n`,
+'pod.yaml':`apiVersion: v1\nkind: Pod\nmetadata:\n  name: busybox\n  labels:\n    app: busybox\nspec:\n  containers:\n  - name: busybox\n    image: busybox:1.36\n    command: ["sleep","3600"]\n    resources:\n      requests: {cpu: 50m, memory: 32Mi}\n      limits: {cpu: 100m, memory: 64Mi}\n`,
+'pv.yaml':`apiVersion: v1\nkind: PersistentVolume\nmetadata:\n  name: nfs-pv1\nspec:\n  capacity:\n    storage: 5Gi\n  accessModes: [ReadWriteMany]\n  persistentVolumeReclaimPolicy: Retain\n  nfs:\n    server: 192.168.50.20\n    path: /exports/k8s\n`,
+'pvc.yaml':`apiVersion: v1\nkind: PersistentVolumeClaim\nmetadata:\n  name: data-claim\nspec:\n  accessModes: [ReadWriteMany]\n  resources:\n    requests:\n      storage: 2Gi\n`,
+'db.yaml':`apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: db\nspec:\n  replicas: 1\n  selector:\n    matchLabels: {app: db}\n  template:\n    metadata:\n      labels: {app: db}\n    spec:\n      containers:\n      - name: postgres\n        image: postgres:16\n        env:\n        - name: POSTGRES_PASSWORD\n          valueFrom:\n            secretKeyRef: {name: db-cred, key: password}\n        volumeMounts:\n        - name: data\n          mountPath: /var/lib/postgresql/data\n      volumes:\n      - name: data\n        persistentVolumeClaim:\n          claimName: data-claim\n`,
+'ingress.yaml':`apiVersion: networking.k8s.io/v1\nkind: Ingress\nmetadata:\n  name: shop\nspec:\n  ingressClassName: nginx\n  tls:\n  - hosts: [shop.lab.local]\n    secretName: shop-tls\n  rules:\n  - host: shop.lab.local\n    http:\n      paths:\n      - path: /\n        pathType: Prefix\n        backend:\n          service:\n            name: shop\n            port: {number: 80}\n`,
+'netpol.yaml':`apiVersion: networking.k8s.io/v1\nkind: NetworkPolicy\nmetadata:\n  name: default-deny-ingress\n  namespace: team\nspec:\n  podSelector: {}\n  policyTypes: [Ingress]\n`,
+'Containerfile':`FROM registry.access.redhat.com/ubi9/nginx-122\nCOPY index.html /opt/app-root/src/index.html\nEXPOSE 8080\nCMD ["nginx","-g","daemon off;"]\n`,
+'ds.yaml':`apiVersion: apps/v1\nkind: DaemonSet\nmetadata:\n  name: log-agent\n  namespace: kube-system\nspec:\n  selector:\n    matchLabels: {app: log-agent}\n  template:\n    metadata:\n      labels: {app: log-agent}\n    spec:\n      tolerations:\n      - key: node-role.kubernetes.io/control-plane\n        effect: NoSchedule\n      containers:\n      - name: agent\n        image: fluent/fluent-bit:3.1\n        volumeMounts:\n        - {name: varlog, mountPath: /var/log, readOnly: true}\n      volumes:\n      - name: varlog\n        hostPath: {path: /var/log}\n`,
+'deploy.yaml':`apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: myapp\nspec:\n  replicas: 2\n  selector:\n    matchLabels: {app: myapp}\n  template:\n    metadata:\n      labels: {app: myapp}\n    spec:\n      containers:\n      - name: app\n        image: nginx:1.27\n        ports: [{containerPort: 80}]\n`
+};
+
+/* ---------- apply -f parser ---------- */
+function applyYaml(txt,nsOpt){
+  const msgs=[];
+  for(const doc of txt.split(/^---\s*$/m)){
+    const kind=(doc.match(/^kind:\s*(\S+)/m)||[])[1];if(!kind)continue;
+    const name=(doc.match(/metadata:\s*\n(?:\s+.*\n)*?\s+name:\s*(\S+)/)||[])[1]||'unnamed';
+    const ns=(doc.match(/^\s+namespace:\s*(\S+)/m)||[])[1]||nsOpt||'default';
+    const img=(doc.match(/image:\s*(\S+)/)||[])[1];
+    const rep=parseInt((doc.match(/replicas:\s*(\d+)/)||[])[1]||'1');
+    if(ns&&!hasNs(ns)&&kind!=='Namespace'){msgs.push(`Error from server (NotFound): namespaces "${ns}" not found`);continue}
+    const g={Deployment:'deployment.apps',DaemonSet:'daemonset.apps',StatefulSet:'statefulset.apps',Pod:'pod',Service:'service'}[kind]||kind.toLowerCase();
+    if(/Deployment|DaemonSet|StatefulSet/.test(kind)){
+      let d=findDep(name,ns);const claim=(doc.match(/claimName:\s*(\S+)/)||[])[1];
+      if(d){d.image=img;d.replicas=rep;msgs.push(`${g}/${name} configured`)}
+      else{mkDep(name,img,rep,ns,{ds:kind==='DaemonSet',sts:kind==='StatefulSet',tol:/tolerations:/.test(doc),pvc:claim});msgs.push(`${g}/${name} created`)}
+    }else if(kind==='Pod'){if(S.pods.some(p=>p.name===name&&p.ns===ns)){msgs.push(`pod/${name} unchanged`)}else{S.pods.push({name,ns,image:img,node:null,labels:{app:name},restarts:0});msgs.push(`pod/${name} created`)}}
+    else if(kind==='Namespace'){if(!hasNs(name))S.ns.push(name);msgs.push(`namespace/${name} created`)}
+    else if(kind==='Service'){S.svcs.push({name,ns,type:(doc.match(/type:\s*(\S+)/)||[,'ClusterIP'])[1],port:(doc.match(/port:\s*(\d+)/)||[,80])[1],sel:(doc.match(/app:\s*(\S+)/)||[,name])[1],ip:'10.96.'+(rnd(2).charCodeAt(0)%200)+'.'+(Math.random()*250|0)});msgs.push(`service/${name} created`)}
+    else{const ex=S.res.find(r=>r.kind===kind&&r.name===name&&r.ns===ns);if(ex){msgs.push(`${g}/${name} configured`)}else{
+      const r={kind,name,ns};if(kind==='PersistentVolume'){r.size=(doc.match(/storage:\s*(\d+)/)||[,1])[1];r.ns=''}
+      if(kind==='PersistentVolumeClaim'){r.size=(doc.match(/storage:\s*(\d+)/)||[,1])[1];r.status='Pending'}
+      S.res.push(r);msgs.push(`${g}/${name} created`)}}
+  }
+  reconcile();return msgs.join('\n')||'error: no objects passed to apply';
+}
+
+/* ---------- command engine ---------- */
+let editing=null;
+function openEditor(f){const fn=f.replace(/^~\//,'');editing=fn;$('#edName').textContent='~ '+S.host+': '+fn;
+  $('#edTx').value=S.files[fn]!=null?S.files[fn]:(TPL[fn]||TPL[fn.split('/').pop()]||(/\.ya?ml$/.test(fn)?TPL['deploy.yaml']:''));$('#ed').style.display='flex';$('#edTx').focus()}
+$('#edSave').onclick=()=>{S.files[editing]=$('#edTx').value;const h=cur();
+  if(/sysctl\.d/.test(editing))h.sysctlFile=true;if(/kubernetes\.repo/.test(editing))h.repo=true;if(/modules-load/.test(editing))h.modFile=true;
+  $('#ed').style.display='none';out(`"${editing}" written`,'i');save();check('');$('#cmd').focus()};
+$('#edCancel').onclick=()=>{$('#ed').style.display='none';$('#cmd').focus()};
+
+function needKube(){if(!S.hosts[S.host].kube){out('bash: kubectl: command not found','e');return true}
+  if(S.host!=='cp1'){out('The connection to the server localhost:8080 was refused - did you specify the right host or port?','e');return true}
+  if(!S.cl.init||!S.cl.kc){out(S.cl.init?'E1211 couldn\'t get current server API group list: Get "http://localhost:8080/api": connection refused\nThe connection to the server localhost:8080 was refused - did you specify the right host or port?\n(hint: copy /etc/kubernetes/admin.conf to ~/.kube/config)':'The connection to the server localhost:8080 was refused - did you specify the right host or port?','e');return true}return false}
+
+function prompt(){return`[root@${cur().hn==='localhost'?'localhost':S.host} ~]# `}
+function setPrompt(){$('#prompt').textContent=prompt();$$('#hosts .h').forEach(e=>e.classList.toggle('act',e.dataset.h===S.host))}
+
+function run(raw){
+  const line=raw.trim();out(prompt()+raw,'p');if(!line){return}
+  hist.push(line);hi=hist.length;
+  for(const c of line.split(/\s*(?:;|&&)\s*/)){if(c)exec(c.replace(/^sudo\s+/,''))}
+  reconcile();save();check(line);render();setPrompt();
+}
+function exec(c){
+  const h=cur();let m;
+  if(c==='help')return out(HELP,'i');
+  if(c==='clear')return T.innerHTML='';
+  if(/^(hostname)$/.test(c))return out(h.hn);
+  if(m=c.match(/^hostnamectl set-hostname (\S+)/)){h.hn=m[1];return}
+  if(m=c.match(/^ssh (?:root@)?(\S+)/)){const t=Object.keys(ips).find(k=>k===m[1]||ips[k]===m[1]);if(!t)return out(`ssh: Could not resolve hostname ${m[1]}`,'e');S.host=t;return out(`Last login: Fri Dec 11 09:12:44 2026 from ${ips.cp1}`)}
+  if(c==='exit'||c==='logout'){if(S.host!=='cp1'){S.host='cp1';return out('Connection to host closed.')}return out('(already on cp1)')}
+  if(/^(whoami)$/.test(c))return out('root');
+  if(/^cat \/etc\/redhat-release/.test(c))return out('Red Hat Enterprise Linux release 9.4 (Plow)');
+  if(/^(ip a|ip addr|hostname -I)/.test(c))return out(`2: ens192: <BROADCAST,MULTICAST,UP> mtu 1500\n    inet ${ips[S.host]}/24 brd 192.168.50.255 scope global ens192`+(S.cl.cni?`\n5: vxlan.calico: mtu 1450\n    inet 10.244.${Object.keys(ips).indexOf(S.host)*64}.0/32`:''));
+  if(/^free/.test(c))return out(`               total        used        free\nMem:          7.6Gi       1.9Gi       4.8Gi\nSwap:         ${h.swap?'4.0Gi':'   0B'}          0B       ${h.swap?'4.0Gi':'   0B'}`);
+  if(/^swapon --show|^cat \/proc\/swaps/.test(c))return out(h.swap?'NAME      TYPE      SIZE USED PRIO\n/dev/dm-1 partition   4G   0B   -2':'');
+  if(/^swapoff -a/.test(c)){h.swap=false;return}
+  if(/^sed .*swap.*fstab/.test(c)){h.fstab=true;return}
+  if(/^getenforce/.test(c))return out(h.se);
+  if(/^setenforce 0/.test(c)){h.se='Permissive';return}
+  if(/^sed .*selinux\/config/.test(c)){h.seCfg=true;return}
+  if(m=c.match(/^modprobe (\S+)/)){h['m_'+m[1]]=true;if(h.m_overlay&&h.m_br_netfilter)h.mods=true;return}
+  if(/^lsmod/.test(c))return out((h.m_overlay?'overlay               212992  0\n':'')+(h.m_br_netfilter?'br_netfilter           36864  0\nbridge                417792  1 br_netfilter':''));
+  if(/^sysctl --system|^sysctl -p/.test(c)){if(!h.m_br_netfilter){return out('sysctl: cannot stat /proc/sys/net/bridge/bridge-nf-call-iptables: No such file or directory\n(hint: modprobe br_netfilter first)','e')}
+    if(!h.sysctlFile)return out('* Applying /etc/sysctl.conf ...\n(hint: create /etc/sysctl.d/k8s.conf first, e.g. vi /etc/sysctl.d/k8s.conf)','w');h.sysctl=true;return out('* Applying /etc/sysctl.d/k8s.conf ...\nnet.bridge.bridge-nf-call-iptables = 1\nnet.bridge.bridge-nf-call-ip6tables = 1\nnet.ipv4.ip_forward = 1')}
+  if(/^sysctl net/.test(c))return out(c.split(' ')[1]+' = '+(h.sysctl?1:0));
+  if(/^(cat|tee).*(sysctl\.d|modules-load)/.test(c)){if(/sysctl/.test(c))h.sysctlFile=true;else h.modFile=true;return out('(file written)')}
+  if(/^firewall-cmd .*--add-(port|service)/.test(c)){h.fwp=true;return out('success')}
+  if(/^firewall-cmd --reload/.test(c)){if(h.fwp)h.fw=true;return out('success')}
+  if(/^firewall-cmd --list/.test(c))return out(h.fw?(S.host==='cp1'?'ports: 6443/tcp 2379-2380/tcp 10250/tcp 10257/tcp 10259/tcp':'ports: 10250/tcp 30000-32767/tcp'):'ports:');
+  if(/^systemctl (stop|disable --now) firewalld/.test(c)){h.fw=true;return out('(firewalld stopped — acceptable in labs, NOT recommended in production)','w')}
+  if(/^dnf config-manager --add-repo .*docker/.test(c)){h.dockrepo=true;return out('Adding repo from: https://download.docker.com/linux/rhel/docker-ce.repo')}
+  if(/^dnf (install|-y install)/.test(c)){
+    if(/containerd/.test(c)){if(!h.dockrepo)return out('No match for argument: containerd.io\nError: Unable to find a match: containerd.io\n(hint: add the docker-ce repo)','e');h.ctd=true;return out('Installed:\n  containerd.io-1.7.22-3.1.el9.x86_64  container-selinux-2.232.1-1.el9.noarch\nComplete!')}
+    if(/kubeadm|kubelet|kubectl/.test(c)){if(!h.repo)return out('No match for argument: kubelet\nError: Unable to find a match: kubelet kubeadm kubectl\n(hint: create /etc/yum.repos.d/kubernetes.repo)','e');if(!/disableexcludes/.test(c))return out('All matches were filtered out by exclude filtering for argument: kubelet\nError: Unable to find a match\n(hint: add --disableexcludes=kubernetes)','e');h.kube=true;return out('Installed:\n  kubeadm-1.31.3-150500.1.1.x86_64  kubectl-1.31.3-150500.1.1.x86_64\n  kubelet-1.31.3-150500.1.1.x86_64  cri-tools-1.31.1  kubernetes-cni-1.5.1\nComplete!')}
+    if(/helm/.test(c)){S.cl.helm=true;return out('Complete!')}
+    return out('Complete!')}
+  if(/^dnf (-y update|update)/.test(c))return out('Upgraded: kernel-5.14.0-503.15.1.el9_5 openssl-3.2.2-6.el9_5 ... (37 packages)\nComplete!\n(reboot required for new kernel)');
+  if(/^reboot/.test(c))return out('(simulated reboot complete)','i');
+  if(/^containerd config default/.test(c)){if(!h.ctd)return out('bash: containerd: command not found','e');h.ctdCfg=true;return}
+  if(/^sed .*SystemdCgroup/.test(c)){if(!h.ctdCfg)return out('sed: can\'t read /etc/containerd/config.toml: No such file or directory','e');h.cg=true;return}
+  if(/^grep .*SystemdCgroup/.test(c))return out('            SystemdCgroup = '+(h.cg?'true':'false'));
+  if(m=c.match(/^systemctl (enable --now|start|restart|enable) (\S+)/)){const s=m[2];
+    if(s==='containerd'){if(!h.ctd)return out('Failed to start containerd.service: Unit containerd.service not found.','e');if(m[1]!=='enable')h.ctdOn=true;else h.ctdOn=h.ctdOn;if(/now/.test(m[1]))h.ctdOn=true;return out(m[1].includes('enable')?'Created symlink /etc/systemd/system/multi-user.target.wants/containerd.service → /usr/lib/systemd/system/containerd.service.':'')}
+    if(s==='kubelet'){if(!h.kube)return out('Failed to start kubelet.service: Unit kubelet.service not found.','e');h.kubelet=true;return out(m[1].includes('enable')?'Created symlink /etc/systemd/system/multi-user.target.wants/kubelet.service → /usr/lib/systemd/system/kubelet.service.':'')}
+    return}
+  if(m=c.match(/^systemctl stop (\S+)/)){if(m[1]==='kubelet')h.kubelet=false;if(m[1]==='containerd')h.ctdOn=false;return}
+  if(m=c.match(/^systemctl (status|is-active) (\S+)/)){const s=m[2];const on=s==='kubelet'?h.kubelet:s==='containerd'?h.ctdOn:true;
+    if(m[1]==='is-active')return out(on?'active':'inactive');
+    const joined=s==='kubelet'&&(S.nodes[S.host]);
+    return out(`● ${s}.service\n     Loaded: loaded (/usr/lib/systemd/system/${s}.service; enabled)\n     Active: ${on?(s==='kubelet'&&!joined?'activating (auto-restart) — waiting for kubeadm init/join (expected)':'active (running) since Fri 2026-12-11 09:01:12 EST'):'inactive (dead) since Fri 2026-12-11 08:47:03 EST'}`,on?'':'e')}
+  if(/^journalctl -u kubelet/.test(c))return out(h.kubelet?'kubelet[1123]: I1211 Started kubelet\nkubelet[1123]: I1211 Successfully registered node '+S.host:'systemd[1]: kubelet.service: Deactivated successfully.\nsystemd[1]: Stopped kubelet: The Kubernetes Node Agent.\n(kubelet was stopped by an operator — restart it)','w');
+  if(/^crictl (ps|pods)/.test(c)){if(!h.ctdOn)return out('connect: connection refused (containerd not running)','e');return out(table([['CONTAINER','IMAGE','STATE','NAME'],...S.pods.filter(p=>p.node===S.host&&p.status==='Running').map(p=>[hx(),p.image,'Running',p.name])]))}
+  if(/^curl .*get-helm-3/.test(c)){S.cl.helm=true;return out('Downloading https://get.helm.sh/helm-v3.16.3-linux-amd64.tar.gz\nhelm installed into /usr/local/bin/helm')}
+  if(m=c.match(/^curl .*192\.168\.50\.1\d:(\d+)/)){const s=S.svcs.find(x=>String(x.np)===m[1]);if(!s)return out('curl: (7) Failed to connect: Connection refused','e');return out('<!DOCTYPE html>\n<html><head><title>Welcome to nginx!</title></head>... (served by '+s.name+')')}
+  if(/^curl /.test(c))return out('curl: (6) Could not resolve host','e');
+  if(/^openssl req/.test(c)){S.files['tls.crt']='x';S.files['tls.key']='x';return out('.....+++++\nwriting new private key to \'tls.key\'')}
+  if(m=c.match(/^(vi|vim|nano) (\S+)/))return openEditor(m[2]);
+  if(m=c.match(/^cat (\S+)$/)){const f=S.files[m[1]];return f!=null?out(f):out(`cat: ${m[1]}: No such file or directory`,'e')}
+  if(/^ls/.test(c))return out(Object.keys(S.files).filter(f=>!f.startsWith('/')).join('  '));
+  if(/^mkdir -p .*\.kube/.test(c)){h.kdir=true;return}
+  if(/^(cp|sudo cp).*admin\.conf/.test(c)){if(!S.cl.init)return out('cp: cannot stat \'/etc/kubernetes/admin.conf\': No such file or directory','e');if(!h.kdir)return out('cp: cannot create regular file \'/root/.kube/config\': No such file or directory','e');S.cl.kc=true;return}
+  if(/^export KUBECONFIG=\/etc\/kubernetes\/admin.conf/.test(c)){if(S.cl.init)S.cl.kc=true;return}
+  if(/^chown/.test(c))return;
+  if(/^(ETCDCTL_API=3 )?etcdctl/.test(c)){if(S.host!=='cp1'||!S.cl.init)return out('Error: context deadline exceeded','e');
+    if(/snapshot save/.test(c)){if(!/--cacert/.test(c))return out('{"level":"warn","msg":"retrying of unary invoker failed","error":"rpc error: transport: authentication handshake failed"}\nError: context deadline exceeded\n(hint: pass --cacert/--cert/--key from /etc/kubernetes/pki/etcd)','e');S.cl.snap=true;return out('{"level":"info","msg":"saved","path":"/backup/etcd.db"}\nSnapshot saved at /backup/etcd.db')}
+    if(/snapshot status/.test(c))return out('+----------+----------+------------+------------+\n|   HASH   | REVISION | TOTAL KEYS | TOTAL SIZE |\n| 3f9a2c1b |   148223 |       1294 |     6.2 MB |');
+    if(/member list/.test(c))return out('8e9e05c52164694d, started, cp1, https://192.168.50.10:2380, https://192.168.50.10:2379, false');return}
+  if(/^base64 -d/.test(c))return;
+  if(c.startsWith('kubeadm'))return kubeadm(c);
+  if(c.startsWith('kubectl')||c.startsWith('k ')){return kubectl(c.replace(/^k /,'kubectl '))}
+  if(c.startsWith('helm'))return helm(c);
+  if(c.startsWith('podman'))return podman(c);
+  out(`bash: ${c.split(' ')[0]}: command not found`,'e');
+}
+
+function prereq(h){const e=[];if(h.swap)e.push('[ERROR Swap]: running with swap on is not supported. Please disable swap');
+  if(!h.mods||!h.sysctl)e.push('[ERROR FileContent--proc-sys-net-bridge-bridge-nf-call-iptables]: /proc/sys/net/bridge/bridge-nf-call-iptables does not exist');
+  if(!h.ctdOn)e.push('[ERROR CRI]: container runtime is not running: validate service connection: dial unix /var/run/containerd/containerd.sock: connect: no such file');
+  if(!h.cg&&h.ctdOn)e.push('[WARNING] containerd cgroup driver is "cgroupfs" but kubelet uses "systemd" — set SystemdCgroup = true');
+  if(!h.fw)e.push('[WARNING Firewalld]: firewalld is active, please ensure ports [6443 10250] are open or your cluster may not function correctly');
+  return e}
+function kubeadm(c){const h=cur();if(!h.kube)return out('bash: kubeadm: command not found','e');
+  if(/config images pull/.test(c))return out('[config/images] Pulled registry.k8s.io/kube-apiserver:v1.31.3\n[config/images] Pulled registry.k8s.io/kube-controller-manager:v1.31.3\n[config/images] Pulled registry.k8s.io/kube-scheduler:v1.31.3\n[config/images] Pulled registry.k8s.io/kube-proxy:v1.31.3\n[config/images] Pulled registry.k8s.io/coredns/coredns:v1.11.3\n[config/images] Pulled registry.k8s.io/pause:3.10\n[config/images] Pulled registry.k8s.io/etcd:3.5.15-0');
+  if(/^kubeadm init/.test(c)){if(S.host!=='cp1')return out('(run kubeadm init on the control-plane node cp1)','w');if(S.cl.init)return out('[ERROR Port-6443]: Port 6443 is in use\n[ERROR FileAvailable--etc-kubernetes-manifests-kube-apiserver.yaml]: already exists\n(cluster already initialized — use "kubeadm reset" to start over)','e');
+    const e=prereq(h);const fatal=e.filter(x=>x.includes('ERROR'));out('[init] Using Kubernetes version: v1.31.3\n[preflight] Running pre-flight checks');e.filter(x=>x.includes('WARN')).forEach(x=>out('\t'+x,'w'));
+    if(fatal.length){out('error execution phase preflight: [preflight] Some fatal errors occurred:\n\t'+fatal.join('\n\t')+'\n[preflight] If you know what you are doing, you can make a check non-fatal with `--ignore-preflight-errors=...`','e');return}
+    if(!h.cg){out('[kubelet-check] The kubelet is not healthy after 4m0s\nUnfortunately, an error has occurred: context deadline exceeded\n(hint: containerd SystemdCgroup must be true)','e');return}
+    S.cl.init=true;S.nodes.cp1={roles:'control-plane',taints:['node-role.kubernetes.io/control-plane:NoSchedule'],labels:{},cordon:false};S.tok=rnd(6)+'.'+rnd(16);S.hash=hx()+hx()+hx()+hx();h.kubelet=true;
+    return out(`[certs] Generating "ca" certificate and key\n[certs] apiserver serving cert is signed for DNS names [cp1 kubernetes kubernetes.default ...] and IPs [10.96.0.1 ${ips.cp1}]\n[kubeconfig] Writing "admin.conf" kubeconfig file\n[control-plane] Creating static Pod manifest for "kube-apiserver"\n[etcd] Creating static Pod manifest for local etcd in "/etc/kubernetes/manifests"\n[kubelet-start] Starting the kubelet\n[api-check] The API server is healthy after 9.5s\n[mark-control-plane] Marking the node cp1 as control-plane by adding the taints [node-role.kubernetes.io/control-plane:NoSchedule]\n[bootstrap-token] Using token: ${S.tok}\n[addons] Applied essential addon: CoreDNS\n[addons] Applied essential addon: kube-proxy\n\nYour Kubernetes control-plane has initialized successfully!\n\nTo start using your cluster, you need to run the following as a regular user:\n\n  mkdir -p $HOME/.kube\n  sudo cp -i /etc/kubernetes/admin.conf $HOME/.kube/config\n  sudo chown $(id -u):$(id -g) $HOME/.kube/config\n\nYou should now deploy a pod network to the cluster.\n\nThen you can join any number of worker nodes by running the following on each as root:\n\nkubeadm join ${ips.cp1}:6443 --token ${S.tok} \\\n\t--discovery-token-ca-cert-hash sha256:${S.hash}`,'s')}
+  if(/token create/.test(c)){if(!S.cl.init)return out('failed to load admin kubeconfig','e');S.tok=S.tok||rnd(6)+'.'+rnd(16);S.hash=S.hash||hx()+hx()+hx()+hx();return out(`kubeadm join ${ips.cp1}:6443 --token ${S.tok} --discovery-token-ca-cert-hash sha256:${S.hash}`)}
+  if(/token list/.test(c))return out(table([['TOKEN','TTL','USAGES'],[S.tok||'-','23h','authentication,signing']]));
+  if(/^kubeadm join/.test(c)){if(S.host==='cp1')return out('(run kubeadm join on a worker: ssh worker1)','w');if(!S.cl.init)return out('error: couldn\'t validate the identity of the API Server: connection refused','e');
+    if(!/--token/.test(c)||!/--discovery-token-ca-cert-hash/.test(c))return out('error: discovery: Invalid value: "": using token-based discovery without caCertHashes can be unsafe','e');
+    if(S.nodes[S.host])return out('[ERROR FileAvailable--etc-kubernetes-kubelet.conf]: /etc/kubernetes/kubelet.conf already exists (node already joined)','e');
+    const e=prereq(h).filter(x=>x.includes('ERROR'));if(e.length)return out('[preflight] Running pre-flight checks\nerror execution phase preflight:\n\t'+e.join('\n\t'),'e');
+    if(!S.hosts.cp1.fw)return out('error: Get "https://192.168.50.10:6443/...": dial tcp 192.168.50.10:6443: connect: no route to host\n(hint: open 6443 on cp1)','e');
+    S.nodes[S.host]={roles:'<none>',taints:[],labels:{},cordon:false};h.kubelet=true;
+    return out('[preflight] Running pre-flight checks\n[kubelet-start] Starting the kubelet\n[kubelet-start] Waiting for the kubelet to perform the TLS Bootstrap\n\nThis node has joined the cluster:\n* Certificate signing request was sent to apiserver and a response was received.\n* The Kubelet was informed of the new secure connection details.\n\nRun \'kubectl get nodes\' on the control-plane to see this node join the cluster.','s')}
+  if(/certs check-expiration/.test(c))return out(table([['CERTIFICATE','EXPIRES','RESIDUAL TIME','EXTERNALLY MANAGED'],['admin.conf','Dec 11, 2027 14:02 UTC','364d','no'],['apiserver','Dec 11, 2027 14:02 UTC','364d','no'],['apiserver-etcd-client','Dec 11, 2027 14:02 UTC','364d','no'],['etcd-server','Dec 11, 2027 14:02 UTC','364d','no']])+'\n\nCERTIFICATE AUTHORITY   EXPIRES                  RESIDUAL TIME\nca                      Dec 09, 2036 14:02 UTC   9y\n(tip: "kubeadm certs renew all" or a minor upgrade renews these)');
+  if(/^kubeadm reset/.test(c)){if(S.host==='cp1'){const keep=S.hosts;S=Object.assign(fresh(),{hosts:keep,done:S.done,lab:S.lab});}else delete S.nodes[S.host];return out('[reset] Removing info for node from the ConfigMap "kubeadm-config"\n[reset] Deleting contents of directories: [/etc/kubernetes/manifests /var/lib/kubelet /etc/kubernetes/pki]\nThe reset process does not clean CNI configuration or iptables rules.','w')}
+  if(/upgrade plan/.test(c))return out('Upgrade to the latest stable version:\nCOMPONENT   CURRENT   TARGET\nkube-apiserver v1.31.3 v1.32.0\n\nYou can now apply the upgrade by executing: kubeadm upgrade apply v1.32.0');
+  if(/version/.test(c))return out('kubeadm version: &version.Info{GitVersion:"v1.31.3"}');
+  out('kubeadm: unknown command (try: init, join, token create --print-join-command, certs check-expiration, reset, upgrade plan)','e');
+}
+
+const KIND={po:'pods',pod:'pods',pods:'pods',no:'nodes',node:'nodes',nodes:'nodes',deploy:'deploy',deployment:'deploy',deployments:'deploy',rs:'rs',replicaset:'rs',replicasets:'rs',svc:'svc',service:'svc',services:'svc',ns:'ns',namespace:'ns',namespaces:'ns',ep:'ep',endpoints:'ep',cm:'ConfigMap',configmap:'ConfigMap',configmaps:'ConfigMap',secret:'Secret',secrets:'Secret',pv:'PersistentVolume',persistentvolume:'PersistentVolume',pvc:'PersistentVolumeClaim',persistentvolumeclaim:'PersistentVolumeClaim',ing:'Ingress',ingress:'Ingress',sa:'ServiceAccount',serviceaccount:'ServiceAccount',role:'Role',roles:'Role',rolebinding:'RoleBinding',rolebindings:'RoleBinding',netpol:'NetworkPolicy',networkpolicy:'NetworkPolicy',hpa:'HorizontalPodAutoscaler',cronjob:'CronJob',cronjobs:'CronJob',cj:'CronJob',job:'Job',jobs:'Job',ds:'deploy',daemonset:'deploy',daemonsets:'deploy',sts:'deploy',statefulset:'deploy',events:'events',ev:'events',all:'all',sc:'StorageClass',storageclass:'StorageClass'};
+function age(){return['2m','5m14s','11m','47m','3h','2d'][Math.random()*6|0]}
+function sysPods(){if(!S.cl.init)return[];const r=[];const nodes=Object.keys(S.nodes);
+  const st=n=>nodeReady(n)?'Running':'Pending';
+  ['etcd-cp1','kube-apiserver-cp1','kube-controller-manager-cp1','kube-scheduler-cp1'].forEach(n=>r.push({ns:'kube-system',name:n,status:'Running',node:'cp1'}));
+  nodes.forEach(n=>r.push({ns:'kube-system',name:'kube-proxy-'+n.slice(-1)+'x7k2',status:S.hosts[n].kubelet?'Running':'Unknown',node:n}));
+  ['coredns-7c65d6cfc9-4bq8x','coredns-7c65d6cfc9-x2mnl'].forEach(n=>r.push({ns:'kube-system',name:n,status:S.cl.cni?'Running':'Pending',node:S.cl.cni?'cp1':null}));
+  if(S.cl.cni){r.push({ns:'tigera-operator',name:'tigera-operator-89c775547-bd4q2',status:'Running',node:'cp1'});nodes.forEach(n=>r.push({ns:'calico-system',name:'calico-node-'+n.slice(-1)+'p9fz',status:S.hosts[n].kubelet?'Running':'Unknown',node:n}));r.push({ns:'calico-system',name:'calico-kube-controllers-6f5b8b8f4-q8wz9',status:'Running',node:'cp1'})}
+  if(S.cl.ingress)r.push({ns:'ingress-nginx',name:'ingress-nginx-controller-6c4d8bb8b4-zr2l7',status:'Running',node:'worker1'});
+  if(S.cl.metrics)r.push({ns:'kube-system',name:'metrics-server-587b667b55-vb4fk',status:'Running',node:'worker2'});
+  return r}
+function opts(t){const o={ns:'default',all:false,out:null,sel:null,rest:[]};for(let i=0;i<t.length;i++){const a=t[i];
+  if(a==='-n'||a==='--namespace')o.ns=t[++i];else if(a.startsWith('--namespace='))o.ns=a.split('=')[1];else if(a==='-A'||a==='--all-namespaces')o.all=true;
+  else if(a==='-o')o.out=t[++i];else if(a.startsWith('-o'))o.out=a.replace(/^-o=?/,'');else if(a==='-l')o.sel=t[++i];else if(a.startsWith('--selector='))o.sel=a.split('=')[1];else o.rest.push(a)}return o}
+function flag(c,f){const m=c.match(new RegExp('--'+f+'[= ](\\"[^\\"]*\\"|\'[^\']*\'|\\S+)'));return m?m[1].replace(/^["']|["']$/g,''):null}
+
+function kubectl(c){
+  if(/kubectl version/.test(c)&&S.hosts[S.host].kube&&!S.cl.kc)return out('Client Version: v1.31.3\nKustomize Version: v5.4.2\nThe connection to the server localhost:8080 was refused','w');
+  if(needKube())return;
+  const pre=c.split(' -- ')[0];const t=pre.split(/\s+/).slice(1);const o=opts(t);const verb=o.rest[0];let m;
+  if(o.ns!=='default'&&!hasNs(o.ns)&&!/create (ns|namespace)/.test(c))return out(`Error from server (NotFound): namespaces "${o.ns}" not found`,'e');
+  switch(verb){
+  case 'version':return out('Client Version: v1.31.3\nKustomize Version: v5.4.2\nServer Version: v1.31.3');
+  case 'cluster-info':return out(`Kubernetes control plane is running at https://${ips.cp1}:6443\nCoreDNS is running at https://${ips.cp1}:6443/api/v1/namespaces/kube-system/services/kube-dns:dns/proxy`);
+  case 'get':return kget(o,c);
+  case 'describe':return kdesc(o);
+  case 'api-resources':return out(table([['NAME','SHORTNAMES','APIVERSION','NAMESPACED','KIND'],['pods','po','v1','true','Pod'],['services','svc','v1','true','Service'],['deployments','deploy','apps/v1','true','Deployment'],['daemonsets','ds','apps/v1','true','DaemonSet'],['ingresses','ing','networking.k8s.io/v1','true','Ingress'],['persistentvolumes','pv','v1','false','PersistentVolume'],['nodes','no','v1','false','Node']]));
+  case 'explain':return out(`KIND:     ${o.rest[1]}\nDESCRIPTION:\n  Use "kubectl explain ${o.rest[1]}.spec" to drill into fields. (Simulated)`);
+  case 'apply':case 'create':{
+    const f=flag(c,'f')||(c.match(/ -f (\S+)/)||[])[1];
+    if(f){if(/calico|tigera|custom-resources/.test(f)){if(/tigera-operator/.test(f)){S.cl.tigera=true;if(!S.ns.includes('tigera-operator'))S.ns.push('tigera-operator');return out('namespace/tigera-operator created\ncustomresourcedefinition.apiextensions.k8s.io/installations.operator.tigera.io created\ndeployment.apps/tigera-operator created')}
+        if(/custom-resources/.test(f)&&!S.cl.tigera)return out('error: resource mapping not found for name: "default" kind: "Installation" — ensure CRDs are installed first (apply tigera-operator.yaml)','e');
+        S.cl.cni=true;if(!S.ns.includes('calico-system'))S.ns.push('calico-system');return out((/custom/.test(f)?'installation.operator.tigera.io/default created\napiserver.operator.tigera.io/default created':'')+(/calico\.yaml/.test(f)?'daemonset.apps/calico-node created\ndeployment.apps/calico-kube-controllers created':''))}
+      if(/flannel|cilium/.test(f)){S.cl.cni=true;return out('daemonset.apps/kube-flannel-ds created')}
+      if(/ingress-nginx/.test(f)){S.cl.ingress=true;S.ns.push('ingress-nginx');return out('namespace/ingress-nginx created\ndeployment.apps/ingress-nginx-controller created\nservice/ingress-nginx-controller created\ningressclass.networking.k8s.io/nginx created')}
+      if(/metrics-server/.test(f)){S.cl.metrics=true;return out('serviceaccount/metrics-server created\ndeployment.apps/metrics-server created\napiservice.apiregistration.k8s.io/v1beta1.metrics.k8s.io created')}
+      if(/^https?:/.test(f))return out('(applied remote manifest)');
+      const txt=S.files[f];if(txt==null)return out(`error: the path "${f}" does not exist`,'e');return out(applyYaml(txt,o.ns!=='default'?o.ns:null))}
+    const what=o.rest[1],name=o.rest[2];
+    if(what==='namespace'||what==='ns'){if(hasNs(name))return out(`Error from server (AlreadyExists): namespaces "${name}" already exists`,'e');S.ns.push(name);return out(`namespace/${name} created`)}
+    if(what==='deployment'||what==='deploy'){const img=flag(c,'image');if(!img)return out('error: required flag(s) "image" not set','e');if(findDep(name,o.ns))return out(`Error from server (AlreadyExists): deployments.apps "${name}" already exists`,'e');
+      if(/--dry-run/.test(c))return out(`apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: ${name}\nspec:\n  replicas: ${flag(c,'replicas')||1}\n  selector:\n    matchLabels:\n      app: ${name}\n  template:\n    metadata:\n      labels:\n        app: ${name}\n    spec:\n      containers:\n      - image: ${img}\n        name: ${img.split('/').pop().split(':')[0]}`);
+      mkDep(name,img,+(flag(c,'replicas')||1),o.ns);return out(`deployment.apps/${name} created`)}
+    if(what==='configmap'||what==='cm'){const d={};(c.match(/--from-literal=\S+/g)||[]).forEach(x=>{const[k,v]=x.split('=').slice(1);d[k]=v});S.res.push({kind:'ConfigMap',name,ns:o.ns,data:d});return out(`configmap/${name} created`)}
+    if(what==='secret'){const typ=o.rest[2];const nm=o.rest[3];const d={};(c.match(/--from-literal=\S+/g)||[]).forEach(x=>{const p=x.split('=');d[p[1]]=p.slice(2).join('=')});
+      if(typ==='tls'&&(!S.files['tls.crt']))return out('error: open tls.crt: no such file or directory','e');S.res.push({kind:'Secret',name:nm,ns:o.ns,data:d,type:typ==='tls'?'kubernetes.io/tls':typ==='docker-registry'?'kubernetes.io/dockerconfigjson':'Opaque'});return out(`secret/${nm} created`)}
+    if(what==='serviceaccount'||what==='sa'){S.res.push({kind:'ServiceAccount',name,ns:o.ns});return out(`serviceaccount/${name} created`)}
+    if(what==='role'||what==='clusterrole'){S.res.push({kind:'Role',name,ns:o.ns,verbs:(flag(c,'verb')||'').split(','),resource:flag(c,'resource')});return out(`role.rbac.authorization.k8s.io/${name} created`)}
+    if(what==='rolebinding'||what==='clusterrolebinding'){S.res.push({kind:'RoleBinding',name,ns:o.ns,role:flag(c,'role')||flag(c,'clusterrole'),sa:flag(c,'serviceaccount'),user:flag(c,'user')});return out(`rolebinding.rbac.authorization.k8s.io/${name} created`)}
+    if(what==='ingress'){S.res.push({kind:'Ingress',name,ns:o.ns,rule:flag(c,'rule')});return out(`ingress.networking.k8s.io/${name} created`+(S.cl.ingress?'':'\n(warning: no ingress controller installed yet — nothing will serve this)'))}
+    if(what==='cronjob'||what==='cj'){S.res.push({kind:'CronJob',name,ns:o.ns,sched:flag(c,'schedule')});return out(`cronjob.batch/${name} created`)}
+    if(what==='job'){S.res.push({kind:'Job',name,ns:o.ns});S.pods.push({name:name+'-'+rnd(5),ns:o.ns,image:flag(c,'image'),node:'worker1',done:true,labels:{'job-name':name},restarts:0});return out(`job.batch/${name} created`)}
+    if(what==='token')return out('eyJhbGciOiJSUzI1NiIsImtpZCI6Ik...(short-lived bound token)');
+    return out(`error: unknown or unsupported resource "${what}" in simulator`,'e')}
+  case 'run':{const name=o.rest[1],img=flag(c,'image');if(!img)return out('error: required flag(s) "image" not set','e');
+    if(/--dry-run/.test(c))return out(`apiVersion: v1\nkind: Pod\nmetadata:\n  labels:\n    run: ${name}\n  name: ${name}\nspec:\n  containers:\n  - image: ${img}\n    name: ${name}\n  dnsPolicy: ClusterFirst\n  restartPolicy: ${/--restart=Never/.test(c)?'Never':'Always'}`);
+    if(/--rm/.test(c)){const cmd=c.split(' -- ')[1]||'';if(/curl/.test(cmd)){const host=(cmd.match(/https?:\/\/([^.:/]+)/)||[])[1];const s=S.svcs.find(x=>x.name===host);
+      if(!s)return out(`curl: (6) Could not resolve host: ${host}\npod "${name}" deleted`,'e');const ep=S.pods.filter(p=>p.labels.app===s.sel&&p.status==='Running');
+      return out(ep.length?`<!DOCTYPE html>\n<html><head><title>Welcome to nginx!</title></head>...\npod "${name}" deleted`:`curl: (7) Failed to connect to ${host} port 80: Connection refused (no endpoints!)\npod "${name}" deleted`,ep.length?'':'e')}
+      if(/nslookup/.test(cmd))return out(`Server:    10.96.0.10\nAddress:   10.96.0.10:53\nName:      ${cmd.split(' ').pop()}\nAddress:   10.96.112.40\npod "${name}" deleted`);
+      return out(`If you don't see a command prompt, try pressing enter.\npod "${name}" deleted`)}
+    if(S.pods.some(p=>p.name===name&&p.ns===o.ns))return out(`Error from server (AlreadyExists): pods "${name}" already exists`,'e');
+    S.pods.push({name,ns:o.ns,image:img,node:null,labels:{run:name},restarts:0});return out(`pod/${name} created`)}
+  case 'delete':{let what=o.rest[1],names=o.rest.slice(2);if(what&&what.includes('/')){[what,names]=[what.split('/')[0],[what.split('/')[1]]]}const k=KIND[what];
+    for(const n of names){
+    if(k==='pods'){const p=S.pods.find(x=>x.name===n&&x.ns===o.ns);if(!p){out(`Error from server (NotFound): pods "${n}" not found`,'e');continue}S.pods.splice(S.pods.indexOf(p),1);out(`pod "${n}" deleted`);continue}
+    if(k==='deploy'){const d=findDep(n,o.ns);if(!d){out(`Error from server (NotFound): deployments.apps "${n}" not found`,'e');continue}S.deps.splice(S.deps.indexOf(d),1);S.pods=S.pods.filter(p=>!(p.owner===n&&p.ns===o.ns));out(`deployment.apps "${n}" deleted`);continue}
+    if(k==='svc'){S.svcs=S.svcs.filter(s=>!(s.name===n&&s.ns===o.ns));out(`service "${n}" deleted`);continue}
+    if(k==='ns'){if(/^(default|kube-)/.test(n)){out('Error from server (Forbidden): namespace "'+n+'" is protected','e');continue}S.ns=S.ns.filter(x=>x!==n);S.pods=S.pods.filter(p=>p.ns!==n);S.deps=S.deps.filter(p=>p.ns!==n);S.svcs=S.svcs.filter(p=>p.ns!==n);out(`namespace "${n}" deleted`);continue}
+    if(k==='nodes'){delete S.nodes[n];out(`node "${n}" deleted`);continue}
+    const i=S.res.findIndex(r=>r.kind===k&&r.name===n);if(i<0){out(`Error from server (NotFound): ${what} "${n}" not found`,'e');continue}S.res.splice(i,1);out(`${k.toLowerCase()} "${n}" deleted`)}
+    if(!names.length)out('error: resource(s) were provided, but no name was specified','e');return}
+  case 'scale':{const n=(o.rest[1]||'').split('/').pop()==='deployment'?o.rest[2]:(o.rest[1]||'').split('/').pop();const nm=o.rest[1]&&o.rest[1].includes('/')?o.rest[1].split('/')[1]:o.rest[2];const d=findDep(nm,o.ns);if(!d)return out(`Error from server (NotFound): deployments.apps "${nm}" not found`,'e');d.replicas=+flag(c,'replicas');return out(`deployment.apps/${nm} scaled`)}
+  case 'set':{const sub=o.rest[1];const target=o.rest[2]||'';const nm=target.includes('/')?target.split('/')[1]:o.rest[3];const d=findDep(nm,o.ns);if(!d)return out(`Error from server (NotFound): deployments.apps "${nm}" not found`,'e');
+    if(sub==='image'){const kv=o.rest.find(x=>x.includes('=')&&!x.startsWith('-'));if(!kv)return out('error: expected container=image','e');const img=kv.split('=')[1];d.image=img;d.hash=hx().slice(0,9);d.rev++;d.hist.push(img);return out(`deployment.apps/${nm} image updated`)}
+    if(sub==='env'){const from=flag(c,'from');if(from){const[kk,rn]=from.split('/');const r=S.res.find(x=>x.kind===(kk==='configmap'?'ConfigMap':'Secret')&&x.name===rn);if(!r)return out(`error: ${from} not found`,'e');Object.assign(d.env,r.data||{})}
+      o.rest.filter(x=>/^[A-Z_a-z]+=/.test(x)).forEach(x=>{const[k,...v]=x.split('=');d.env[k]=v.join('=')});d.hash=hx().slice(0,9);d.rev++;d.hist.push(d.image);return out(`deployment.apps/${nm} env updated`)}
+    if(sub==='resources'){d.hash=hx().slice(0,9);return out(`deployment.apps/${nm} resource requirements updated`)}
+    return out('error: unknown set subcommand','e')}
+  case 'rollout':{const sub=o.rest[1];const tg=o.rest[2]||'';const nm=tg.includes('/')?tg.split('/')[1]:o.rest[3];const d=findDep(nm,o.ns);if(!d)return out(`Error from server (NotFound): deployments.apps "${nm}" not found`,'e');
+    if(sub==='status'){reconcile();const bad=S.pods.some(p=>p.owner===nm&&p.ns===o.ns&&p.status!=='Running');return out(bad?`Waiting for deployment "${nm}" rollout to finish: 1 old replicas are pending termination...\nerror: deployment "${nm}" exceeded its progress deadline`:`Waiting for deployment "${nm}" rollout to finish: ${d.replicas-1} of ${d.replicas} updated replicas are available...\ndeployment "${nm}" successfully rolled out`,bad?'e':'')}
+    if(sub==='history')return out(`deployment.apps/${nm}\nREVISION  CHANGE-CAUSE\n`+d.hist.map((h,i)=>`${i+1}         image=${h}`).join('\n'));
+    if(sub==='undo'){if(d.hist.length<2)return out('error: no rollout history found','e');const prev=d.hist[d.hist.length-2];d.image=prev;d.hash=hx().slice(0,9);d.rev++;d.hist.push(prev);return out(`deployment.apps/${nm} rolled back`)}
+    if(sub==='restart'){d.hash=hx().slice(0,9);return out(`deployment.apps/${nm} restarted`)}return}
+  case 'expose':{const tg=o.rest[1]||'';const nm=tg.includes('/')?tg.split('/')[1]:o.rest[2];const d=findDep(nm,o.ns);if(!d)return out(`Error from server (NotFound): deployments.apps "${nm}" not found`,'e');
+    const sname=flag(c,'name')||nm;if(S.svcs.some(s=>s.name===sname&&s.ns===o.ns))return out(`Error from server (AlreadyExists): services "${sname}" already exists`,'e');const type=flag(c,'type')||'ClusterIP';
+    S.svcs.push({name:sname,ns:o.ns,type,port:flag(c,'port')||80,sel:nm,ip:`10.${96+(Math.random()*8|0)}.${Math.random()*250|0}.${Math.random()*250|0}`,np:type!=='ClusterIP'?30000+(Math.random()*2767|0):null});return out(`service/${sname} exposed`)}
+  case 'autoscale':{const tg=o.rest[1]||'';const nm=tg.includes('/')?tg.split('/')[1]:o.rest[2];if(!findDep(nm,o.ns))return out('Error from server (NotFound)','e');S.res.push({kind:'HorizontalPodAutoscaler',name:nm,ns:o.ns,min:flag(c,'min'),max:flag(c,'max'),cpu:flag(c,'cpu-percent')});return out(`horizontalpodautoscaler.autoscaling/${nm} autoscaled`+(S.cl.metrics?'':'\n(warning: metrics-server not installed — HPA will show <unknown> targets)'))}
+  case 'label':{const k=KIND[o.rest[1]];const nm=o.rest[2];const kvs=o.rest.slice(3);
+    if(k==='nodes'){const N=S.nodes[nm];if(!N)return out(`Error from server (NotFound): nodes "${nm}" not found`,'e');kvs.forEach(kv=>{if(kv.endsWith('-'))delete N.labels[kv.slice(0,-1)];else{const[a,b]=kv.split('=');N.labels[a]=b||''}});return out(`node/${nm} labeled`)}
+    if(k==='ns')return out(`namespace/${nm} labeled`);
+    if(k==='pods'){const p=S.pods.find(x=>x.name===nm);if(!p)return out('Error from server (NotFound)','e');kvs.forEach(kv=>{const[a,b]=kv.split('=');p.labels[a]=b});return out(`pod/${nm} labeled`)}return out('labeled')}
+  case 'taint':{const nm=o.rest[2];const N=S.nodes[nm];if(!N)return out(`Error from server (NotFound): nodes "${nm}" not found`,'e');const tt=o.rest[3];
+    if(tt.endsWith('-')){const key=tt.slice(0,-1).split(/[=:]/)[0];const b=N.taints.length;N.taints=N.taints.filter(x=>!x.startsWith(key));return out(b===N.taints.length?`error: taint "${key}" not found`:`node/${nm} untainted`,b===N.taints.length?'e':'')}
+    N.taints.push(tt);return out(`node/${nm} tainted`)}
+  case 'cordon':case 'uncordon':{const nm=o.rest[1];const N=S.nodes[nm];if(!N)return out(`Error from server (NotFound): nodes "${nm}" not found`,'e');N.cordon=verb==='cordon';return out(`node/${nm} ${verb}ed`)}
+  case 'drain':{const nm=o.rest[1];const N=S.nodes[nm];if(!N)return out(`Error from server (NotFound): nodes "${nm}" not found`,'e');N.cordon=true;out(`node/${nm} cordoned`);
+    const dsp=S.pods.filter(p=>p.node===nm&&S.deps.find(d=>d.name===p.owner&&d.ds));if(dsp.length&&!/--ignore-daemonsets/.test(c)){return out(`error: unable to drain node "${nm}" due to error: cannot delete DaemonSet-managed Pods (use --ignore-daemonsets to ignore): ${dsp.map(p=>p.ns+'/'+p.name).join(', ')}`,'e')}
+    const bare=S.pods.filter(p=>p.node===nm&&!p.owner);if(bare.length&&!/--force/.test(c))out(`Warning: deleting Pods that declare no controller: ${bare.map(p=>p.ns+'/'+p.name).join(', ')} (use --force) — skipping them`,'w');
+    const ev=S.pods.filter(p=>p.node===nm&&p.owner&&!S.deps.find(d=>d.name===p.owner&&d.ds));ev.forEach(p=>{out(`evicting pod ${p.ns}/${p.name}`);S.pods.splice(S.pods.indexOf(p),1)});
+    if(/--force/.test(c))S.pods=S.pods.filter(p=>!(p.node===nm&&!p.owner));
+    reconcile();return out(`node/${nm} drained`)}
+  case 'logs':{const nm=o.rest[1];const p=S.pods.find(x=>x.name===nm&&x.ns===o.ns)||S.pods.find(x=>x.name.startsWith(nm||'#')&&x.ns===o.ns);if(!p)return out(`Error from server (NotFound): pods "${nm}" not found in namespace "${o.ns}"`,'e');
+    if(p.status==='ImagePullBackOff')return out(`Error from server (BadRequest): container "${p.owner||p.name}" in pod "${p.name}" is waiting to start: trying and failing to pull image`,'e');
+    if(p.status==='CrashLoopBackOff')return out(`2026-12-11T14:22:01Z INFO  api v2.1 starting\n2026-12-11T14:22:01Z INFO  loading configuration\n2026-12-11T14:22:01Z FATAL required environment variable DB_HOST is not set\n2026-12-11T14:22:01Z FATAL exiting with code 1`,'w');
+    if(/nginx/.test(p.image))return out(`/docker-entrypoint.sh: Configuration complete; ready for start up\n10.244.1.1 - - [11/Dec/2026:14:20:11 +0000] "GET / HTTP/1.1" 200 615 "-" "curl/8.10.1"`);
+    return out(`[${p.name}] started OK`)}
+  case 'exec':{const nm=o.rest.find((x,i)=>i>0&&!x.startsWith('-'));const p=S.pods.find(x=>x.name===nm&&x.ns===o.ns);if(!p)return out(`Error from server (NotFound): pods "${nm}" not found`,'e');if(p.status!=='Running')return out(`error: unable to upgrade connection: container not found ("${nm}")`,'e');
+    const cmd=c.split(' -- ')[1]||'';if(/sh|bash/.test(cmd))return out(`(simulated shell in ${nm}) / # hostname\n${nm}\n/ # cat /etc/resolv.conf\nsearch ${o.ns}.svc.cluster.local svc.cluster.local cluster.local\nnameserver 10.96.0.10\n/ # exit`);return out(`(ran "${cmd}" in ${nm})`)}
+  case 'port-forward':return out(`Forwarding from 127.0.0.1:8080 -> 80\nHandling connection for 8080`);
+  case 'top':{if(!S.cl.metrics)return out('error: Metrics API not available','e');if(/node/.test(o.rest[1]))return out(table([['NAME','CPU(cores)','CPU%','MEMORY(bytes)','MEMORY%'],...Object.keys(S.nodes).map(n=>[n,(150+Math.random()*400|0)+'m',(5+Math.random()*30|0)+'%',(900+Math.random()*2000|0)+'Mi',(15+Math.random()*40|0)+'%'])]));
+    return out(table([['NAMESPACE','NAME','CPU(cores)','MEMORY(bytes)'],...allPods().filter(p=>p.status==='Running').filter(p=>o.all||p.ns===o.ns).map(p=>[p.ns,p.name,(1+Math.random()*20|0)+'m',(5+Math.random()*120|0)+'Mi'])]))}
+  case 'auth':{if(o.rest[1]==='whoami')return out('ATTRIBUTE   VALUE\nUsername    kubernetes-admin\nGroups      [kubeadm:cluster-admins system:authenticated]');
+    const v=o.rest[2],r=o.rest[3];const as=flag(c,'as');if(!as)return out('yes');const sa=as.split(':').slice(2).join(':');
+    const rb=S.res.filter(x=>x.kind==='RoleBinding'&&x.ns===o.ns&&x.sa===sa);const ok=rb.some(b=>{const role=S.res.find(x=>x.kind==='Role'&&x.name===b.role&&x.ns===o.ns);return role&&role.verbs.includes(v)&&(role.resource||'').startsWith(r.replace(/s$/,''))});return out(ok?'yes':'no',ok?'s':'e')}
+  case 'patch':{const nm=o.rest[2]&&!o.rest[2].startsWith('-')?o.rest[2]:(o.rest[1]||'').split('/')[1];const d=findDep(nm,o.ns);const js=(c.match(/-p\s+'(.*)'/)||c.match(/-p\s+"(.*)"/)||[])[1]||'';
+    if(d){const ns=js.match(/"nodeSelector"\s*:\s*\{([^}]*)\}/);if(ns){d.sel={};ns[1].replace(/"([^"]+)"\s*:\s*"([^"]*)"/g,(_,a,b)=>d.sel[a]=b);d.hash=hx().slice(0,9)}const r=js.match(/"replicas"\s*:\s*(\d+)/);if(r)d.replicas=+r[1];return out(`deployment.apps/${nm} patched`)}
+    return out(`${o.rest[1]}/${nm} patched`)}
+  case 'edit':return out('(tip: in this simulator use kubectl patch / set / scale, or edit a YAML file with vi and kubectl apply -f)','w');
+  case 'config':{if(o.rest[1]==='set-context'){const ns=flag(c,'namespace');return out(`Context "kubernetes-admin@kubernetes" modified.${ns?' (default namespace → '+ns+')':''}`)}
+    if(o.rest[1]==='get-contexts')return out('CURRENT   NAME                          CLUSTER      AUTHINFO           NAMESPACE\n*         kubernetes-admin@kubernetes   kubernetes   kubernetes-admin');
+    if(o.rest[1]==='view')return out(`apiVersion: v1\nclusters:\n- cluster:\n    certificate-authority-data: DATA+OMITTED\n    server: https://${ips.cp1}:6443\n  name: kubernetes\ncurrent-context: kubernetes-admin@kubernetes\nkind: Config\nusers:\n- name: kubernetes-admin\n  user:\n    client-certificate-data: DATA+OMITTED`);return out('kubernetes-admin@kubernetes')}
+  }
+  out(`error: unknown command "${verb}" for "kubectl" (simulator supports: get, describe, create, apply, run, delete, scale, set, rollout, expose, label, taint, cordon, drain, logs, exec, top, auth, patch, autoscale, config, explain)`,'e');
+}
+function allPods(){return sysPods().concat(S.pods)}
+function kget(o,c){
+  const types=(o.rest[1]||'').split(',');const name=o.rest[2];if(!o.rest[1])return out('error: You must specify the type of resource to get.','e');
+  for(const ty of types){let k=KIND[ty];if(!k){out(`error: the server doesn't have a resource type "${ty}"`,'e');continue}
+  if(types.length>1)out('');
+  if(k==='all'){['pods','svc','deploy','rs'].forEach(x=>kget(Object.assign({},o,{rest:['get',x]}),c));continue}
+  if(k==='nodes'){const ns=Object.keys(S.nodes).filter(n=>!name||n===name);if(name&&!ns.length){out(`Error from server (NotFound): nodes "${name}" not found`,'e');continue}
+    if(o.out==='yaml'||o.out==='json'){out(`apiVersion: v1\nkind: Node\nmetadata:\n  name: ${ns[0]}\n  labels: ${JSON.stringify(S.nodes[ns[0]].labels)}\nspec:\n  taints: ${JSON.stringify(S.nodes[ns[0]].taints)}`);continue}
+    const rows=[['NAME','STATUS','ROLES','AGE','VERSION'].concat(o.out==='wide'?['INTERNAL-IP','OS-IMAGE','KERNEL-VERSION','CONTAINER-RUNTIME']:[])];
+    ns.forEach(n=>{const N=S.nodes[n];let st=nodeReady(n)?'Ready':'NotReady';if(N.cordon)st+=',SchedulingDisabled';const roles=N.roles==='control-plane'?'control-plane':(N.labels['node-role.kubernetes.io/worker']!==undefined?'worker':'<none>');
+      rows.push([n,st,roles,n==='cp1'?'47m':'21m','v1.31.3'].concat(o.out==='wide'?[ips[n],'Red Hat Enterprise Linux 9.4 (Plow)','5.14.0-427.13.1.el9_4.x86_64','containerd://1.7.22']:[]))});
+    if(o.out==='--show-labels'||/--show-labels/.test(c)){out(ns.map(n=>n+'  '+Object.entries(S.nodes[n].labels).map(([a,b])=>a+'='+b).concat(['kubernetes.io/hostname='+n,'kubernetes.io/os=linux']).join(',')).join('\n'));continue}
+    out(table(rows));continue}
+  if(k==='ns'){out(table([['NAME','STATUS','AGE'],...S.ns.map(n=>[n,'Active','47m'])]));continue}
+  if(k==='pods'){let ps=allPods().filter(p=>o.all||p.ns===o.ns).filter(p=>!name||p.name===name);
+    if(o.sel){const[a,b]=o.sel.split('=');ps=ps.filter(p=>p.labels&&p.labels[a]===b)}
+    if(name&&!ps.length){out(`Error from server (NotFound): pods "${name}" not found`,'e');continue}
+    if(!ps.length){out(`No resources found in ${o.ns} namespace.`);continue}
+    if(o.out==='yaml'){const p=ps[0];out(`apiVersion: v1\nkind: Pod\nmetadata:\n  name: ${p.name}\n  namespace: ${p.ns}\n  labels: ${JSON.stringify(p.labels||{})}\nspec:\n  nodeName: ${p.node}\n  containers:\n  - image: ${p.image}\nstatus:\n  phase: ${p.status}`);continue}
+    const rows=[(o.all?['NAMESPACE']:[]).concat(['NAME','READY','STATUS','RESTARTS','AGE']).concat(o.out==='wide'?['IP','NODE']:[])];
+    ps.forEach((p,i)=>rows.push((o.all?[p.ns]:[]).concat([p.name,p.status==='Running'?'1/1':'0/1',p.status,p.restarts?p.restarts+' (12s ago)':0,p.status==='Running'?'4m':'38s']).concat(o.out==='wide'?[p.node?'10.244.'+(Object.keys(ips).indexOf(p.node)*64+1)+'.'+(10+i):'<none>',p.node||'<none>']:[])));
+    if(/--show-labels/.test(c))rows.forEach((r,i)=>r.push(i?Object.entries(ps[i-1].labels||{}).map(([a,b])=>a+'='+b).join(','):'LABELS'));
+    out(table(rows));continue}
+  if(k==='deploy'){const ds=S.deps.filter(d=>(o.all||d.ns===o.ns)&&(!name||d.name===name));if(!ds.length){out(`No resources found in ${o.ns} namespace.`);continue}
+    const rows=[(o.all?['NAMESPACE']:[]).concat(['NAME','READY','UP-TO-DATE','AVAILABLE','AGE']).concat(o.out==='wide'?['IMAGES']:[])];
+    ds.forEach(d=>{const ps=S.pods.filter(p=>p.owner===d.name&&p.ns===d.ns);const r=ps.filter(p=>p.status==='Running').length;rows.push((o.all?[d.ns]:[]).concat([d.name+(d.ds?' (ds)':''),`${r}/${ps.length}`,ps.length,r,'6m']).concat(o.out==='wide'?[d.image]:[]))});out(table(rows));continue}
+  if(k==='rs'){const ds=S.deps.filter(d=>(o.all||d.ns===o.ns)&&!d.ds);out(table([['NAME','DESIRED','CURRENT','READY','AGE'],...ds.map(d=>{const r=S.pods.filter(p=>p.owner===d.name&&p.ns===d.ns&&p.status==='Running').length;return[d.name+'-'+d.hash,d.replicas,d.replicas,r,'6m']})]));continue}
+  if(k==='svc'){const ss=S.svcs.filter(s=>(o.all||s.ns===o.ns)&&(!name||s.name===name));const rows=[['NAME','TYPE','CLUSTER-IP','EXTERNAL-IP','PORT(S)','AGE']];if(o.ns==='default'||o.all)rows.push(['kubernetes','ClusterIP','10.96.0.1','<none>','443/TCP','47m']);
+    ss.forEach(s=>rows.push([s.name,s.type,s.ip,s.type==='LoadBalancer'?'<pending>':'<none>',s.port+(s.np?':'+s.np:'')+'/TCP','3m']));out(table(rows));continue}
+  if(k==='ep'){const ss=S.svcs.filter(s=>s.ns===o.ns&&(!name||s.name===name));out(table([['NAME','ENDPOINTS','AGE'],...ss.map(s=>{const ep=S.pods.filter(p=>p.labels.app===s.sel&&p.ns===s.ns&&p.status==='Running');return[s.name,ep.length?ep.slice(0,3).map((p,i)=>'10.244.'+(Object.keys(ips).indexOf(p.node)*64+1)+'.'+(10+i)+':80').join(',')+(ep.length>3?' + '+(ep.length-3)+' more...':''):'<none>','3m']})]));continue}
+  if(k==='events'){const ev=[['LAST SEEN','TYPE','REASON','OBJECT','MESSAGE']];S.pods.filter(p=>o.all||p.ns===o.ns).slice(-8).forEach(p=>{
+    if(p.status==='ImagePullBackOff')ev.push(['12s','Warning','Failed','pod/'+p.name,`Failed to pull image "${p.image}": not found`]);
+    else if(p.status==='CrashLoopBackOff')ev.push(['8s','Warning','BackOff','pod/'+p.name,'Back-off restarting failed container']);
+    else if(p.status==='Pending')ev.push(['30s','Warning','FailedScheduling','pod/'+p.name,'0/3 nodes are available: node(s) didn\'t match selector / had untolerated taint / unschedulable']);
+    else ev.push(['2m','Normal','Started','pod/'+p.name,'Started container'])});out(table(ev));continue}
+  // generic
+  let rs=S.res.filter(r=>r.kind===k&&(k==='PersistentVolume'||k==='StorageClass'||o.all||r.ns===o.ns)&&(!name||r.name===name));
+  if(k==='Secret'&&name&&/jsonpath/.test(c)){const r=rs[0];if(!r){out(`Error from server (NotFound): secrets "${name}" not found`,'e');continue}const key=(c.match(/\.data\.([\w-]+)/)||[])[1];const v=(r.data||{})[key];
+    if(/base64 -d/.test(c))out(v!=null?v:'');else out(v!=null?btoa(v):'');continue}
+  if(k==='Secret'&&(o.ns==='default'||o.all)&&!name)rs=rs.concat([]);
+  if(!rs.length){out(name?`Error from server (NotFound): ${ty} "${name}" not found`:`No resources found in ${o.ns} namespace.`,name?'e':'');continue}
+  if(k==='PersistentVolume'){out(table([['NAME','CAPACITY','ACCESS MODES','RECLAIM POLICY','STATUS','CLAIM'],...rs.map(r=>[r.name,r.size+'Gi','RWX','Retain',r.claim?'Bound':'Available',r.claim||''])]));continue}
+  if(k==='PersistentVolumeClaim'){out(table([['NAME','STATUS','VOLUME','CAPACITY','ACCESS MODES'],...rs.map(r=>[r.name,r.status,r.vol||'',r.status==='Bound'?r.size+'Gi':'','RWX'])]));continue}
+  if(k==='Secret'){out(table([['NAME','TYPE','DATA','AGE'],...rs.map(r=>[r.name,r.type||'Opaque',Object.keys(r.data||{}).length||2,'2m'])]));continue}
+  if(k==='ConfigMap'){out(table([['NAME','DATA','AGE'],...rs.map(r=>[r.name,Object.keys(r.data||{}).length,'2m'])]));continue}
+  if(k==='HorizontalPodAutoscaler'){out(table([['NAME','REFERENCE','TARGETS','MINPODS','MAXPODS','REPLICAS'],...rs.map(r=>[r.name,'Deployment/'+r.name,S.cl.metrics?'cpu: 12%/'+r.cpu+'%':'cpu: <unknown>/'+r.cpu+'%',r.min,r.max,r.min])]));continue}
+  if(k==='CronJob'){out(table([['NAME','SCHEDULE','SUSPEND','ACTIVE','LAST SCHEDULE'],...rs.map(r=>[r.name,r.sched,'False',0,'<none>'])]));continue}
+  if(k==='Ingress'){out(table([['NAME','CLASS','HOSTS','ADDRESS','PORTS'],...rs.map(r=>[r.name,'nginx',(r.rule||'shop.lab.local').split('/')[0],S.cl.ingress?ips.worker1:'','80'])]));continue}
+  out(table([['NAME','AGE'],...rs.map(r=>[r.name,'2m'])]));}
+}
+function kdesc(o){const k=KIND[o.rest[1]];const nm=o.rest[2];
+  if(k==='nodes'){const N=S.nodes[nm];if(!N)return out(`Error from server (NotFound): nodes "${nm}" not found`,'e');const rd=nodeReady(nm);
+    return out(`Name:               ${nm}\nRoles:              ${N.roles}\nLabels:             ${Object.entries(N.labels).map(([a,b])=>a+'='+b).concat(['kubernetes.io/hostname='+nm]).join('\n                    ')}\nTaints:             ${N.taints.join('\n                    ')||'<none>'}\nUnschedulable:      ${N.cordon}\nConditions:\n  Type             Status   Reason                       Message\n  MemoryPressure   False    KubeletHasSufficientMemory   kubelet has sufficient memory available\n  DiskPressure     False    KubeletHasNoDiskPressure     kubelet has no disk pressure\n  Ready            ${rd?'True ':'Unknown'}  ${rd?'KubeletReady                 kubelet is posting ready status':(S.cl.cni?'NodeStatusUnknown            Kubelet stopped posting node status.':'KubeletNotReady              container runtime network not ready: NetworkPluginNotReady message:Network plugin returns error: cni plugin not initialized')}\nAddresses:\n  InternalIP:  ${ips[nm]}\nSystem Info:\n  OS Image:                   Red Hat Enterprise Linux 9.4 (Plow)\n  Container Runtime Version:  containerd://1.7.22\n  Kubelet Version:            v1.31.3\nNon-terminated Pods:          (${S.pods.filter(p=>p.node===nm).length} in total)`,rd?'':'w')}
+  if(k==='pods'){const p=allPods().find(x=>(x.name===nm||x.name.startsWith(nm||'#'))&&x.ns===o.ns);if(!p)return out(`Error from server (NotFound): pods "${nm}" not found`,'e');
+    let ev='  Normal  Scheduled  60s  default-scheduler  Successfully assigned '+p.ns+'/'+p.name+' to '+p.node;
+    if(p.status==='ImagePullBackOff')ev+=`\n  Normal   Pulling    45s (x3)  kubelet  Pulling image "${p.image}"\n  Warning  Failed     44s (x3)  kubelet  Failed to pull image "${p.image}": rpc error: code = NotFound desc = failed to resolve reference "docker.io/library/${p.image}": not found\n  Warning  Failed     44s (x3)  kubelet  Error: ErrImagePull\n  Normal   BackOff    10s (x4)  kubelet  Back-off pulling image "${p.image}"`;
+    else if(p.status==='CrashLoopBackOff')ev+=`\n  Normal   Pulled     30s (x4)  kubelet  Container image "${p.image}" already present on machine\n  Normal   Started    30s (x4)  kubelet  Started container api\n  Warning  BackOff    5s (x8)   kubelet  Back-off restarting failed container api (Exit Code: 1)`;
+    else if(p.status==='Pending')ev=`  Warning  FailedScheduling  20s  default-scheduler  0/${Object.keys(S.nodes).length} nodes are available: ${Object.entries(S.nodes).map(([n,N])=>N.cordon?'1 node(s) were unschedulable':N.taints.length?'1 node(s) had untolerated taint {'+N.taints[0]+'}':'1 node(s) didn\'t match Pod\'s node affinity/selector').join(', ')}${p.pvc?', persistentvolumeclaim "'+p.pvc+'" not bound':''}.`;
+    else ev+=`\n  Normal  Pulled     55s  kubelet  Successfully pulled image "${p.image}"\n  Normal  Created    55s  kubelet  Created container\n  Normal  Started    54s  kubelet  Started container`;
+    return out(`Name:             ${p.name}\nNamespace:        ${p.ns}\nNode:             ${p.node?p.node+'/'+ips[p.node]:'<none>'}\nLabels:           ${Object.entries(p.labels||{}).map(([a,b])=>a+'='+b).join(',')}\nStatus:           ${p.status==='Running'?'Running':'Pending'}\nControlled By:    ${p.owner?'ReplicaSet/'+p.owner+'-'+p.hash:'<none>'}\nContainers:\n  ${p.owner||p.name}:\n    Image:          ${p.image}\n    State:          ${p.status==='Running'?'Running':'Waiting'}${p.status!=='Running'?'\n      Reason:       '+p.status:''}\n    Restart Count:  ${p.restarts||0}\nEvents:\n  Type    Reason     Age  From               Message\n  ----    ------     ---  ----               -------\n${ev}`)}
+  if(k==='deploy'){const d=findDep(nm,o.ns);if(!d)return out('Error from server (NotFound)','e');return out(`Name:               ${d.name}\nNamespace:          ${d.ns}\nReplicas:           ${d.replicas} desired | ${d.replicas} updated\nStrategyType:       RollingUpdate\nRollingUpdateStrategy:  25% max unavailable, 25% max surge\nPod Template:\n  Containers:\n   ${d.name}:\n    Image:  ${d.image}\n    Environment: ${Object.keys(d.env).map(k=>'\n      '+k+': '+(k==='password'?'<set to the key \'password\' in secret \'db-cred\'>':d.env[k])).join('')||' <none>'}\n  Node-Selectors: ${d.sel?JSON.stringify(d.sel):'<none>'}\nNewReplicaSet:   ${d.name}-${d.hash}`)}
+  if(k==='svc'){const s=S.svcs.find(x=>x.name===nm&&x.ns===o.ns);if(!s)return out('Error from server (NotFound)','e');const ep=S.pods.filter(p=>p.labels.app===s.sel&&p.status==='Running');return out(`Name:              ${s.name}\nNamespace:         ${s.ns}\nSelector:          app=${s.sel}\nType:              ${s.type}\nIP:                ${s.ip}\nPort:              <unset>  ${s.port}/TCP${s.np?'\nNodePort:          <unset>  '+s.np+'/TCP':''}\nEndpoints:         ${ep.length?ep.length+' pod IPs':'<none>'}`)}
+  const r=S.res.find(x=>x.kind===k&&x.name===nm);if(!r)return out(`Error from server (NotFound): ${o.rest[1]} "${nm}" not found`,'e');out(`Name:         ${r.name}\nNamespace:    ${r.ns||''}\nKind:         ${r.kind}\n`+(r.data?'Data\n====\n'+Object.keys(r.data).map(k=>k+':  '+(r.kind==='Secret'?r.data[k].length+' bytes':r.data[k])).join('\n'):''))}
+function helm(c){if(!S.cl.helm)return out('bash: helm: command not found','e');let m;
+  if(m=c.match(/helm repo add (\S+) (\S+)/)){S.cl.repos.push(m[1]);return out(`"${m[1]}" has been added to your repositories`)}
+  if(/helm repo update/.test(c))return out('Hang tight while we grab the latest from your chart repositories...\n...Successfully got an update from the "'+(S.cl.repos[0]||'stable')+'" chart repository\nUpdate Complete. ⎈Happy Helming!⎈');
+  if(/helm repo list/.test(c))return out(table([['NAME','URL'],...S.cl.repos.map(r=>[r,'https://charts.'+r+'.com/'+r])]));
+  if(m=c.match(/helm search repo (\S+)/))return out(table([['NAME','CHART VERSION','APP VERSION'],[m[1].includes('/')?m[1]:'bitnami/'+m[1],'20.4.0','7.4.1']]));
+  if(m=c.match(/helm (?:upgrade --install|install) (\S+) (\S+)/)){const[repo,ch]=m[2].split('/');if(!S.cl.repos.includes(repo))return out(`Error: INSTALLATION FAILED: repo ${repo} not found`,'e');const ns=(c.match(/-n (\S+)/)||[,'default'])[1];if(!hasNs(ns)){if(/--create-namespace/.test(c))S.ns.push(ns);else return out(`Error: INSTALLATION FAILED: create: failed to create: namespaces "${ns}" not found`,'e')}
+    S.cl.releases.push({name:m[1],chart:m[2],ns});mkDep(m[1]+'-'+ch+'-master',`docker.io/bitnami/${ch}:7.4.1`,1,ns);mkDep(m[1]+'-'+ch+'-replicas',`docker.io/bitnami/${ch}:7.4.1`,2,ns);
+    return out(`NAME: ${m[1]}\nLAST DEPLOYED: Fri Dec 11 10:14:02 2026\nNAMESPACE: ${ns}\nSTATUS: deployed\nREVISION: 1\nNOTES:\n${ch} can be accessed via port 6379 on ${m[1]}-${ch}-master.${ns}.svc.cluster.local`)}
+  if(/helm (list|ls)/.test(c))return out(table([['NAME','NAMESPACE','REVISION','STATUS','CHART'],...S.cl.releases.map(r=>[r.name,r.ns,1,'deployed',r.chart.split('/')[1]+'-20.4.0'])]));
+  if(m=c.match(/helm uninstall (\S+)/)){const r=S.cl.releases.find(x=>x.name===m[1]);if(!r)return out('Error: uninstall: Release not loaded: '+m[1],'e');S.cl.releases=S.cl.releases.filter(x=>x!==r);S.deps=S.deps.filter(d=>!d.name.startsWith(m[1]+'-'));S.pods=S.pods.filter(p=>!(p.owner||'').startsWith(m[1]+'-'));return out(`release "${m[1]}" uninstalled`)}
+  if(/helm version/.test(c))return out('version.BuildInfo{Version:"v3.16.3"}');
+  out('helm: try repo add|update|list, search repo, install, list, uninstall','w')}
+function podman(c){let m;
+  if(m=c.match(/podman build .*-t (\S+)/)){if(!S.files['Containerfile']&&!S.files['Dockerfile'])return out('Error: no Containerfile or Dockerfile specified or found in context directory','e');S.pm.images.push(m[1]);return out(`STEP 1/4: FROM registry.access.redhat.com/ubi9/nginx-122\nSTEP 2/4: COPY index.html /opt/app-root/src/index.html\nSTEP 3/4: EXPOSE 8080\nSTEP 4/4: CMD ["nginx","-g","daemon off;"]\nCOMMIT ${m[1]}\nSuccessfully tagged ${m[1]}\n${hx()}${hx()}`)}
+  if(/podman images/.test(c))return out(table([['REPOSITORY','TAG','IMAGE ID','SIZE'],...S.pm.images.map(i=>{const p=i.lastIndexOf(':');return[i.slice(0,p),i.slice(p+1),hx(),'312 MB']})]));
+  if(/podman run .*registry:2/.test(c)){S.pm.reg=true;return out(hx()+hx()+'\n(registry listening on :5000)')}
+  if(m=c.match(/podman push (\S+)/)){if(!S.pm.images.includes(m[1]))return out(`Error: ${m[1]}: image not known`,'e');if(!S.pm.reg)return out('Error: trying to reuse blob ... dial tcp 127.0.0.1:5000: connect: connection refused','e');if(!/tls-verify=false/.test(c))return out('Error: pinging container registry: Get "https://registry.lab.local:5000/v2/": http: server gave HTTP response to HTTPS client\n(hint: --tls-verify=false for this lab, or put a real cert on the registry)','e');S.pm.pushed.push(m[1]);return out('Getting image source signatures\nCopying blob 9b1c3e3a done\nCopying config 4f1e done\nWriting manifest to image destination')}
+  if(/podman ps/.test(c))return out(table([['CONTAINER ID','IMAGE','STATUS','PORTS','NAMES'],...(S.pm.reg?[[hx(),'docker.io/library/registry:2','Up 2 minutes','0.0.0.0:5000->5000/tcp','registry']]:[])]));
+  if(/podman (run|pull|login|tag)/.test(c))return out('(ok)');
+  out('podman: try build, images, run, push, ps','w')}
+
+const HELP=`Simulated RHEL 9 + Kubernetes lab. Commands are realistic; output is simulated.
+ Hosts:     ssh worker1 | ssh worker2 | exit   (or click the host tabs)
+ OS prep:   hostnamectl, swapoff, sed, setenforce, getenforce, modprobe, lsmod, sysctl, firewall-cmd, free
+ Packages:  dnf config-manager --add-repo, dnf install, systemctl, journalctl, crictl
+ Files:     vi/nano <file> (opens editor w/ template), cat <file>, ls
+ Cluster:   kubeadm init|join|token|certs|reset|upgrade, kubectl ..., helm ..., etcdctl ..., podman ...
+ Chain with ; or &&. "clear" to clear the screen. Use the 💡 Hint buttons when stuck.`;
+
+/* ---------- progress / UI ---------- */
+function check(cmd){const L=LABS[S.lab];L.tasks.forEach((tk,i)=>{const id=S.lab+'-'+i;if(S.done[id])return;
+  const prev=i===0||S.done[S.lab+'-'+(i-1)];if(!prev)return;try{if(tk[3](cmd,S)){S.done[id]=true;out('✔ Task complete: '+tk[0],'s');
+  if(L.tasks.every((_,j)=>S.done[S.lab+'-'+j]))toast('🎉 Lab complete: '+L.t)}}catch(e){}});
+  // allow chained completion of following tasks with state checks
+  save();renderSide();renderNav();progress()}
+function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';setTimeout(()=>e.style.display='none',3500)}
+function progress(){const tot=LABS.reduce((a,l)=>a+l.tasks.length,0),d=Object.keys(S.done).length;$('#pbar').style.width=(d/tot*100)+'%';$('#ptxt').textContent=`${d}/${tot}`}
+function renderNav(){let h='',sec='';LABS.forEach((l,i)=>{if(l.sec!==sec){sec=l.sec;h+=`<div class="sec">${sec}</div>`}const n=l.tasks.filter((_,j)=>S.done[i+'-'+j]).length;
+  h+=`<div class="lab ${i===S.lab?'act':''}" data-i="${i}"><span>${l.t}</span><span>${n===l.tasks.length?'✅':n+'/'+l.tasks.length}</span></div>`});$('#nav').innerHTML=h;
+  $$('#nav .lab').forEach(e=>e.onclick=()=>selectLab(+e.dataset.i))}
+function renderSide(){const L=LABS[S.lab];let curI=L.tasks.findIndex((_,i)=>!S.done[S.lab+'-'+i]);
+  $('#side').innerHTML=`<h2>${L.t}</h2><div class="intro">${L.intro}</div>`+L.tasks.map((t,i)=>{const d=S.done[S.lab+'-'+i];return`<div class="task ${d?'done':''} ${i===curI?'cur':''}"><span class="st">${d?'✅':i===curI?'▶':'🔒'}</span><b>${i+1}. ${t[0]}</b>${t[1]}<br><button class="hb" data-h="${i}">💡 Hint</button><div class="hint" id="h${i}">${esc(t[2])}</div></div>`}).join('')+
+  `<div style="font-size:12px;color:var(--mut);margin-top:8px">Tasks unlock in order. Some are checked by command, others by cluster state.</div>`;
+  $$('#side .hb').forEach(b=>b.onclick=()=>$('#h'+b.dataset.h).classList.toggle('show'));
+  $('#concept').innerHTML=L.concept}
+function selectLab(i){S.lab=i;const L=LABS[i];if(L.cluster&&!S.cl.cni||L.cluster&&Object.keys(S.nodes).length<3){ensureCluster();out('⚡ This lab needs a running cluster — a 3-node cluster was fast-forwarded for you.','i')}
+  if(L.cluster&&i>=5&&!findDep('shop','default')&&i!==5){mkDep('shop','nginx:1.27',3,'default');out('(seeded deployment "shop" for this lab)','i')}
+  if(L.setup&&!S.setupDone[i]){L.setup();S.setupDone[i]=true;out('⚠️ Incident injected — users report the prod apps are down. Start investigating!','w')}
+  S.host='cp1';save();render();out(`── ${L.t} ──  ${L.intro}`,'i')}
+function render(){renderNav();renderSide();progress();setPrompt()}
+
+/* ---------- static docs ---------- */
+$('#cheat').innerHTML=`<h2>kubectl & cluster cheat sheet</h2>
+<table><tr><th>Goal</th><th>Command</th></tr>
+<tr><td>Context / namespace</td><td><code>kubectl config get-contexts</code> · <code>kubectl config set-context --current --namespace=dev</code></td></tr>
+<tr><td>List everything</td><td><code>kubectl get all -n ns</code> · <code>kubectl get pods -A -o wide</code></td></tr>
+<tr><td>Generate YAML</td><td><code>kubectl create deploy x --image=nginx --dry-run=client -o yaml &gt; x.yaml</code></td></tr>
+<tr><td>Apply / diff</td><td><code>kubectl apply -f x.yaml</code> · <code>kubectl diff -f x.yaml</code></td></tr>
+<tr><td>Debug a pod</td><td><code>kubectl describe pod X</code> · <code>kubectl logs X [-c ctr] [--previous]</code> · <code>kubectl exec -it X -- sh</code></td></tr>
+<tr><td>Events</td><td><code>kubectl get events -A --sort-by=.lastTimestamp</code></td></tr>
+<tr><td>Scale / update</td><td><code>kubectl scale deploy/x --replicas=5</code> · <code>kubectl set image deploy/x c=img:tag</code></td></tr>
+<tr><td>Rollouts</td><td><code>kubectl rollout status|history|undo|restart deploy/x</code></td></tr>
+<tr><td>Expose</td><td><code>kubectl expose deploy x --port=80 --type=NodePort</code></td></tr>
+<tr><td>Temp debug pod</td><td><code>kubectl run tmp --rm -it --image=busybox --restart=Never -- sh</code></td></tr>
+<tr><td>Node maintenance</td><td><code>kubectl cordon|drain|uncordon NODE</code> (drain: <code>--ignore-daemonsets --delete-emptydir-data</code>)</td></tr>
+<tr><td>Labels / taints</td><td><code>kubectl label node N k=v</code> · <code>kubectl taint nodes N k=v:NoSchedule[-]</code></td></tr>
+<tr><td>RBAC test</td><td><code>kubectl auth can-i VERB RES --as=system:serviceaccount:NS:SA -n NS</code></td></tr>
+<tr><td>Secrets</td><td><code>kubectl get secret S -o jsonpath='{.data.k}' | base64 -d</code></td></tr>
+<tr><td>Metrics</td><td><code>kubectl top nodes|pods</code></td></tr>
+<tr><td>Join token</td><td><code>kubeadm token create --print-join-command</code></td></tr>
+<tr><td>Certs</td><td><code>kubeadm certs check-expiration</code> · <code>kubeadm certs renew all</code></td></tr>
+<tr><td>Upgrade</td><td><code>kubeadm upgrade plan</code> → <code>kubeadm upgrade apply vX</code> (cp) / <code>kubeadm upgrade node</code> (workers), then upgrade kubelet+kubectl, restart kubelet</td></tr>
+<tr><td>Runtime on node</td><td><code>crictl ps</code> · <code>crictl logs ID</code> · <code>journalctl -u kubelet -f</code></td></tr>
+<tr><td>Static pod manifests</td><td><code>/etc/kubernetes/manifests/</code> (edit to change apiserver flags)</td></tr>
+<tr><td>Reset a node</td><td><code>kubeadm reset -f &amp;&amp; rm -rf /etc/cni/net.d $HOME/.kube</code></td></tr></table>
+<h3>Key file locations on RHEL 9 nodes</h3><table><tr><td><code>/etc/kubernetes/admin.conf</code></td><td>cluster-admin kubeconfig</td></tr><tr><td><code>/etc/kubernetes/pki/</code></td><td>CA, apiserver, etcd certs</td></tr><tr><td><code>/var/lib/kubelet/config.yaml</code></td><td>kubelet config</td></tr><tr><td><code>/etc/containerd/config.toml</code></td><td>containerd config (SystemdCgroup)</td></tr><tr><td><code>/var/lib/etcd</code></td><td>etcd data</td></tr><tr><td><code>/etc/cni/net.d</code></td><td>CNI config</td></tr><tr><td><code>/var/log/pods</code>, <code>/var/log/containers</code></td><td>container logs (forward these to Splunk)</td></tr></table>`;
+$('#arch').innerHTML=`<h2>Lab architecture</h2><pre>
+                 ┌──────────────────────── cp1  192.168.50.10 (control plane) ────────────────────────┐
+  kubectl ──6443─▶ kube-apiserver ◀──▶ etcd (2379/2380)                                               │
+                 │   ▲        ▲                                                                       │
+                 │   │        └── kube-scheduler (10259)    kube-controller-manager (10257)           │
+                 │   │   kubelet (10250) + containerd   ·  CoreDNS  ·  calico-node  ·  kube-proxy     │
+                 └───┼────────────────────────────────────────────────────────────────────────────────┘
+                     │  (TLS, bootstrap token → node certs)
+        ┌────────────┴──────────────┐                     ┌───────────────────────────┐
+        │ worker1  192.168.50.11    │◀── Calico VXLAN ───▶│ worker2  192.168.50.12    │
+        │ kubelet · containerd      │   pod CIDR          │ kubelet · containerd      │
+        │ kube-proxy · calico-node  │   10.244.0.0/16     │ kube-proxy · calico-node  │
+        │ [pods]  NodePort 30000+   │                     │ [pods]  NodePort 30000+   │
+        └───────────────────────────┘                     └───────────────────────────┘
+  Service CIDR 10.96.0.0/12 (ClusterIPs)  ·  DNS: &lt;svc&gt;.&lt;ns&gt;.svc.cluster.local → 10.96.0.10</pre>
+<h3>Control plane components</h3><table><tr><td><b>kube-apiserver</b></td><td>The front door. All reads/writes go through it (authn → authz/RBAC → admission → etcd).</td></tr><tr><td><b>etcd</b></td><td>A consistent key-value store holding all cluster state. Back it up.</td></tr><tr><td><b>kube-scheduler</b></td><td>Picks a node for each new pod (resources, affinity, taints).</td></tr><tr><td><b>controller-manager</b></td><td>Reconciliation loops: Deployments, ReplicaSets, nodes, endpoints, service accounts…</td></tr></table>
+<h3>Node components</h3><table><tr><td><b>kubelet</b></td><td>Agent that runs pods via the CRI and reports node and pod status.</td></tr><tr><td><b>containerd</b></td><td>Container runtime (pulls images, runs containers via runc).</td></tr><tr><td><b>kube-proxy</b></td><td>Programs iptables/nftables/IPVS rules for Service VIPs.</td></tr><tr><td><b>CNI (Calico)</b></td><td>Pod IPs, routing between nodes, NetworkPolicy enforcement.</td></tr></table>
+<h3>Production considerations</h3><ul><li>3 control-plane nodes behind a VIP/LB (HAProxy + keepalived) with <code>--control-plane-endpoint</code></li><li>Keep SELinux enforcing, keep firewalld on, and use your internal CA for the registry and ingress certs</li><li>Ship API audit logs and container logs to Splunk (Splunk OTel Collector DaemonSet)</li><li>Patch monthly with cordon/drain, and do minor version upgrades one at a time</li><li>For an enterprise-supported option on RHEL, look at Red Hat OpenShift</li></ul>`;
+
+/* ---------- events ---------- */
+const hist=[];let hi=0;
+const cmdEl=$('#cmd');
+cmdEl.addEventListener('keydown',e=>{
+  if(e.key==='Enter'){const v=cmdEl.value;cmdEl.value='';run(v)}
+  else if(e.key==='ArrowUp'){if(hi>0){hi--;cmdEl.value=hist[hi]}e.preventDefault()}
+  else if(e.key==='ArrowDown'){if(hi<hist.length-1){hi++;cmdEl.value=hist[hi]}else{hi=hist.length;cmdEl.value=''}e.preventDefault()}
+  else if(e.key==='Tab'){e.preventDefault();const v=cmdEl.value;const words=['kubectl','kubeadm','systemctl','firewall-cmd','hostnamectl','setenforce','modprobe','sysctl','swapoff','podman','helm','etcdctl','journalctl','describe','deployment','namespace','configmap','secret','rollout','expose','get','pods','nodes','services','--all-namespaces','--replicas=','--image=','--ignore-daemonsets','--print-join-command','--pod-network-cidr=','--disableexcludes=kubernetes'].concat(allPods().map(p=>p.name),S.deps.map(d=>d.name),Object.keys(S.nodes),Object.keys(S.files));
+    const parts=v.split(' ');const last=parts.pop();const mt=words.filter(w=>w.startsWith(last));if(mt.length===1){parts.push(mt[0]);cmdEl.value=parts.join(' ')+(mt[0].endsWith('=')?'':' ')}else if(mt.length>1)out(mt.join('  '),'i')}
+  else if(e.key==='l'&&e.ctrlKey){e.preventDefault();T.innerHTML=''}
+});
+T.addEventListener('click',()=>cmdEl.focus());
+$$('#hosts .h').forEach(e=>e.onclick=()=>{run('ssh '+e.dataset.h)});
+$$('.tab').forEach(t=>t.onclick=()=>{$$('.tab').forEach(x=>x.classList.remove('act'));$$('.pane').forEach(x=>x.classList.remove('act'));t.classList.add('act');$('#'+t.dataset.p).classList.add('act');if(t.dataset.p==='termWrap')cmdEl.focus()});
+$('#ffBtn').onclick=()=>{ensureCluster();out('⚡ Fast-forwarded: 3 nodes prepped, containerd + kube tools installed, cluster initialized, Calico installed, workers joined.','i');check('');render()};
+$('#resetBtn').onclick=()=>{if(confirm('Reset all progress and cluster state?')){localStorage.removeItem(KEY);S=fresh();T.innerHTML='';boot()}};
+$('#themeBtn').onclick=()=>{document.body.classList.toggle('light');localStorage.setItem(KEY+'_t',document.body.classList.contains('light')?'l':'d')};
+if(localStorage.getItem(KEY+'_t')==='l')document.body.classList.add('light');
+function boot(){render();out('Red Hat Enterprise Linux 9.4 (Plow)\nKernel 5.14.0-427.13.1.el9_4.x86_64 on an x86_64\n\nWelcome to the Kubernetes on RHEL 9 lab. Three VMs: cp1 (control plane), worker1, worker2.\nPick a lab on the left, follow the tasks on the right, and type "help" for supported commands.','i');out(`── ${LABS[S.lab].t} ──  ${LABS[S.lab].intro}`,'i');cmdEl.focus()}
+boot();
+})();
+</script>
+</body>
+</html>

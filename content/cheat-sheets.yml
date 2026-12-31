@@ -1,0 +1,49 @@
+# Nicer names and groups for the PDFs in students/Cheat_Sheets/.
+# To add a cheat sheet, just put the PDF in that folder. It appears under
+# "More" with a name made from its file name until you list it here.
+
+Networking:
+  common_ports.pdf: Common ports
+  IPv4_Subnetting.pdf: IPv4 subnetting
+  TCPIPCheatsheet2021.pdf: TCP/IP cheat sheet (2021)
+  Netcat Cheat Sheet.pdf: Netcat
+  Network Forensics Poster.pdf: Network forensics poster
+Linux and Windows:
+  Linux Shell Survival Guide.pdf: Linux shell survival guide
+  Windows Command Line Cheat Sheet.pdf: Windows command line
+  Windows to Unix Cheat Sheet.pdf: Windows to Unix
+  git-cheat-sheet-education.pdf: Git
+Incident response and threat hunting:
+  504-incident-response-cycle.pdf: Incident response cycle
+  Intrusion Discovery Cheat Sheet for Linux.pdf: Intrusion discovery for Linux
+  Intrusion Discovery Cheat Sheet for Windows.pdf: Intrusion discovery for Windows
+  Sans Hunt Evil Poster.pdf: SANS Hunt Evil poster
+  SANS_Poster_2018_Hunt_Evil_FINAL.pdf: SANS Hunt Evil poster (2018)
+  Threat-Hunting-Whitepaper-v3.pdf: Threat hunting whitepaper
+Digital forensics:
+  Memory Forensics Cheat Sheet.pdf: Memory forensics
+  Memory Forensics Analysis Poster.pdf: Memory forensics analysis poster
+  Windows Forensic Analysis.pdf: Windows forensic analysis
+  SIFT Workstation Cheat Sheet.pdf: SIFT Workstation
+  SANS_DFIR_Cheat_Sheet_Booklet_v2.pdf: SANS DFIR cheat sheet booklet
+  SANS_DFIR_FOR509_Cloud_Forensics_Poster_v2.pdf: SANS cloud forensics poster (FOR509)
+  Hex and Regex Forensics Cheat Sheet.pdf: Hex and regex for forensics
+Malware analysis:
+  SANS_Analysing_Malicious_Docs_Cheat_Sheet.pdf: Analyzing malicious documents
+  "SANS_Malware_Analysis_&_Reverse_Engineering_Cheat_Sheet.pdf": Malware analysis and reverse engineering
+  SANS_DFIR_Malware_Analysis_Tips_and_Tricks_Poster_v2.pdf: Malware analysis tips and tricks poster
+  SANS_Tips_for_Reverse-Engineering_Malicious_Code.pdf: Reverse-engineering malicious code
+  Using IOC (Indicators of Compromise) in Malware Forensics.pdf: Indicators of compromise in malware forensics
+  oledump.py Quick Reference.pdf: oledump.py quick reference
+Red team:
+  Bloodhound Cheat Sheet.pdf: BloodHound
+  Buffer Overflow Cheatsheet.pdf: Buffer overflow
+  Burp Suite Cheat Sheet.pdf: Burp Suite
+  GoogleCheatSheet.pdf: Google search operators
+General:
+  Flyer_ABCs-Cybersecurity-Terms_v1.pdf: The ABCs of cybersecurity terms
+Linux Professional Institute course books:
+  LPI-Learning-Material-010-160-en.pdf: Linux Essentials (010-160)
+  LPI-Learning-Material-050-100-en.pdf: Open Source Essentials (050-100)
+  LPI-Learning-Material-101-500-en.pdf: LPIC-1 exam 101 (101-500)
+  LPI-Learning-Material-102-500-en.pdf: LPIC-1 exam 102 (102-500)

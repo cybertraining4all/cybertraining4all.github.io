@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OT Security Lab | Cyber Training 4 All</title>
+<meta name="description" content="Investigate attacks on industrial control systems, where safety and uptime come first. Triage alerts, hunt through protocol events, and choose a response that keeps the process safe.">
+<link rel="canonical" href="https://cybertraining4all.github.io/labs/ot-security/">
+<meta property="og:site_name" content="Cyber Training 4 All">
+<meta property="og:type" content="website">
+<meta property="og:title" content="OT Security Lab">
+<meta property="og:description" content="Investigate attacks on industrial control systems, where safety and uptime come first. Triage alerts, hunt through protocol events, and choose a response that keeps the process safe.">
+<meta property="og:url" content="https://cybertraining4all.github.io/labs/ot-security/">
+<meta property="og:image" content="https://cybertraining4all.github.io/assets/social/lab-ot-security.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="OT Security Lab">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="OT Security Lab">
+<meta name="twitter:description" content="Investigate attacks on industrial control systems, where safety and uptime come first. Triage alerts, hunt through protocol events, and choose a response that keeps the process safe.">
+<meta name="twitter:image" content="https://cybertraining4all.github.io/assets/social/lab-ot-security.jpg">
+<meta name="theme-color" content="#101C40">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../../favicon.ico" sizes="32x32">
+<link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png">
+<link rel="alternate" type="application/rss+xml" title="Cyber Training 4 All posts" href="../../feed.xml">
+<link rel="preload" href="../../assets/fonts/bitter.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/css/site.css?v=ab0a1668">
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Organization", "@id": "https://cybertraining4all.github.io/#org", "name": "Cyber Training 4 All", "url": "https://cybertraining4all.github.io/", "logo": "https://cybertraining4all.github.io/assets/icon-512.png"}, {"@type": "LearningResource", "name": "OT Security Lab", "description": "Investigate attacks on industrial control systems, where safety and uptime come first. Triage alerts, hunt through protocol events, and choose a response that keeps the process safe.", "url": "https://cybertraining4all.github.io/labs/ot-security/", "learningResourceType": "Interactive lab", "isAccessibleForFree": true, "inLanguage": "en", "about": "OT security", "image": "https://cybertraining4all.github.io/assets/social/lab-ot-security.jpg", "provider": {"@id": "https://cybertraining4all.github.io/#org"}, "author": {"@type": "Person", "name": "Scott McCarthy", "url": "https://cybertraining4all.github.io/about/"}, "educationalLevel": "Intermediate", "teaches": ["Read a Purdue model network and its normal traffic", "Recognize dangerous Modbus, DNP3, S7comm, and CIP commands", "Trace an intrusion from IT into the control network", "Pick response actions that are safe for operations"]}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://cybertraining4all.github.io/"}, {"@type": "ListItem", "position": 2, "name": "Labs", "item": "https://cybertraining4all.github.io/labs/"}, {"@type": "ListItem", "position": 3, "name": "OT Security Lab", "item": "https://cybertraining4all.github.io/labs/ot-security/"}]}]}</script>
+<script>
+if(location.hostname==="cybertraining4all.github.io"){var s=document.createElement("script");s.async=true;s.src="https://www.googletagmanager.com/gtag/js?id=G-TN12HBMZE7";document.head.appendChild(s);window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag("js",new Date());gtag("config","G-TN12HBMZE7")}
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+<div class="wrap top-in">
+<a class="logo" href="../../">Cyber Training <b>4</b> All</a>
+<button type="button" class="menu-btn" aria-expanded="false" aria-controls="menu">Menu</button>
+<nav id="menu" aria-label="Main"><ul><li><a href="../../labs/" class="here">Labs</a></li><li class="has-sub"><a href="../../students/">Students</a><button type="button" class="sub-toggle" aria-expanded="false" aria-controls="menu-students" aria-label="Show Students pages"><svg viewBox="0 0 12 8" width="12" height="8" aria-hidden="true"><path d="m1 1 5 5 5-5" fill="none" stroke="currentColor" stroke-width="2"/></svg></button><ul id="menu-students"><li><a href="../../students/blueteam/">Blue team</a></li><li><a href="../../students/redteam/">Red team</a></li><li><a href="../../students/dfir_resources/">DFIR resources</a></li><li><a href="../../students/cheat_sheets/">Cheat sheets</a></li><li><a href="../../students/certifications/">Certifications</a></li><li><a href="../../students/skills/">Continuing skills</a></li><li><a href="../../students/platforms/">Practice platforms</a></li><li><a href="../../students/homelab/">Home lab</a></li></ul></li><li class="has-sub"><a href="../../employees/">Employees</a><button type="button" class="sub-toggle" aria-expanded="false" aria-controls="menu-employees" aria-label="Show Employees pages"><svg viewBox="0 0 12 8" width="12" height="8" aria-hidden="true"><path d="m1 1 5 5 5-5" fill="none" stroke="currentColor" stroke-width="2"/></svg></button><ul id="menu-employees"><li><a href="../../employees/phishing/">Phishing</a></li><li><a href="../../employees/physical/">Physical security</a></li><li><a href="../../employees/scams/">Scams</a></li></ul></li><li class="has-sub"><a href="../../executive/">Leadership</a><button type="button" class="sub-toggle" aria-expanded="false" aria-controls="menu-leadership" aria-label="Show Leadership pages"><svg viewBox="0 0 12 8" width="12" height="8" aria-hidden="true"><path d="m1 1 5 5 5-5" fill="none" stroke="currentColor" stroke-width="2"/></svg></button><ul id="menu-leadership"><li><a href="../../executive/governance/">Governance</a></li><li><a href="../../executive/frameworks/">Frameworks</a></li><li><a href="../../executive/tooling/">Tooling</a></li></ul></li><li><a href="../../posts/">Posts</a></li><li><a href="../../about/">About</a></li></ul></nav>
+<a class="search-btn" href="../../search/"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="m13 13 5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>Search</span></a>
+</div>
+</header>
+<main id="main">
+<div class="wrap lab-page"><div class="lab-intro"><nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="../../labs/">Labs</a></li></ol></nav>
+<h1>OT Security Lab</h1><p class="lede">Investigate attacks on industrial control systems, where safety and uptime come first. Triage alerts, hunt through protocol events, and choose a response that keeps the process safe.</p>
+<a class="button" href="../../labs/ot-security/play/">Start lab</a>
+<dl class="lab-facts"><div><dt>Topic</dt><dd>OT security</dd></div><div><dt>Level</dt><dd>Intermediate</dd></div><div><dt>Length</dt><dd>3 scenarios</dd></div><div><dt>Cost</dt><dd>Free</dd></div></dl></div>
+<a class="shot" href="../../labs/ot-security/play/" tabindex="-1" aria-hidden="true"><img src="../../assets/labs/ot-security.webp" alt="Screenshot of the OT Security Lab" width="960" height="600"></a></div>
+<div class="wrap lab-more"><section class="prose"><h2>What you will practice</h2><ul><li>Read a Purdue model network and its normal traffic</li><li>Recognize dangerous Modbus, DNP3, S7comm, and CIP commands</li><li>Trace an intrusion from IT into the control network</li><li>Pick response actions that are safe for operations</li></ul></section>
+<section class="prose"><h2>Before you start</h2><ul><li>Everything is simulated inside the page. Nothing you type reaches a real network or system.</li><li>A laptop or desktop with a keyboard works best.</li><li>Use what you learn only on systems you own or have written permission to test.</li></ul></section></div>
+<div class="wrap"><h2 class="next-h">Try another lab</h2><ul class="next-labs"><li><a href="../../labs/sql-injection/">SQL Injection Training Lab</a><p>Web security, beginner</p></li><li><a href="../../labs/metasploit/">Metasploit Simulator</a><p>Red team, beginner</p></li><li><a href="../../labs/c2-detection/">Command and Control Detection Lab</a><p>Red team, intermediate</p></li></ul></div>
+</main>
+<footer class="foot">
+<div class="wrap foot-in">
+<div class="foot-about"><a class="logo" href="../../">Cyber Training <b>4</b> All</a><p>Our mission is to empower individuals and organizations with free, accessible, and comprehensive cybersecurity training.</p>
+<p><a href="mailto:scott@cybertraining4all.com">scott@cybertraining4all.com</a></p><p><a href="../../feed.xml">RSS feed</a></p></div>
+<div><h2><a href="../../students/">Students</a></h2><ul><li><a href="../../students/blueteam/">Blue team</a></li><li><a href="../../students/redteam/">Red team</a></li><li><a href="../../students/dfir_resources/">DFIR resources</a></li><li><a href="../../students/cheat_sheets/">Cheat sheets</a></li><li><a href="../../students/certifications/">Certifications</a></li><li><a href="../../students/skills/">Continuing skills</a></li><li><a href="../../students/platforms/">Practice platforms</a></li><li><a href="../../students/homelab/">Home lab</a></li></ul></div><div><h2><a href="../../employees/">Employees</a></h2><ul><li><a href="../../employees/phishing/">Phishing</a></li><li><a href="../../employees/physical/">Physical security</a></li><li><a href="../../employees/scams/">Scams</a></li></ul></div><div><h2><a href="../../executive/">Leadership</a></h2><ul><li><a href="../../executive/governance/">Governance</a></li><li><a href="../../executive/frameworks/">Frameworks</a></li><li><a href="../../executive/tooling/">Tooling</a></li></ul></div>
+</div>
+</footer>
+<script src="../../assets/js/site.js?v=626a3a04" defer></script>
+</body>
+</html>

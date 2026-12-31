@@ -1,0 +1,5 @@
+User-agent: *
+Disallow: /content/
+Disallow: /tools/
+
+Sitemap: https://cybertraining4all.github.io/sitemap.xml

@@ -1,0 +1,821 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PyOps Training Lab - Python 3 Simulator</title>
+<style>
+:root{--bg:#0d1117;--panel:#161b22;--panel2:#1c2330;--border:#30363d;--text:#e6edf3;--muted:#8b949e;--accent:#3fb950;--accent2:#58a6ff;--warn:#d29922;--bad:#f85149;--py:#ffd43b;--code:#0b0f14;--purple:#bc8cff}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:14px/1.55 -apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+a{color:var(--accent2)}
+code,kbd,pre,textarea,.mono{font-family:"Cascadia Code","Consolas","SFMono-Regular",Menlo,monospace}
+code{background:#262c36;padding:1px 5px;border-radius:4px;font-size:12.5px;color:#ffa657}
+kbd{background:#30363d;border:1px solid #484f58;border-bottom-width:2px;border-radius:4px;padding:0 5px;font-size:11px}
+pre{background:var(--code);border:1px solid var(--border);border-radius:6px;padding:10px 12px;overflow:auto;font-size:12.5px;margin:8px 0}
+pre code{background:none;padding:0;color:#c9d1d9}
+header{display:flex;align-items:center;gap:18px;padding:0 16px;height:52px;background:linear-gradient(90deg,#10161f,#16202e);border-bottom:1px solid var(--border)}
+.brand{display:flex;align-items:center;gap:9px;font-weight:700;font-size:16px;white-space:nowrap}
+.brand .logo{width:30px;height:30px;border-radius:7px;background:linear-gradient(135deg,#3776ab 50%,#ffd43b 50%);display:grid;place-items:center;font-size:15px}
+.brand small{color:var(--muted);font-weight:500}
+nav.tabs{display:flex;gap:4px;flex:1}
+nav.tabs button{background:none;border:0;color:var(--muted);padding:8px 12px;border-radius:6px;cursor:pointer;font-size:13.5px;font-weight:600}
+nav.tabs button:hover{color:var(--text);background:#21262d}
+nav.tabs button.active{color:var(--text);background:#21262d;box-shadow:inset 0 -2px 0 var(--accent)}
+.pystatus{font-size:12px;padding:4px 10px;border-radius:20px;border:1px solid var(--border);color:var(--muted);white-space:nowrap}
+.pystatus.ready{color:var(--accent);border-color:#2ea04366}
+.pystatus.err{color:var(--bad);border-color:#f8514966}
+.pystatus.busy{color:var(--warn)}
+main{height:calc(100% - 52px)}
+.view{display:none;height:100%}
+.view.active{display:flex}
+/* sidebar */
+aside{width:250px;min-width:250px;background:var(--panel);border-right:1px solid var(--border);overflow:auto;padding:12px 10px}
+.progress{margin:4px 6px 12px}
+.progress .bar{height:8px;background:#21262d;border-radius:5px;overflow:hidden}
+.progress .bar div{height:100%;background:linear-gradient(90deg,var(--accent),#56d364);width:0;transition:width .4s}
+.progress .lbl{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:5px}
+.labitem{display:flex;align-items:center;gap:9px;padding:7px 8px;border-radius:6px;cursor:pointer;margin-bottom:2px;border:1px solid transparent}
+.labitem:hover{background:#21262d}
+.labitem.active{background:#1f2a37;border-color:#1f6feb66}
+.labitem .num{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:#21262d;font-size:12px;font-weight:700;color:var(--muted);flex-shrink:0}
+.labitem.done .num{background:#238636;color:#fff}
+.labitem.final .num{background:#6e40c9;color:#fff}
+.labitem.final.done .num{background:#238636}
+.labitem .t{font-size:13px;line-height:1.25}
+.labitem .t small{display:block;color:var(--muted);font-size:11px}
+.sidehead{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:12px 8px 6px}
+.resetall{margin:14px 6px 4px;width:calc(100% - 12px)}
+/* lab layout */
+.labwrap{flex:1;display:flex;min-width:0}
+.instr{width:42%;min-width:340px;overflow:auto;padding:18px 22px;border-right:1px solid var(--border)}
+.instr h2{margin:0 0 4px;font-size:21px}
+.badges{display:flex;gap:6px;margin:6px 0 12px;flex-wrap:wrap}
+.badge{font-size:11px;padding:2px 8px;border-radius:12px;background:#21262d;color:var(--muted);border:1px solid var(--border)}
+.badge.lvl-Beginner{color:#56d364;border-color:#2ea04355}
+.badge.lvl-Intermediate{color:#e3b341;border-color:#d2992255}
+.badge.lvl-Capstone{color:var(--purple);border-color:#bc8cff55}
+.objective{background:#1f2a37;border-left:3px solid var(--accent2);padding:9px 12px;border-radius:0 6px 6px 0;margin-bottom:12px}
+.instr h4{margin:16px 0 4px;color:var(--accent2)}
+.instr ol,.instr ul{padding-left:22px}
+.instr li{margin:3px 0}
+.lead{font-size:14.5px}
+.note{color:var(--warn);font-size:13px}
+table.mini{border-collapse:collapse;margin:8px 0;font-size:13px}
+table.mini th,table.mini td{border:1px solid var(--border);padding:4px 10px;text-align:left}
+table.mini th{background:#1c2330}
+.section{margin-top:18px;border-top:1px solid var(--border);padding-top:12px}
+.section h3{margin:0 0 8px;font-size:14px;display:flex;align-items:center;gap:6px}
+.hint{background:#2a2412;border:1px solid #d2992244;border-radius:6px;padding:8px 11px;margin:6px 0;font-size:13px;animation:fade .3s}
+.hint b.n{color:var(--warn)}
+@keyframes fade{from{opacity:0;transform:translateY(-3px)}to{opacity:1}}
+.reslist a{display:block;padding:3px 0;font-size:13px}
+.btn{background:#21262d;color:var(--text);border:1px solid var(--border);padding:6px 12px;border-radius:6px;cursor:pointer;font-size:13px;font-weight:600}
+.btn:hover{background:#30363d}
+.btn.primary{background:#238636;border-color:#2ea043}
+.btn.primary:hover{background:#2ea043}
+.btn.blue{background:#1f6feb;border-color:#388bfd}
+.btn.blue:hover{background:#388bfd}
+.btn.ghost{background:none}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn.sm{padding:3px 9px;font-size:12px}
+/* editor */
+.work{flex:1;display:flex;flex-direction:column;min-width:0}
+.toolbar{display:flex;gap:8px;align-items:center;padding:8px 12px;background:var(--panel);border-bottom:1px solid var(--border)}
+.toolbar .spacer{flex:1}
+.toolbar .file{font-size:12px;color:var(--muted)}
+.editor{flex:1;display:flex;min-height:0;background:var(--code);position:relative}
+.gutter{width:46px;padding:10px 6px 10px 0;text-align:right;color:#484f58;font:13px/20px "Cascadia Code",Consolas,monospace;overflow:hidden;user-select:none;background:#0d1117;border-right:1px solid #21262d}
+.gutter div.err{color:#fff;background:var(--bad);border-radius:3px}
+textarea.code{flex:1;resize:none;border:0;outline:0;background:transparent;color:#e6edf3;padding:10px 12px;font-size:13px;line-height:20px;tab-size:4;white-space:pre;overflow:auto;caret-color:var(--py)}
+.outwrap{height:38%;min-height:150px;display:flex;flex-direction:column;border-top:1px solid var(--border);background:var(--panel)}
+.outtabs{display:flex;gap:2px;padding:4px 8px 0;border-bottom:1px solid var(--border)}
+.outtabs button{background:none;border:0;color:var(--muted);padding:6px 12px;cursor:pointer;font-weight:600;font-size:12.5px;border-bottom:2px solid transparent}
+.outtabs button.active{color:var(--text);border-color:var(--accent2)}
+.outtabs .count{background:#30363d;border-radius:10px;padding:0 6px;margin-left:4px;font-size:11px}
+.outbody{flex:1;overflow:auto;padding:10px 14px;font-size:12.5px}
+.console{white-space:pre-wrap;font-family:"Cascadia Code",Consolas,monospace;margin:0}
+.console .e{color:var(--bad)}
+.console .m{color:var(--muted)}
+.check{display:flex;gap:9px;padding:5px 0;border-bottom:1px solid #21262d}
+.check .ic{width:18px;flex-shrink:0;text-align:center}
+.check.ok .ic{color:var(--accent)}
+.check.no .ic{color:var(--bad)}
+.check.bonus.no .ic{color:var(--warn)}
+.check .why{color:var(--muted);font-size:12px;font-family:"Cascadia Code",Consolas,monospace}
+.banner{padding:10px 14px;border-radius:6px;margin-bottom:8px;font-weight:600}
+.banner.win{background:#12261a;border:1px solid #2ea04366;color:#56d364}
+.banner.lose{background:#2b1416;border:1px solid #f8514966;color:#ff7b72}
+/* docs / cheat */
+.page{flex:1;overflow:auto;padding:24px 34px 60px}
+.page .inner{max-width:1100px;margin:0 auto}
+.page h1{margin:0 0 6px;font-size:26px}
+.page h2{margin:30px 0 10px;padding-bottom:6px;border-bottom:1px solid var(--border);font-size:19px}
+.page h3{margin:20px 0 8px;font-size:15.5px}
+.sub{color:var(--muted);margin:0 0 18px}
+.endpoint{border:1px solid var(--border);border-radius:8px;margin:14px 0;overflow:hidden}
+.endpoint .eh{display:flex;align-items:center;gap:10px;padding:9px 14px;background:var(--panel2);font-family:"Cascadia Code",Consolas,monospace;font-size:14px}
+.endpoint .eb{padding:4px 16px 12px}
+.m-get,.m-post{font-weight:800;font-size:12px;padding:2px 8px;border-radius:4px;color:#fff}
+.m-get{background:#1f6feb}.m-post{background:#238636}
+.lock{font-size:11px;color:var(--warn);margin-left:auto;font-family:-apple-system,"Segoe UI",sans-serif}
+table.doc{border-collapse:collapse;width:100%;font-size:13px;margin:8px 0}
+table.doc th,table.doc td{border:1px solid var(--border);padding:6px 10px;text-align:left;vertical-align:top}
+table.doc th{background:var(--panel2)}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:14px}
+.card{background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:12px 14px}
+.card h3{margin:0 0 6px;font-size:14.5px;color:var(--py);display:flex;align-items:center;justify-content:space-between}
+.card pre{margin:6px 0 0}
+.callout{background:#1f2a37;border:1px solid #1f6feb55;border-radius:8px;padding:10px 14px;margin:12px 0}
+.callout.warn{background:#2a2412;border-color:#d2992255}
+.toc{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 6px}
+.toc a{font-size:12px;padding:3px 9px;border:1px solid var(--border);border-radius:14px;text-decoration:none;color:var(--muted)}
+.toc a:hover{color:var(--text)}
+/* console view */
+.apic{flex:1;display:flex;min-width:0}
+.apic .req{width:44%;padding:18px;border-right:1px solid var(--border);overflow:auto}
+.apic .resp{flex:1;padding:18px;overflow:auto;display:flex;flex-direction:column}
+.apic label{display:block;font-size:12px;color:var(--muted);margin:10px 0 4px;font-weight:600}
+.apic input,.apic select,.apic textarea{width:100%;background:var(--code);border:1px solid var(--border);color:var(--text);border-radius:6px;padding:7px 9px;font-family:"Cascadia Code",Consolas,monospace;font-size:13px}
+.apic textarea{min-height:80px;resize:vertical}
+.urlrow{display:flex;gap:6px}
+.urlrow select{width:96px}
+.quick{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.status{display:inline-block;padding:3px 10px;border-radius:5px;font-weight:700;font-family:monospace}
+.s2{background:#12261a;color:#56d364}.s4{background:#2b1416;color:#ff7b72}.s5{background:#2b1416;color:#ff7b72}
+.respbody{flex:1;min-height:200px}
+.empty{color:var(--muted);text-align:center;margin-top:60px}
+/* modal */
+.modal{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;z-index:50}
+.modal.show{display:flex}
+.modal .box{background:var(--panel);border:1px solid var(--border);border-radius:10px;width:min(860px,92vw);max-height:86vh;display:flex;flex-direction:column}
+.modal .bh{display:flex;align-items:center;padding:12px 16px;border-bottom:1px solid var(--border);gap:8px}
+.modal .bh h3{margin:0;flex:1}
+.modal .bb{padding:12px 16px;overflow:auto}
+.loading{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:60;gap:14px}
+.spinner{width:44px;height:44px;border:4px solid #30363d;border-top-color:var(--py);border-radius:50%;animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loading .msg{color:var(--muted);max-width:560px;text-align:center}
+@media (max-width:1100px){.instr{width:46%;min-width:280px}.cols{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<div class="loading" id="loading">
+  <div class="spinner"></div>
+  <div style="font-size:18px;font-weight:700">🐍 Starting Python 3 in your browser…</div>
+  <div class="msg" id="loadmsg">Loading the Pyodide runtime (first load downloads ~10 MB; later loads are cached).</div>
+  <button class="btn" onclick="hideLoading()">Browse labs while Python loads</button>
+</div>
+
+<header>
+  <div class="brand"><div class="logo">🐍</div>PyOps Training Lab <small>· Python 3 Simulator</small></div>
+  <nav class="tabs">
+    <button data-view="labs" class="active">🧪 Labs</button>
+    <button data-view="docs">📘 API Docs</button>
+    <button data-view="apiconsole">🛰️ API Console</button>
+    <button data-view="cheat">📝 Cheat Sheets</button>
+    <button data-view="resources">📚 Resources</button>
+  </nav>
+  <span class="pystatus busy" id="pystatus">● Python loading…</span>
+</header>
+
+<main>
+<!-- ============================== LABS ============================== -->
+<section class="view active" id="view-labs">
+  <aside>
+    <div class="progress">
+      <div class="lbl"><span>Progress</span><span id="progtxt">0 / 13</span></div>
+      <div class="bar"><div id="progbar"></div></div>
+    </div>
+    <div id="lablist"></div>
+    <button class="btn ghost sm resetall" onclick="resetAll()">↺ Reset all progress</button>
+  </aside>
+  <div class="labwrap">
+    <div class="instr" id="instr"></div>
+    <div class="work">
+      <div class="toolbar">
+        <button class="btn primary" id="runbtn" onclick="runCode(false)" title="Ctrl+Enter">▶ Run</button>
+        <button class="btn blue" id="checkbtn" onclick="runCode(true)" title="Ctrl+Shift+Enter">✓ Check</button>
+        <span class="file mono" id="fname">lab.py</span>
+        <span class="spacer"></span>
+        <button class="btn sm" onclick="resetCode()">↺ Reset code</button>
+        <button class="btn sm" onclick="showSolution()">🔑 Solution</button>
+      </div>
+      <div class="editor">
+        <div class="gutter" id="gutter"></div>
+        <textarea class="code" id="code" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
+      </div>
+      <div class="outwrap">
+        <div class="outtabs">
+          <button class="active" data-out="console">Console</button>
+          <button data-out="checks">Checks <span class="count" id="checkcount">-</span></button>
+          <span style="flex:1"></span>
+          <span class="file" style="align-self:center;color:var(--muted);font-size:11.5px"><kbd>Ctrl</kbd>+<kbd>Enter</kbd> run · <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Enter</kbd> check</span>
+        </div>
+        <div class="outbody" id="out-console"><pre class="console" id="console"><span class="m">Output appears here. Click ▶ Run to execute your code, or ✓ Check to grade it.</span></pre></div>
+        <div class="outbody" id="out-checks" style="display:none"><div class="m" style="color:var(--muted)">Click ✓ Check to run the grader.</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================== API DOCS ============================== -->
+<section class="view" id="view-docs"><div class="page"><div class="inner">
+<h1>📘 DemoSec Asset API <span class="badge">v1.4.0</span> <span class="badge">Simulated</span></h1>
+<p class="sub">A fictional, read-only REST API that serves infrastructure assets and security alerts. It powers the Final Lab.
+All traffic stays inside your browser. The lab edition of <code>requests</code> only talks to <code>api.demosec.lab</code>.</p>
+<div class="toc">
+<a href="#d-overview">Overview</a><a href="#d-auth">Authentication</a><a href="#d-pagination">Pagination</a><a href="#d-errors">Errors</a>
+<a href="#d-health">GET /health</a><a href="#d-token">POST /auth/token</a><a href="#d-assets">GET /assets</a><a href="#d-asset">GET /assets/{id}</a>
+<a href="#d-alerts">GET /alerts</a><a href="#d-flaky">GET /flaky</a><a href="#d-models">Data models</a>
+</div>
+
+<h2 id="d-overview">Overview</h2>
+<table class="doc">
+<tr><th style="width:200px">Base URL</th><td><code>https://api.demosec.lab/v1</code></td></tr>
+<tr><th>Format</th><td>JSON request and response bodies (<code>Content-Type: application/json</code>)</td></tr>
+<tr><th>Auth</th><td>Bearer token in the <code>Authorization</code> header (all endpoints except <code>/health</code> and <code>/auth/token</code>)</td></tr>
+<tr><th>Lab credentials</th><td><code>client_id</code> = <code>trainee</code> · <code>client_secret</code> = <code>py-lab-2026</code></td></tr>
+<tr><th>Dataset</th><td>137 assets across 6 sites · 260 alerts</td></tr>
+<tr><th>Response headers</th><td><code>X-API-Version</code>, <code>X-RateLimit-Limit</code>, <code>X-RateLimit-Remaining</code>; <code>Retry-After</code> on 429</td></tr>
+</table>
+
+<h2 id="d-auth">Authentication</h2>
+<p>Exchange your client credentials for an access token, then send it on every protected request:</p>
+<div class="cols">
+<pre><code># 1) Get a token
+POST /v1/auth/token
+Content-Type: application/json
+
+{"client_id": "trainee", "client_secret": "py-lab-2026"}
+
+# 200 OK
+{"access_token": "tok_nrqwembqgaydeny", "token_type": "Bearer", "expires_in": 3600}</code></pre>
+<pre><code># 2) Use it
+GET /v1/assets
+Authorization: Bearer tok_nrqwembqgaydeny
+
+# Python
+headers = {"Authorization": f"Bearer {token}"}
+r = requests.get(f"{BASE_URL}/assets", headers=headers)</code></pre>
+</div>
+<div class="callout warn">⚠ The header value must be exactly <code>Bearer &lt;token&gt;</code> (one space, word "Bearer"). Missing or wrong tokens return <b>401</b>.</div>
+
+<h2 id="d-pagination">Pagination</h2>
+<p>The API uses <b>two</b> pagination styles you'll meet in the real world:</p>
+<div class="cols">
+<div class="card"><h3>📄 Page-number (GET /assets)</h3>
+<p>Ask for <code>page</code> N with <code>per_page</code> items. The response tells you the totals and gives a ready-made <code>links.next</code> URL.
+When <code>links.next</code> is <code>null</code>, you're on the last page.</p>
+<pre><code>"meta":  {"page": 1, "per_page": 50,
+          "total_items": 137, "total_pages": 3},
+"links": {"self": ".../assets?page=1&amp;per_page=50",
+          "next": ".../assets?page=2&amp;per_page=50",
+          "prev": null}</code></pre></div>
+<div class="card"><h3>🔖 Cursor (GET /alerts)</h3>
+<p>Send no cursor for the first page. Each response returns an opaque <code>next_cursor</code>. Send it back as <code>?cursor=</code> to get the next page.
+Stop when <code>has_more</code> is <code>false</code> (then <code>next_cursor</code> is <code>null</code>).</p>
+<pre><code>"has_more": true,
+"next_cursor": "c_b2ZmOjEwMA"
+
+# next request
+GET /v1/alerts?status=open&amp;limit=100&amp;cursor=c_b2ZmOjEwMA</code></pre></div>
+</div>
+<div class="callout">💡 Cursors are opaque: don't try to decode or build them yourself. Always copy the exact <code>next_cursor</code> value, and keep the same filters (<code>status</code>, <code>severity</code>, <code>limit</code>) on every page.</div>
+
+<h2 id="d-errors">Errors</h2>
+<p>Every error uses the same envelope:</p>
+<pre><code>{"error": {"code": "invalid_parameter", "message": "'per_page' must be between 1 and 50 (got 100)."}}</code></pre>
+<table class="doc">
+<tr><th>Status</th><th>code</th><th>When</th></tr>
+<tr><td>400</td><td><code>invalid_parameter</code>, <code>invalid_json</code>, <code>missing_fields</code>, <code>invalid_cursor</code></td><td>Bad query parameter, body, or cursor</td></tr>
+<tr><td>401</td><td><code>missing_token</code>, <code>invalid_auth_scheme</code>, <code>invalid_token</code>, <code>invalid_client</code></td><td>No/invalid token or wrong credentials</td></tr>
+<tr><td>404</td><td><code>not_found</code></td><td>Unknown route or asset ID</td></tr>
+<tr><td>405</td><td><code>method_not_allowed</code></td><td>Wrong HTTP method (the data endpoints are GET-only)</td></tr>
+<tr><td>429</td><td><code>rate_limited</code></td><td>Too many requests. Wait <code>Retry-After</code> seconds, then retry.</td></tr>
+</table>
+
+<h2>Endpoints</h2>
+<div class="endpoint" id="d-health"><div class="eh"><span class="m-get">GET</span>/v1/health<span class="lock">🔓 No auth</span></div><div class="eb">
+<p>Service health check. Use it to confirm your client can reach the API.</p>
+<pre><code>200 OK
+{"status": "ok", "service": "DemoSec Asset API", "version": "1.4.0"}</code></pre></div></div>
+
+<div class="endpoint" id="d-token"><div class="eh"><span class="m-post">POST</span>/v1/auth/token<span class="lock">🔓 No auth</span></div><div class="eb">
+<table class="doc"><tr><th>Body field</th><th>Type</th><th>Required</th><th>Description</th></tr>
+<tr><td><code>client_id</code></td><td>string</td><td>yes</td><td><code>trainee</code></td></tr>
+<tr><td><code>client_secret</code></td><td>string</td><td>yes</td><td><code>py-lab-2026</code></td></tr></table>
+<p>JSON body (<code>json=</code>) is preferred; form-encoded (<code>data=</code>) is also accepted. Returns <code>access_token</code>, <code>token_type</code>, <code>expires_in</code>.</p>
+<pre><code>resp = requests.post(f"{BASE_URL}/auth/token",
+                     json={"client_id": "trainee", "client_secret": "py-lab-2026"})
+token = resp.json()["access_token"]</code></pre></div></div>
+
+<div class="endpoint" id="d-assets"><div class="eh"><span class="m-get">GET</span>/v1/assets<span class="lock">🔒 Bearer token</span></div><div class="eb">
+<p>List assets with <b>page-number pagination</b>.</p>
+<table class="doc"><tr><th>Query param</th><th>Type</th><th>Default</th><th>Description</th></tr>
+<tr><td><code>page</code></td><td>int ≥ 1</td><td>1</td><td>Page to return. Pages beyond the last return <code>"data": []</code>.</td></tr>
+<tr><td><code>per_page</code></td><td>int 1–50</td><td>20</td><td>Items per page. <b>Max 50</b>; larger values return 400.</td></tr>
+<tr><td><code>site</code></td><td>string</td><td>-</td><td>Filter: Tampa, Omaha, Phoenix, Boise, Denver, Austin (case-insensitive)</td></tr>
+<tr><td><code>criticality</code></td><td>string</td><td>-</td><td>Filter: low · medium · high · critical</td></tr></table>
+<pre><code>GET /v1/assets?page=1&amp;per_page=2
+200 OK
+{
+  "data": [
+    {"id": "AST-0001", "hostname": "tpa-web-01", "ip": "10.10.129.244", "site": "Tampa",
+     "os": "Ubuntu 22.04", "role": "web", "criticality": "medium", "owner": "SOAR Engineering",
+     "patched": false, "last_seen": "2026-11-20T19:35:00Z"},
+    { ... }
+  ],
+  "meta":  {"page": 1, "per_page": 2, "total_items": 137, "total_pages": 69},
+  "links": {"self": "https://api.demosec.lab/v1/assets?page=1&amp;per_page=2",
+            "next": "https://api.demosec.lab/v1/assets?page=2&amp;per_page=2",
+            "prev": null}
+}</code></pre>
+</div></div>
+
+<div class="endpoint" id="d-asset"><div class="eh"><span class="m-get">GET</span>/v1/assets/{asset_id}<span class="lock">🔒 Bearer token</span></div><div class="eb">
+<p>Return one asset by ID (e.g. <code>AST-0042</code>) wrapped as <code>{"data": {...}}</code>. Unknown IDs return 404.</p></div></div>
+
+<div class="endpoint" id="d-alerts"><div class="eh"><span class="m-get">GET</span>/v1/alerts<span class="lock">🔒 Bearer token</span></div><div class="eb">
+<p>List security alerts with <b>cursor pagination</b>.</p>
+<table class="doc"><tr><th>Query param</th><th>Type</th><th>Default</th><th>Description</th></tr>
+<tr><td><code>limit</code></td><td>int 1–100</td><td>25</td><td>Max items per page</td></tr>
+<tr><td><code>cursor</code></td><td>string</td><td>-</td><td>The <code>next_cursor</code> from the previous response. Omit for the first page.</td></tr>
+<tr><td><code>status</code></td><td>string</td><td><code>all</code></td><td>open · closed · all</td></tr>
+<tr><td><code>severity</code></td><td>string</td><td>-</td><td>low · medium · high · critical</td></tr></table>
+<pre><code>GET /v1/alerts?status=open&amp;limit=2
+200 OK
+{
+  "data": [
+    {"id": "ALR-00001", "asset_id": "AST-0135", "severity": "low", "status": "open",
+     "rule": "Brute force authentication", "created_at": "2026-11-18T19:16:33Z"},
+    { ... }
+  ],
+  "has_more": true,
+  "next_cursor": "c_b2ZmOjI"
+}</code></pre>
+<div class="callout">💡 Alerts reference assets only by <code>asset_id</code>. To get a hostname, site or criticality, <b>join</b> them to the assets list.</div></div></div>
+
+<div class="endpoint" id="d-flaky"><div class="eh"><span class="m-get">GET</span>/v1/flaky<span class="lock">🔒 Bearer token</span></div><div class="eb">
+<p>Training endpoint for retry logic. It returns <b>429 Too Many Requests</b> with <code>Retry-After: 1</code> on two of every three calls, then <b>200</b>.</p>
+<pre><code>429 Too Many Requests
+Retry-After: 1
+{"error": {"code": "rate_limited", "message": "Too many requests. Wait ..."}}</code></pre></div></div>
+
+<h2 id="d-models">Data models</h2>
+<div class="cols">
+<table class="doc"><tr><th colspan="2">Asset</th></tr>
+<tr><td><code>id</code></td><td>string, e.g. <code>AST-0001</code></td></tr>
+<tr><td><code>hostname</code></td><td>string, e.g. <code>tpa-idx-03</code></td></tr>
+<tr><td><code>ip</code></td><td>string (IPv4)</td></tr>
+<tr><td><code>site</code></td><td>string</td></tr>
+<tr><td><code>os</code></td><td>string</td></tr>
+<tr><td><code>role</code></td><td>srv · db · web · app · idx · soar</td></tr>
+<tr><td><code>criticality</code></td><td>low · medium · high · critical</td></tr>
+<tr><td><code>owner</code></td><td>string (team)</td></tr>
+<tr><td><code>patched</code></td><td>bool</td></tr>
+<tr><td><code>last_seen</code></td><td>ISO-8601 UTC timestamp</td></tr></table>
+<table class="doc"><tr><th colspan="2">Alert</th></tr>
+<tr><td><code>id</code></td><td>string, e.g. <code>ALR-00001</code></td></tr>
+<tr><td><code>asset_id</code></td><td>string → Asset.id</td></tr>
+<tr><td><code>severity</code></td><td>low · medium · high · critical</td></tr>
+<tr><td><code>status</code></td><td>open · closed</td></tr>
+<tr><td><code>rule</code></td><td>string (detection name)</td></tr>
+<tr><td><code>created_at</code></td><td>ISO-8601 UTC timestamp</td></tr></table>
+</div>
+</div></div></section>
+
+<!-- ============================== API CONSOLE ============================== -->
+<section class="view" id="view-apiconsole"><div class="apic">
+  <div class="req">
+    <h2 style="margin:0 0 4px">🛰️ API Console</h2>
+    <p style="color:var(--muted);margin:0 0 6px;font-size:13px">Send requests to the simulated API by hand, like Postman or curl. Explore the response shape here before you write code.</p>
+    <div class="quick">
+      <button class="btn sm" onclick="preset('health')">Health</button>
+      <button class="btn sm primary" onclick="preset('token')">① Get token</button>
+      <button class="btn sm" onclick="preset('assets')">② Assets p1</button>
+      <button class="btn sm" onclick="preset('alerts')">③ Open alerts</button>
+      <button class="btn sm" onclick="preset('asset')">Asset by ID</button>
+      <button class="btn sm" onclick="preset('flaky')">Flaky (429)</button>
+    </div>
+    <label>Request</label>
+    <div class="urlrow">
+      <select id="c-method"><option>GET</option><option>POST</option><option>PUT</option><option>DELETE</option></select>
+      <input id="c-url" value="/v1/health">
+    </div>
+    <label>Headers (JSON) <span id="tokinfo" style="color:var(--accent);font-weight:500"></span></label>
+    <textarea id="c-headers" rows="3">{}</textarea>
+    <label>Body (JSON, for POST)</label>
+    <textarea id="c-body" rows="4"></textarea>
+    <div style="display:flex;gap:8px;margin-top:12px">
+      <button class="btn blue" onclick="sendApi()">Send ➤</button>
+      <button class="btn" onclick="copyPython()">Copy as Python</button>
+    </div>
+    <div class="callout" style="font-size:12.5px">Tip: after <b>① Get token</b> succeeds, the token is added to the Headers automatically.
+    Click <code>links.next</code> or <code>next_cursor</code> values in the response to load the next page.</div>
+  </div>
+  <div class="resp" id="c-resp"><div class="empty">Send a request to see the response.</div></div>
+</div></section>
+
+<!-- ============================== CHEAT SHEETS ============================== -->
+<section class="view" id="view-cheat"><div class="page"><div class="inner">
+<h1>📝 Cheat Sheets</h1>
+<p class="sub">Quick references for every lab. Click <b>▶ Try</b> on any snippet to open it in the Playground.</p>
+<div class="toc"><a href="#c-basics">Python basics</a><a href="#c-req">requests &amp; HTTP</a><a href="#c-pag">Pagination patterns</a><a href="#c-debug">Debugging</a></div>
+<h2 id="c-basics">Python basics</h2>
+<div class="grid" id="cheat-basics"></div>
+<h2 id="c-req">requests &amp; HTTP</h2>
+<div class="grid" id="cheat-req"></div>
+<h2 id="c-pag">Pagination patterns</h2>
+<div class="grid" id="cheat-pag"></div>
+<h2 id="c-debug">Debugging &amp; reading errors</h2>
+<div class="grid" id="cheat-debug"></div>
+</div></div></section>
+
+<!-- ============================== RESOURCES ============================== -->
+<section class="view" id="view-resources"><div class="page"><div class="inner">
+<h1>📚 Resources</h1>
+<p class="sub">Further learning, references, and notes for instructors.</p>
+<div class="grid">
+<div class="card"><h3>Official Python docs</h3><div class="reslist">
+<a href="https://docs.python.org/3/tutorial/index.html" target="_blank">The Python Tutorial</a>
+<a href="https://docs.python.org/3/library/stdtypes.html" target="_blank">Built-in Types (str, list, dict…)</a>
+<a href="https://docs.python.org/3/library/functions.html" target="_blank">Built-in Functions</a>
+<a href="https://docs.python.org/3/tutorial/errors.html" target="_blank">Errors and Exceptions</a>
+<a href="https://docs.python.org/3/library/json.html" target="_blank">json module</a>
+<a href="https://peps.python.org/pep-0008/" target="_blank">PEP 8: Style Guide</a></div></div>
+<div class="card"><h3>HTTP &amp; APIs</h3><div class="reslist">
+<a href="https://requests.readthedocs.io/en/latest/user/quickstart/" target="_blank">Requests: Quickstart</a>
+<a href="https://requests.readthedocs.io/en/latest/user/advanced/" target="_blank">Requests: Advanced (Sessions, timeouts)</a>
+<a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Status" target="_blank">MDN: HTTP status codes</a>
+<a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Authorization" target="_blank">MDN: Authorization header</a>
+<a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Retry-After" target="_blank">MDN: Retry-After</a></div></div>
+<div class="card"><h3>Practice &amp; next steps</h3><div class="reslist">
+<a href="https://docs.python.org/3/library/ipaddress.html" target="_blank">ipaddress module (real IP parsing)</a>
+<a href="https://docs.python.org/3/library/csv.html" target="_blank">csv module (reporting)</a>
+<a href="https://docs.python.org/3/library/logging.html" target="_blank">logging module</a>
+<a href="https://docs.python.org/3/library/argparse.html" target="_blank">argparse (build CLI tools)</a>
+<a href="https://docs.python.org/3/library/venv.html" target="_blank">venv (virtual environments)</a></div></div>
+<div class="card" style="grid-column:1/-1"><h3>👩‍🏫 Instructor notes</h3>
+<ul style="margin:4px 0;padding-left:20px;font-size:13px">
+<li><b>How it runs:</b> a real CPython 3 interpreter (Pyodide/WebAssembly) runs in a Web Worker inside the browser. No server and no install are needed.</li>
+<li><b>Network:</b> the first load fetches Pyodide from <code>cdn.jsdelivr.net</code>. If a proxy blocks it, host the Pyodide "full" release internally and change <code>PYODIDE_URL</code> at the top of the script.</li>
+<li><b>Sandbox:</b> <code>import requests</code> loads a lab edition that only reaches <code>api.demosec.lab</code>; other hosts raise <code>ConnectionError</code>. <code>time.sleep()</code> is recorded but doesn't actually wait, so retry exercises run instantly.</li>
+<li><b>Safety:</b> code that runs longer than the time limit (e.g. an infinite loop) is stopped and Python restarts automatically.</li>
+<li><b>Progress:</b> code and completion are saved in the browser's localStorage, per user and per machine.</li>
+<li><b>Grading:</b> <b>Check</b> runs the student's file and then automated assertions. Bonus checks don't block completion.</li>
+<li><b>Moving to real Python:</b> the final-lab solution works unchanged with real <code>requests</code> against any API with the same shape. Swap <code>BASE_URL</code>.</li>
+</ul></div>
+</div>
+</div></div></section>
+</main>
+
+<div class="modal" id="modal"><div class="box">
+  <div class="bh"><h3 id="m-title">Solution</h3><button class="btn sm" id="m-load">Load into editor</button><button class="btn sm" onclick="copyText(document.getElementById('m-code').textContent)">Copy</button><button class="btn sm" onclick="closeModal()">✕</button></div>
+  <div class="bb"><div id="m-pre"></div><pre><code id="m-code"></code></pre></div>
+</div></div>
+
+<script id="worker-src" type="text/plain">
+let py = null, harness = null;
+self.onmessage = async (e) => {
+  const m = e.data;
+  if (m.type === 'init') {
+    try {
+      importScripts(m.pyodideUrl + 'pyodide.js');
+      py = await loadPyodide({ indexURL: m.pyodideUrl });
+      py.FS.mkdirTree('/labsupport');
+      for (const [name, src] of Object.entries(m.files)) py.FS.writeFile('/labsupport/' + name, src);
+      py.runPython("import sys\nsys.path.insert(0, '/labsupport')\nimport harness");
+      harness = py.pyimport('harness');
+      const ver = py.runPython("import sys; sys.version.split()[0]");
+      self.postMessage({ type: 'ready', version: ver });
+    } catch (err) { self.postMessage({ type: 'fatal', error: String(err) }); }
+  } else if (m.type === 'run') {
+    try {
+      const res = harness.run_lab(m.source, m.tests, m.setup || '');
+      self.postMessage({ type: 'result', id: m.id, data: JSON.parse(res) });
+    } catch (err) { self.postMessage({ type: 'result', id: m.id, data: { stdout: '', error: 'Internal lab error: ' + err, results: [] } }); }
+  } else if (m.type === 'api') {
+    try {
+      const res = harness.api_console(m.method, m.url, m.headers, m.body);
+      self.postMessage({ type: 'result', id: m.id, data: JSON.parse(res) });
+    } catch (err) { self.postMessage({ type: 'result', id: m.id, data: { error: String(err) } }); }
+  }
+};
+</script>
+
+<script>
+/* ===================== CONFIG ===================== */
+const PYODIDE_URL = "https://cdn.jsdelivr.net/pyodide/v0.26.4/full/";
+const RUN_TIMEOUT_MS = 12000;
+const PY_FILES = {"demosec_backend.py": "\"\"\"DemoSec Asset API - simulated backend for the Python Requests lab.\n\nEverything here is fictional training data. No real network traffic occurs.\n\"\"\"\nimport base64\nimport json\nimport math\nimport random\n\nBASE_HOST = \"api.demosec.lab\"\nBASE_URL = \"https://api.demosec.lab/v1\"\nAPI_VERSION = \"1.4.0\"\nCLIENT_ID = \"trainee\"\nCLIENT_SECRET = \"py-lab-2026\"\n\nSITES = [\"Tampa\", \"Omaha\", \"Phoenix\", \"Boise\", \"Denver\", \"Austin\"]\nSITE_CODES = {\"Tampa\": \"tpa\", \"Omaha\": \"oma\", \"Phoenix\": \"phx\",\n              \"Boise\": \"boi\", \"Denver\": \"den\", \"Austin\": \"aus\"}\nROLES = [\"srv\", \"db\", \"web\", \"app\", \"idx\", \"soar\"]\nOSES = [\"RHEL 8.10\", \"RHEL 9.4\", \"Windows Server 2019\", \"Windows Server 2022\",\n        \"Ubuntu 22.04\", \"AIX 7.3\"]\nOWNERS = [\"SOAR Engineering\", \"Splunk Platform\", \"Infrastructure\", \"OT Security\", \"Network Ops\"]\nCRITS = [\"low\", \"medium\", \"high\", \"critical\"]\nSEVS = [\"low\", \"medium\", \"high\", \"critical\"]\nRULES = [\"Brute force authentication\", \"Malware detected\", \"Suspicious PowerShell\",\n         \"Outbound connection to known C2\", \"Privilege escalation\", \"Disk usage critical\",\n         \"Unauthorized config change\", \"Port scan detected\"]\n\n\ndef _build():\n    rng = random.Random(2026)\n    assets, counters = [], {}\n    for i in range(1, 138):\n        site = rng.choice(SITES)\n        role = rng.choice(ROLES)\n        counters[(site, role)] = counters.get((site, role), 0) + 1\n        assets.append({\n            \"id\": f\"AST-{i:04d}\",\n            \"hostname\": f\"{SITE_CODES[site]}-{role}-{counters[(site, role)]:02d}\",\n            \"ip\": f\"10.{SITES.index(site) + 10}.{rng.randint(1, 254)}.{rng.randint(1, 254)}\",\n            \"site\": site,\n            \"os\": rng.choice(OSES),\n            \"role\": role,\n            \"criticality\": rng.choices(CRITS, [30, 35, 23, 12])[0],\n            \"owner\": rng.choice(OWNERS),\n            \"patched\": rng.random() < 0.7,\n            \"last_seen\": f\"2026-11-{rng.randint(1, 25):02d}T{rng.randint(0, 23):02d}:{rng.randint(0, 59):02d}:00Z\",\n        })\n    alerts = []\n    for i in range(1, 261):\n        a = rng.choice(assets)\n        alerts.append({\n            \"id\": f\"ALR-{i:05d}\",\n            \"asset_id\": a[\"id\"],\n            \"severity\": rng.choices(SEVS, [30, 35, 22, 13])[0],\n            \"status\": \"open\" if rng.random() < 0.55 else \"closed\",\n            \"rule\": rng.choice(RULES),\n            \"created_at\": f\"2026-11-{rng.randint(1, 25):02d}T{rng.randint(0, 23):02d}:{rng.randint(0, 59):02d}:{rng.randint(0, 59):02d}Z\",\n        })\n    return assets, alerts\n\n\nASSETS, ALERTS = _build()\n_ASSET_INDEX = {a[\"id\"]: a for a in ASSETS}\n\n_TOKENS = set()\n_token_counter = [0]\n_flaky = [0]\n_rate_remaining = [1000]\nLOG = []\n\n\n# ---------------------------------------------------------------- helpers\ndef reset_log():\n    LOG.clear()\n\n\ndef reset_flaky():\n    _flaky[0] = 0\n\n\ndef flaky_calls():\n    return _flaky[0]\n\n\ndef is_valid_token(tok):\n    return isinstance(tok, str) and tok in _TOKENS\n\n\ndef _json_resp(status, payload, extra=None):\n    headers = {\"Content-Type\": \"application/json\",\n               \"X-API-Version\": API_VERSION,\n               \"X-RateLimit-Limit\": \"1000\",\n               \"X-RateLimit-Remaining\": str(_rate_remaining[0])}\n    if extra:\n        headers.update(extra)\n    return status, headers, json.dumps(payload, indent=2)\n\n\ndef _err(status, code, message, extra=None):\n    return _json_resp(status, {\"error\": {\"code\": code, \"message\": message}}, extra)\n\n\ndef _int_param(q, name, default, lo, hi):\n    raw = q.get(name)\n    if raw is None or raw == \"\":\n        return default, None\n    try:\n        val = int(raw)\n    except ValueError:\n        return None, _err(400, \"invalid_parameter\", f\"'{name}' must be an integer (got {raw!r}).\")\n    if val < lo or val > hi:\n        return None, _err(400, \"invalid_parameter\", f\"'{name}' must be between {lo} and {hi} (got {val}).\")\n    return val, None\n\n\ndef _encode_cursor(offset):\n    return \"c_\" + base64.urlsafe_b64encode(f\"off:{offset}\".encode()).decode().rstrip(\"=\")\n\n\ndef _decode_cursor(cur):\n    try:\n        if not cur.startswith(\"c_\"):\n            raise ValueError\n        raw = cur[2:]\n        raw += \"=\" * (-len(raw) % 4)\n        txt = base64.urlsafe_b64decode(raw.encode()).decode()\n        if not txt.startswith(\"off:\"):\n            raise ValueError\n        return int(txt[4:])\n    except Exception:\n        return None\n\n\ndef _check_auth(headers):\n    auth = headers.get(\"authorization\")\n    if not auth:\n        return _err(401, \"missing_token\", \"Authorization header is required. Use 'Authorization: Bearer <access_token>'.\")\n    parts = auth.split(\" \", 1)\n    if len(parts) != 2 or parts[0].lower() != \"bearer\":\n        return _err(401, \"invalid_auth_scheme\", \"Authorization header must look like 'Bearer <access_token>'.\")\n    if parts[1].strip() not in _TOKENS:\n        return _err(401, \"invalid_token\", \"The access token is invalid or was not issued by this server. Request a new one from POST /v1/auth/token.\")\n    return None\n\n\ndef _qs(params):\n    from urllib.parse import urlencode\n    return urlencode({k: v for k, v in params.items() if v not in (None, \"\")})\n\n\n# ---------------------------------------------------------------- router\ndef handle(method, path, query_pairs, headers, body, content_type=\"\"):\n    \"\"\"Return (status_code, headers_dict, body_text).\"\"\"\n    _rate_remaining[0] = max(0, _rate_remaining[0] - 1)\n    q = {}\n    for k, v in query_pairs:\n        q[k] = v\n    path = path.rstrip(\"/\") or \"/\"\n    resp = _route(method, path, q, headers, body, content_type)\n    LOG.append({\"method\": method, \"path\": path, \"query\": dict(q), \"status\": resp[0]})\n    return resp\n\n\ndef _route(method, path, q, headers, body, content_type):\n    if not path.startswith(\"/v1\"):\n        return _err(404, \"not_found\", f\"No route for {path}. All endpoints live under /v1 (e.g. {BASE_URL}/health).\")\n\n    if path == \"/v1/health\":\n        if method != \"GET\":\n            return _err(405, \"method_not_allowed\", \"Use GET for /v1/health.\")\n        return _json_resp(200, {\"status\": \"ok\", \"service\": \"DemoSec Asset API\", \"version\": API_VERSION})\n\n    if path == \"/v1/auth/token\":\n        if method != \"POST\":\n            return _err(405, \"method_not_allowed\", \"Use POST for /v1/auth/token.\")\n        data = None\n        if body:\n            if \"application/x-www-form-urlencoded\" in (content_type or \"\"):\n                from urllib.parse import parse_qsl\n                data = dict(parse_qsl(body))\n            else:\n                try:\n                    data = json.loads(body)\n                except ValueError:\n                    return _err(400, \"invalid_json\", \"Request body must be valid JSON. Tip: use requests.post(url, json={...}).\")\n        if not isinstance(data, dict) or \"client_id\" not in data or \"client_secret\" not in data:\n            return _err(400, \"missing_fields\", \"Body must include 'client_id' and 'client_secret'.\")\n        if data[\"client_id\"] != CLIENT_ID or data[\"client_secret\"] != CLIENT_SECRET:\n            return _err(401, \"invalid_client\", \"client_id or client_secret is incorrect.\")\n        _token_counter[0] += 1\n        tok = \"tok_\" + base64.b32encode(f\"lab{_token_counter[0]:06d}\".encode()).decode().lower().rstrip(\"=\")\n        _TOKENS.add(tok)\n        return _json_resp(200, {\"access_token\": tok, \"token_type\": \"Bearer\", \"expires_in\": 3600})\n\n    # Everything below requires auth\n    if method != \"GET\":\n        return _err(405, \"method_not_allowed\", f\"{method} is not allowed on {path}. This API is read-only (GET).\")\n    bad = _check_auth(headers)\n    if bad:\n        return bad\n\n    if path == \"/v1/assets\":\n        page, e = _int_param(q, \"page\", 1, 1, 100000)\n        if e:\n            return e\n        per_page, e = _int_param(q, \"per_page\", 20, 1, 50)\n        if e:\n            return e\n        items = ASSETS\n        site = q.get(\"site\")\n        crit = q.get(\"criticality\")\n        if site:\n            items = [a for a in items if a[\"site\"].lower() == site.lower()]\n        if crit:\n            if crit.lower() not in CRITS:\n                return _err(400, \"invalid_parameter\", f\"criticality must be one of {CRITS}.\")\n            items = [a for a in items if a[\"criticality\"] == crit.lower()]\n        total = len(items)\n        total_pages = max(1, math.ceil(total / per_page))\n        start = (page - 1) * per_page\n        data = items[start:start + per_page]\n        base = {\"per_page\": per_page, \"site\": site, \"criticality\": crit}\n        nxt = f\"{BASE_URL}/assets?{_qs({'page': page + 1, **base})}\" if page < total_pages else None\n        prv = f\"{BASE_URL}/assets?{_qs({'page': page - 1, **base})}\" if 1 < page <= total_pages + 1 else None\n        return _json_resp(200, {\n            \"data\": data,\n            \"meta\": {\"page\": page, \"per_page\": per_page, \"total_items\": total, \"total_pages\": total_pages},\n            \"links\": {\"self\": f\"{BASE_URL}/assets?{_qs({'page': page, **base})}\", \"next\": nxt, \"prev\": prv},\n        })\n\n    if path.startswith(\"/v1/assets/\"):\n        aid = path.split(\"/\")[-1]\n        a = _ASSET_INDEX.get(aid)\n        if not a:\n            return _err(404, \"not_found\", f\"Asset {aid!r} does not exist. IDs look like 'AST-0001'.\")\n        return _json_resp(200, {\"data\": a})\n\n    if path == \"/v1/alerts\":\n        limit, e = _int_param(q, \"limit\", 25, 1, 100)\n        if e:\n            return e\n        status = (q.get(\"status\") or \"all\").lower()\n        if status not in (\"open\", \"closed\", \"all\"):\n            return _err(400, \"invalid_parameter\", \"status must be 'open', 'closed', or 'all'.\")\n        sev = q.get(\"severity\")\n        items = ALERTS\n        if status != \"all\":\n            items = [a for a in items if a[\"status\"] == status]\n        if sev:\n            if sev.lower() not in SEVS:\n                return _err(400, \"invalid_parameter\", f\"severity must be one of {SEVS}.\")\n            items = [a for a in items if a[\"severity\"] == sev.lower()]\n        offset = 0\n        if q.get(\"cursor\"):\n            offset = _decode_cursor(q[\"cursor\"])\n            if offset is None or offset < 0 or offset > len(items):\n                return _err(400, \"invalid_cursor\", \"The cursor is invalid. Use the exact 'next_cursor' value from the previous response.\")\n        data = items[offset:offset + limit]\n        has_more = offset + limit < len(items)\n        return _json_resp(200, {\"data\": data, \"has_more\": has_more,\n                                \"next_cursor\": _encode_cursor(offset + limit) if has_more else None})\n\n    if path == \"/v1/flaky\":\n        _flaky[0] += 1\n        if _flaky[0] % 3 != 0:\n            return _err(429, \"rate_limited\", \"Too many requests. Wait for the number of seconds in the Retry-After header, then retry.\",\n                        {\"Retry-After\": \"1\"})\n        return _json_resp(200, {\"status\": \"ok\", \"message\": f\"Succeeded on attempt {_flaky[0]}.\"})\n\n    return _err(404, \"not_found\", f\"No route for {path}. See the API Docs tab for valid endpoints.\")\n\n\n# ---------------------------------------------------------------- answer keys\ndef expected_assets():\n    return [dict(a) for a in ASSETS]\n\n\ndef expected_open_alerts():\n    return [dict(a) for a in ALERTS if a[\"status\"] == \"open\"]\n\n\ndef expected_open_alert_ids():\n    return sorted(a[\"id\"] for a in ALERTS if a[\"status\"] == \"open\")\n\n\ndef expected_report():\n    open_alerts = expected_open_alerts()\n    by_site = {}\n    hosts = set()\n    for al in open_alerts:\n        asset = _ASSET_INDEX[al[\"asset_id\"]]\n        by_site[asset[\"site\"]] = by_site.get(asset[\"site\"], 0) + 1\n        if asset[\"criticality\"] == \"critical\":\n            hosts.add(asset[\"hostname\"])\n    return {\"total_assets\": len(ASSETS), \"open_alerts\": len(open_alerts),\n            \"critical_hosts_with_open_alerts\": sorted(hosts), \"open_alerts_by_site\": by_site}\n", "requests.py": "\"\"\"Lab edition of `requests`.\n\nMirrors the commonly used parts of the real requests API (get/post/Session/Response/\nraise_for_status/exceptions) but routes every call to the simulated DemoSec API.\nNo real network traffic is ever sent.\n\"\"\"\nimport json as _json\nimport sys as _sys\nimport types as _types\nfrom urllib.parse import urlparse, urlencode, parse_qsl, urlunparse\n\nimport demosec_backend as _backend\n\n__version__ = \"2.32.3-lab\"\n\n_REASONS = {200: \"OK\", 201: \"Created\", 204: \"No Content\", 400: \"Bad Request\", 401: \"Unauthorized\",\n            403: \"Forbidden\", 404: \"Not Found\", 405: \"Method Not Allowed\", 429: \"Too Many Requests\",\n            500: \"Internal Server Error\", 503: \"Service Unavailable\"}\n\n\nclass RequestException(IOError):\n    def __init__(self, *args, response=None, request=None):\n        super().__init__(*args)\n        self.response = response\n        self.request = request\n\n\nclass HTTPError(RequestException):\n    pass\n\n\nclass ConnectionError(RequestException):\n    pass\n\n\nclass Timeout(RequestException):\n    pass\n\n\nclass MissingSchema(RequestException, ValueError):\n    pass\n\n\nclass JSONDecodeError(RequestException, ValueError):\n    pass\n\n\nexceptions = _types.ModuleType(\"requests.exceptions\")\nfor _n in (\"RequestException\", \"HTTPError\", \"ConnectionError\", \"Timeout\", \"MissingSchema\", \"JSONDecodeError\"):\n    setattr(exceptions, _n, globals()[_n])\n_sys.modules[\"requests.exceptions\"] = exceptions\n\n\nclass CaseInsensitiveDict(dict):\n    def __init__(self, data=None):\n        super().__init__()\n        self._keys = {}\n        for k, v in (data or {}).items():\n            self[k] = v\n\n    def __setitem__(self, key, value):\n        lk = key.lower()\n        if lk in self._keys:\n            super().__delitem__(self._keys[lk])\n        self._keys[lk] = key\n        super().__setitem__(key, value)\n\n    def __getitem__(self, key):\n        return super().__getitem__(self._keys[key.lower()])\n\n    def __contains__(self, key):\n        return isinstance(key, str) and key.lower() in self._keys\n\n    def get(self, key, default=None):\n        try:\n            return self[key]\n        except KeyError:\n            return default\n\n    def update(self, other=None, **kw):\n        for k, v in dict(other or {}, **kw).items():\n            self[k] = v\n\n\nclass Response:\n    def __init__(self, status_code, headers, text, url, method):\n        self.status_code = status_code\n        self.headers = CaseInsensitiveDict(headers)\n        self.text = text\n        self.url = url\n        self.reason = _REASONS.get(status_code, \"\")\n        self.request_method = method\n        self.encoding = \"utf-8\"\n\n    @property\n    def ok(self):\n        return self.status_code < 400\n\n    @property\n    def content(self):\n        return self.text.encode(\"utf-8\")\n\n    def json(self):\n        try:\n            return _json.loads(self.text)\n        except ValueError as e:\n            raise JSONDecodeError(f\"Response body is not valid JSON: {e}\", response=self)\n\n    def raise_for_status(self):\n        if 400 <= self.status_code < 600:\n            kind = \"Client\" if self.status_code < 500 else \"Server\"\n            raise HTTPError(f\"{self.status_code} {kind} Error: {self.reason} for url: {self.url}\", response=self)\n\n    def __bool__(self):\n        return self.ok\n\n    def __repr__(self):\n        return f\"<Response [{self.status_code}]>\"\n\n\ndef request(method, url, params=None, data=None, json=None, headers=None, timeout=None, **kwargs):\n    method = str(method).upper()\n    if not isinstance(url, str):\n        raise MissingSchema(f\"URL must be a string, got {type(url).__name__}.\")\n    parsed = urlparse(url)\n    if parsed.scheme not in (\"http\", \"https\") or not parsed.netloc:\n        raise MissingSchema(f\"Invalid URL {url!r}: No scheme supplied. Perhaps you meant https://{url}?\")\n    if parsed.hostname != _backend.BASE_HOST:\n        raise ConnectionError(\n            f\"HTTPSConnectionPool(host='{parsed.hostname}', port=443): Max retries exceeded \"\n            f\"(lab sandbox: only {_backend.BASE_HOST} is reachable)\")\n    query = parse_qsl(parsed.query, keep_blank_values=True)\n    if params:\n        items = params.items() if isinstance(params, dict) else params\n        for k, v in items:\n            if v is None:\n                continue\n            if isinstance(v, (list, tuple)):\n                query.extend((k, str(x)) for x in v)\n            else:\n                query.append((k, str(v)))\n    hdrs = CaseInsensitiveDict(headers or {})\n    body = None\n    if json is not None:\n        body = _json.dumps(json)\n        if \"Content-Type\" not in hdrs:\n            hdrs[\"Content-Type\"] = \"application/json\"\n    elif data is not None:\n        if isinstance(data, dict):\n            body = urlencode(data)\n            if \"Content-Type\" not in hdrs:\n                hdrs[\"Content-Type\"] = \"application/x-www-form-urlencoded\"\n        else:\n            body = data.decode() if isinstance(data, bytes) else str(data)\n    full_url = urlunparse((parsed.scheme, parsed.netloc, parsed.path, \"\", urlencode(query), \"\"))\n    lower = {k.lower(): str(v) for k, v in hdrs.items()}\n    status, rh, text = _backend.handle(method, parsed.path, query, lower, body, lower.get(\"content-type\", \"\"))\n    return Response(status, rh, text, full_url, method)\n\n\ndef get(url, params=None, **kwargs):\n    return request(\"GET\", url, params=params, **kwargs)\n\n\ndef post(url, data=None, json=None, **kwargs):\n    return request(\"POST\", url, data=data, json=json, **kwargs)\n\n\ndef put(url, data=None, **kwargs):\n    return request(\"PUT\", url, data=data, **kwargs)\n\n\ndef patch(url, data=None, **kwargs):\n    return request(\"PATCH\", url, data=data, **kwargs)\n\n\ndef delete(url, **kwargs):\n    return request(\"DELETE\", url, **kwargs)\n\n\ndef head(url, **kwargs):\n    return request(\"HEAD\", url, **kwargs)\n\n\nclass Session:\n    def __init__(self):\n        self.headers = CaseInsensitiveDict({\"User-Agent\": f\"python-requests/{__version__}\"})\n\n    def request(self, method, url, headers=None, **kwargs):\n        merged = CaseInsensitiveDict(dict(self.headers))\n        merged.update(headers or {})\n        return request(method, url, headers=dict(merged), **kwargs)\n\n    def get(self, url, **kwargs):\n        return self.request(\"GET\", url, **kwargs)\n\n    def post(self, url, data=None, json=None, **kwargs):\n        return self.request(\"POST\", url, data=data, json=json, **kwargs)\n\n    def close(self):\n        pass\n\n    def __enter__(self):\n        return self\n\n    def __exit__(self, *a):\n        self.close()\n\n\ncodes = _types.SimpleNamespace(ok=200, unauthorized=401, not_found=404, too_many_requests=429)\n", "harness.py": "\"\"\"Lab runner: executes student code in a fresh namespace and evaluates checks.\"\"\"\nimport builtins\nimport io\nimport json\nimport sys\nimport time\nimport traceback\n\nimport demosec_backend\nimport requests  # lab edition\n\n_SLEEPS = []\n\n\ndef _fast_sleep(seconds):\n    \"\"\"time.sleep is recorded (not actually waited) so retries stay fast in the lab.\"\"\"\n    _SLEEPS.append(seconds)\n\n\ntime.sleep = _fast_sleep\n\n\ndef _raises(func, exc_type=Exception):\n    try:\n        func()\n    except exc_type:\n        return True\n    except Exception:\n        return False\n    return False\n\n\ndef _strip_comments(source):\n    import tokenize\n    try:\n        toks = [t for t in tokenize.generate_tokens(io.StringIO(source).readline) if t.type != tokenize.COMMENT]\n        return tokenize.untokenize(toks)\n    except Exception:\n        return source\n\n\ndef _fake_input(prompt=\"\"):\n    print(prompt, end=\"\")\n    return \"\"\n\n\ndef _format_error(source):\n    etype, evalue, tb = sys.exc_info()\n    frames = [f for f in traceback.extract_tb(tb) if f.filename == \"lab.py\"]\n    lines = source.splitlines()\n    msg = f\"{etype.__name__}: {evalue}\"\n    if frames:\n        f = frames[-1]\n        code_line = lines[f.lineno - 1].strip() if 0 < f.lineno <= len(lines) else \"\"\n        return f\"Line {f.lineno}: {code_line}\\n{msg}\", f.lineno\n    return msg, None\n\n\ndef run_lab(source, tests_json=\"null\", setup=\"\"):\n    tests = json.loads(tests_json) if tests_json else None\n    demosec_backend.reset_log()\n    _SLEEPS.clear()\n    ns = {\"__name__\": \"__main__\", \"input\": _fake_input}\n    out = io.StringIO()\n    old_out, old_err = sys.stdout, sys.stderr\n    sys.stdout = sys.stderr = out\n    error, err_line = None, None\n    try:\n        exec(compile(source, \"lab.py\", \"exec\"), ns)\n    except SyntaxError as e:\n        error = f\"SyntaxError on line {e.lineno}: {e.msg}\\n    {(e.text or '').rstrip()}\"\n        err_line = e.lineno\n    except BaseException as e:\n        if isinstance(e, SystemExit):\n            pass\n        else:\n            error, err_line = _format_error(source)\n    finally:\n        sys.stdout, sys.stderr = old_out, old_err\n    student_stdout = out.getvalue()\n    results = []\n    if tests and error is None:\n        ns.update({\"_stdout\": student_stdout, \"_source\": source, \"_code\": _strip_comments(source), \"_raises\": _raises,\n                   \"_backend\": demosec_backend, \"re\": __import__(\"re\"), \"_sleeps\": _SLEEPS, \"_requests\": requests})\n        test_out = io.StringIO()\n        sys.stdout = sys.stderr = test_out\n        try:\n            if setup:\n                exec(setup, ns)\n            for t in tests:\n                try:\n                    ok = bool(eval(t[\"e\"], ns))\n                    results.append({\"d\": t[\"d\"], \"ok\": ok, \"bonus\": t.get(\"bonus\", False),\n                                    \"msg\": \"\" if ok else t.get(\"why\", \"\")})\n                except BaseException as e:\n                    results.append({\"d\": t[\"d\"], \"ok\": False, \"bonus\": t.get(\"bonus\", False),\n                                    \"msg\": f\"{type(e).__name__}: {e}\"})\n        finally:\n            sys.stdout, sys.stderr = old_out, old_err\n    return json.dumps({\"stdout\": student_stdout, \"error\": error, \"line\": err_line, \"results\": results})\n\n\ndef api_console(method, path, headers_json, body):\n    url = path.strip()\n    if url.startswith(\"/\"):\n        url = \"https://\" + demosec_backend.BASE_HOST + url\n    try:\n        headers = json.loads(headers_json) if headers_json.strip() else {}\n    except ValueError as e:\n        return json.dumps({\"error\": f\"Headers must be valid JSON: {e}\"})\n    kwargs = {\"headers\": headers}\n    if body and body.strip() and method.upper() != \"GET\":\n        try:\n            kwargs[\"json\"] = json.loads(body)\n        except ValueError:\n            kwargs[\"data\"] = body\n    try:\n        r = requests.request(method, url, **kwargs)\n    except Exception as e:\n        return json.dumps({\"error\": f\"{type(e).__name__}: {e}\"})\n    return json.dumps({\"status\": r.status_code, \"reason\": r.reason, \"url\": r.url,\n                       \"headers\": dict(r.headers), \"body\": r.text})\n"};
+const LABS = [{"id": "playground", "num": "▶", "title": "Playground", "topic": "Free practice", "level": "Any", "objective": "A scratchpad for experimenting. Nothing is graded here.", "instructions": "<p>Use this space to try anything you like: test a snippet from the cheat sheet, explore the\n<code>requests<\/code> lab library, or debug an idea before you use it in a lab.<\/p>\n<p>Click <b>Run<\/b> (or press <kbd>Ctrl<\/kbd>+<kbd>Enter<\/kbd>) to execute. This is real Python 3 running in your browser.<\/p>", "starter": "# Welcome to the Python Training Lab playground!\nprint(\"Hello, analyst!\")\n\nfor i in range(3):\n    print(\"Loop number\", i)\n\n# Try the simulated API (no auth needed for /health):\nimport requests\nr = requests.get(\"https://api.demosec.lab/v1/health\")\nprint(r.status_code, r.json())\n", "solution": "", "tests": null, "hints": [], "resources": [["Python Tutorial", "https://docs.python.org/3/tutorial/index.html"]], "setup": ""}, {"id": "vars", "num": "1", "title": "Variables & print()", "topic": "Variables", "level": "Beginner", "objective": "Create variables of different types and print a formatted line.", "instructions": "<p>A <b>variable<\/b> is a name that points at a value. Python works out the type from the value you assign.<\/p>\n<ol>\n<li>Create <code>analyst_name<\/code>: a <b>str<\/b> containing any name.<\/li>\n<li>Create <code>years_experience<\/code>: an <b>int<\/b> (whole number).<\/li>\n<li>Create <code>on_call<\/code>: a <b>bool<\/b> (<code>True<\/code> or <code>False<\/code>).<\/li>\n<li>Create <code>hourly_rate<\/code>: a <b>float<\/b> (a number with a decimal point, e.g. <code>52.5<\/code>).<\/li>\n<li>Print exactly <code>Analyst: &lt;name&gt;<\/code> using your variable, e.g. <code>Analyst: Ada<\/code>.<\/li>\n<li>Print a second line: <code>Experience: &lt;years&gt; years<\/code>.<\/li>\n<\/ol>", "starter": "# Lab 1 - Variables & print()\n# Replace each None with a value of the correct type.\n\nanalyst_name = None      # str\nyears_experience = None  # int\non_call = None           # bool\nhourly_rate = None       # float\n\n# Print \"Analyst: <name>\" and \"Experience: <years> years\" below\n\n", "solution": "analyst_name = \"Ada\"\nyears_experience = 3\non_call = True\nhourly_rate = 52.5\n\nprint(f\"Analyst: {analyst_name}\")\nprint(f\"Experience: {years_experience} years\")\n", "tests": [{"d": "analyst_name is a non-empty str", "e": "isinstance(analyst_name, str) and analyst_name.strip() != ''", "why": "Put the name in quotes, e.g. \"Ada\"."}, {"d": "years_experience is an int", "e": "type(years_experience) is int", "why": "Whole number with no quotes or decimal, e.g. 3."}, {"d": "on_call is a bool", "e": "type(on_call) is bool", "why": "Use True or False (capital first letter, no quotes)."}, {"d": "hourly_rate is a float", "e": "type(hourly_rate) is float", "why": "Include a decimal point, e.g. 52.5 or 40.0."}, {"d": "Printed 'Analyst: <name>'", "e": "f'Analyst: {analyst_name}' in _stdout", "why": "Check spacing and capitalisation; try an f-string."}, {"d": "Printed 'Experience: <years> years'", "e": "f'Experience: {years_experience} years' in _stdout", "why": "print(f\"Experience: {years_experience} years\")"}], "hints": ["Strings go in quotes: <code>name = \"Ada\"<\/code>. Numbers do not.", "<code>3<\/code> is an int, <code>3.0<\/code> is a float, <code>\"3\"<\/code> is a str.", "f-strings insert variables: <code>print(f\"Analyst: {analyst_name}\")<\/code>", "Use <code>type(x)<\/code> in the Playground to check what type a value is."], "resources": [["Python Tutorial: An Informal Introduction", "https://docs.python.org/3/tutorial/introduction.html"], ["Built-in Types", "https://docs.python.org/3/library/stdtypes.html"]], "setup": ""}, {"id": "types", "num": "2", "title": "Data Types & Casting", "topic": "Types", "level": "Beginner", "objective": "Convert raw string input (like data from a config file or log) into real types.", "instructions": "<p>Data from files, logs and APIs often arrives as <b>strings<\/b>. You need to <b>cast<\/b> it to the right type before you do maths or comparisons.<\/p>\n<p>The starter code gives you three raw strings. Create:<\/p>\n<ol>\n<li><code>port<\/code>: <code>raw_port<\/code> as an <b>int<\/b> (8089).<\/li>\n<li><code>count<\/code>: <code>raw_count<\/code> as an <b>int<\/b>. Careful: <code>\"42.0\"<\/code> can't go straight to <code>int()<\/code>.<\/li>\n<li><code>is_enabled<\/code>: <code>True<\/code> if <code>raw_flag<\/code> (lower-cased) is <code>\"yes\"<\/code>, <code>\"true\"<\/code> or <code>\"1\"<\/code>, otherwise <code>False<\/code>.<\/li>\n<li><code>port_label<\/code>: the string <code>\"port-8089\"<\/code>, built from <code>port<\/code> with <code>str()<\/code> or an f-string.<\/li>\n<li><code>next_port<\/code>: <code>port + 1<\/code> (this only works once <code>port<\/code> is an int).<\/li>\n<\/ol>", "starter": "# Lab 2 - Data Types & Casting\nraw_port = \"8089\"\nraw_count = \"42.0\"\nraw_flag = \"Yes\"\n\nport = None\ncount = None\nis_enabled = None\nport_label = None\nnext_port = None\n\nprint(type(raw_port), type(port))\n", "solution": "raw_port = \"8089\"\nraw_count = \"42.0\"\nraw_flag = \"Yes\"\n\nport = int(raw_port)\ncount = int(float(raw_count))\nis_enabled = raw_flag.lower() in (\"yes\", \"true\", \"1\")\nport_label = \"port-\" + str(port)\nnext_port = port + 1\n\nprint(type(raw_port), type(port))\n", "tests": [{"d": "port == 8089 and is an int", "e": "port == 8089 and type(port) is int", "why": "Use int(raw_port)."}, {"d": "count == 42 and is an int", "e": "count == 42 and type(count) is int", "why": "Convert to float first, then int: int(float(raw_count))."}, {"d": "is_enabled is True", "e": "is_enabled is True", "why": "raw_flag is 'Yes'. Lower-case it before comparing: raw_flag.lower()."}, {"d": "port_label == 'port-8089'", "e": "port_label == 'port-8089'", "why": "\"port-\" + str(port)  or  f\"port-{port}\""}, {"d": "next_port == 8090", "e": "next_port == 8090", "why": "This only works if port is an int, not a string."}, {"d": "Values are converted, not hard-coded", "e": "re.search(r'\\bint\\(', _code) is not None", "why": "Use int() to convert. Don't just type 8089."}], "hints": ["<code>int(\"8089\")<\/code> → <code>8089<\/code>", "<code>int(\"42.0\")<\/code> raises <code>ValueError<\/code>, but <code>int(float(\"42.0\"))<\/code> works.", "The <code>in<\/code> operator checks membership: <code>x in (\"a\", \"b\")<\/code> returns a bool.", "<code>\"8089\" + 1<\/code> is a TypeError. Python won't mix str and int automatically."], "resources": [["Built-in Functions: int(), float(), str(), bool()", "https://docs.python.org/3/library/functions.html"]], "setup": ""}, {"id": "strings", "num": "3", "title": "String Manipulation", "topic": "Strings", "level": "Beginner", "objective": "Parse a raw log line into useful fields with string methods, slicing and f-strings.", "instructions": "<p>You'll parse this log line (provided in the starter code):<\/p>\n<pre>\"  2026-11-25 13:02:11 | WARN | splunkd | Disk usage at 91% on /opt  \"<\/pre>\n<ol>\n<li><code>clean<\/code>: the line with surrounding whitespace removed.<\/li>\n<li><code>parts<\/code>: <code>clean<\/code> split on <code>\" | \"<\/code>, giving a list of 4 strings.<\/li>\n<li><code>level<\/code>: the 2nd field (<code>\"WARN\"<\/code>).<\/li>\n<li><code>service<\/code>: the 3rd field in UPPER case (<code>\"SPLUNKD\"<\/code>).<\/li>\n<li><code>message<\/code>: the 4th field.<\/li>\n<li><code>date<\/code>: the first 10 characters of <code>clean<\/code>, using <b>slicing<\/b>.<\/li>\n<li><code>summary<\/code>: <code>\"[WARN] SPLUNKD: Disk usage at 91% on /opt\"<\/code>, built with an f-string.<\/li>\n<li><code>mentions_disk<\/code>: <code>True<\/code> if the word <code>\"disk\"<\/code> appears in <code>message<\/code> (any case).<\/li>\n<\/ol>", "starter": "# Lab 3 - Strings\nlog_line = \"  2026-11-25 13:02:11 | WARN | splunkd | Disk usage at 91% on /opt  \"\n\nclean = None\nparts = None\nlevel = None\nservice = None\nmessage = None\ndate = None\nsummary = None\nmentions_disk = None\n\nprint(summary)\n", "solution": "log_line = \"  2026-11-25 13:02:11 | WARN | splunkd | Disk usage at 91% on /opt  \"\n\nclean = log_line.strip()\nparts = clean.split(\" | \")\nlevel = parts[1]\nservice = parts[2].upper()\nmessage = parts[3]\ndate = clean[:10]\nsummary = f\"[{level}] {service}: {message}\"\nmentions_disk = \"disk\" in message.lower()\n\nprint(summary)\n", "tests": [{"d": "clean has no leading/trailing whitespace", "e": "clean == log_line.strip()", "why": "Use .strip()"}, {"d": "parts is a list of 4 strings", "e": "isinstance(parts, list) and len(parts) == 4", "why": "clean.split(\" | \"). Note the spaces around the pipe."}, {"d": "level == 'WARN'", "e": "level == 'WARN'", "why": "Lists are zero-indexed, so the 2nd item is parts[1]."}, {"d": "service == 'SPLUNKD'", "e": "service == 'SPLUNKD'", "why": "parts[2].upper()"}, {"d": "message is correct", "e": "message == 'Disk usage at 91% on /opt'", "why": "parts[3]"}, {"d": "date == '2026-11-25'", "e": "date == '2026-11-25'", "why": "Slice: clean[:10]"}, {"d": "summary is formatted correctly", "e": "summary == '[WARN] SPLUNKD: Disk usage at 91% on /opt'", "why": "f\"[{level}] {service}: {message}\""}, {"d": "mentions_disk is True", "e": "mentions_disk is True", "why": "\"disk\" in message.lower()"}], "hints": ["<code>\"  hi  \".strip()<\/code> → <code>\"hi\"<\/code>", "<code>\"a | b\".split(\" | \")<\/code> → <code>[\"a\", \"b\"]<\/code>", "Indexes start at 0: <code>parts[0]<\/code> is the timestamp.", "Slicing: <code>text[start:stop]<\/code> includes start but not stop. <code>text[:10]<\/code> gives the first 10 characters.", "Comparisons are case-sensitive. Normalise with <code>.lower()<\/code> first."], "resources": [["String Methods", "https://docs.python.org/3/library/stdtypes.html#string-methods"], ["f-strings (Formatted string literals)", "https://docs.python.org/3/tutorial/inputoutput.html#formatted-string-literals"]], "setup": ""}, {"id": "conditions", "num": "4", "title": "Conditions: if / elif / else", "topic": "Conditions", "level": "Beginner", "objective": "Classify a CVSS score into a severity rating using conditional logic.", "instructions": "<p>The starter code wraps your logic in a small function, so the checker can test it with lots of scores.\n(Functions get their own lab later; for now, just write the <code>if<\/code> logic inside it.)<\/p>\n<p>Return a severity based on the CVSS v3 qualitative scale:<\/p>\n<table class=\"mini\"><tr><th>Score<\/th><th>Return<\/th><\/tr>\n<tr><td>9.0 – 10.0<\/td><td><code>\"critical\"<\/code><\/td><\/tr>\n<tr><td>7.0 – 8.9<\/td><td><code>\"high\"<\/code><\/td><\/tr>\n<tr><td>4.0 – 6.9<\/td><td><code>\"medium\"<\/code><\/td><\/tr>\n<tr><td>0.1 – 3.9<\/td><td><code>\"low\"<\/code><\/td><\/tr>\n<tr><td>0.0<\/td><td><code>\"none\"<\/code><\/td><\/tr><\/table>\n<p>Then complete <code>needs_page(severity, exploited)<\/code>: return <code>True<\/code> when severity is <code>\"critical\"<\/code>,\n<b>or<\/b> when severity is <code>\"high\"<\/code> <b>and<\/b> <code>exploited<\/code> is True.<\/p>", "starter": "# Lab 4 - Conditions\n\ndef classify(cvss):\n    # Write your if / elif / else chain here and RETURN the severity string\n    severity = \"none\"\n    return severity\n\n\ndef needs_page(severity, exploited):\n    # Return True or False\n    return False\n\n\n# Try it:\nprint(classify(9.8), classify(7.5), classify(5.0), classify(1.2), classify(0))\nprint(needs_page(\"high\", True), needs_page(\"high\", False))\n", "solution": "def classify(cvss):\n    if cvss >= 9.0:\n        severity = \"critical\"\n    elif cvss >= 7.0:\n        severity = \"high\"\n    elif cvss >= 4.0:\n        severity = \"medium\"\n    elif cvss > 0:\n        severity = \"low\"\n    else:\n        severity = \"none\"\n    return severity\n\n\ndef needs_page(severity, exploited):\n    return severity == \"critical\" or (severity == \"high\" and exploited)\n\n\nprint(classify(9.8), classify(7.5), classify(5.0), classify(1.2), classify(0))\nprint(needs_page(\"high\", True), needs_page(\"high\", False))\n", "tests": [{"d": "classify(9.8) == 'critical'", "e": "classify(9.8) == 'critical'"}, {"d": "classify(9.0) == 'critical' (boundary)", "e": "classify(9.0) == 'critical'", "why": "Use >= so 9.0 counts as critical."}, {"d": "classify(7.0) == 'high'", "e": "classify(7.0) == 'high'"}, {"d": "classify(8.9) == 'high'", "e": "classify(8.9) == 'high'"}, {"d": "classify(6.9) == 'medium'", "e": "classify(6.9) == 'medium'"}, {"d": "classify(4.0) == 'medium'", "e": "classify(4.0) == 'medium'"}, {"d": "classify(0.1) == 'low'", "e": "classify(0.1) == 'low'"}, {"d": "classify(0) == 'none'", "e": "classify(0) == 'none'"}, {"d": "needs_page('critical', False) is True", "e": "needs_page('critical', False) is True"}, {"d": "needs_page('high', True) is True", "e": "needs_page('high', True) is True"}, {"d": "needs_page('high', False) is False", "e": "needs_page('high', False) is False"}, {"d": "needs_page('medium', True) is False", "e": "needs_page('medium', True) is False"}], "hints": ["Check the <b>highest<\/b> threshold first. Python stops at the first branch that matches.", "<code>if cvss >= 9.0:<\/code> … <code>elif cvss >= 7.0:<\/code> … <code>else:<\/code>", "Indentation matters: the code inside each branch must be indented 4 spaces.", "Combine conditions with <code>and<\/code> / <code>or<\/code>; use parentheses to make the grouping clear."], "resources": [["if Statements", "https://docs.python.org/3/tutorial/controlflow.html#if-statements"], ["Boolean Operations", "https://docs.python.org/3/library/stdtypes.html#boolean-operations-and-or-not"], ["FIRST CVSS v3.1 Specification", "https://www.first.org/cvss/v3.1/specification-document"]], "setup": ""}, {"id": "lists", "num": "5", "title": "Lists", "topic": "Lists", "level": "Beginner", "objective": "Add, remove, index, sort and search items in a list of hostnames.", "instructions": "<p>Starting from the <code>hosts<\/code> list in the starter code:<\/p>\n<ol>\n<li><b>Append<\/b> <code>\"boi-srv-11\"<\/code> to the end of <code>hosts<\/code>.<\/li>\n<li><b>Remove<\/b> <code>\"phx-db-02\"<\/code> from <code>hosts<\/code>.<\/li>\n<li><code>first_host<\/code>: the first item. <code>last_host<\/code>: the last item (use a negative index).<\/li>\n<li><code>host_count<\/code>: how many hosts are in the list.<\/li>\n<li><code>sorted_hosts<\/code>: a <b>new<\/b> sorted copy. <code>hosts<\/code> itself must keep its original order.<\/li>\n<li><code>has_web<\/code>: <code>True<\/code> if <code>\"tpa-web-03\"<\/code> is in the list.<\/li>\n<li><code>middle_two<\/code>: items at index 1 and 2, using a slice.<\/li>\n<\/ol>", "starter": "# Lab 5 - Lists\nhosts = [\"tpa-srv-01\", \"oma-srv-07\", \"phx-db-02\", \"tpa-web-03\"]\n\n# 1. append  2. remove\n\n\nfirst_host = None\nlast_host = None\nhost_count = None\nsorted_hosts = None\nhas_web = None\nmiddle_two = None\n\nprint(hosts)\n", "solution": "hosts = [\"tpa-srv-01\", \"oma-srv-07\", \"phx-db-02\", \"tpa-web-03\"]\n\nhosts.append(\"boi-srv-11\")\nhosts.remove(\"phx-db-02\")\n\nfirst_host = hosts[0]\nlast_host = hosts[-1]\nhost_count = len(hosts)\nsorted_hosts = sorted(hosts)\nhas_web = \"tpa-web-03\" in hosts\nmiddle_two = hosts[1:3]\n\nprint(hosts)\n", "tests": [{"d": "hosts has the right items in the right order", "e": "hosts == ['tpa-srv-01', 'oma-srv-07', 'tpa-web-03', 'boi-srv-11']", "why": "Use hosts.append(...) and hosts.remove(...). Don't sort hosts in place."}, {"d": "first_host == 'tpa-srv-01'", "e": "first_host == 'tpa-srv-01'"}, {"d": "last_host == 'boi-srv-11'", "e": "last_host == 'boi-srv-11'", "why": "hosts[-1] is the last item."}, {"d": "host_count == 4", "e": "host_count == 4", "why": "len(hosts)"}, {"d": "sorted_hosts is a sorted copy", "e": "sorted_hosts == ['boi-srv-11', 'oma-srv-07', 'tpa-srv-01', 'tpa-web-03'] and sorted_hosts is not hosts", "why": "sorted(hosts) returns a NEW list; hosts.sort() changes the original."}, {"d": "has_web is True", "e": "has_web is True"}, {"d": "middle_two == ['oma-srv-07', 'tpa-web-03']", "e": "middle_two == ['oma-srv-07', 'tpa-web-03']", "why": "hosts[1:3]"}], "hints": ["<code>my_list.append(x)<\/code> adds to the end; <code>my_list.remove(x)<\/code> deletes the first match.", "<code>sorted(lst)<\/code> returns a new list. <code>lst.sort()<\/code> sorts in place and returns <code>None<\/code>.", "Negative indexes count from the end: <code>lst[-1]<\/code>.", "Do the append/remove <b>before<\/b> you calculate the other variables."], "resources": [["More on Lists", "https://docs.python.org/3/tutorial/datastructures.html#more-on-lists"], ["Sorting HOW TO", "https://docs.python.org/3/howto/sorting.html"]], "setup": ""}, {"id": "forloops", "num": "6", "title": "Iteration: for loops", "topic": "Iteration", "level": "Beginner", "objective": "Loop over data to total, find maximums, count matches and print with enumerate().", "instructions": "<p><code>failed_logins<\/code> holds the number of failed logins per hour (index 0 = hour 0). <b>Use a <code>for<\/code> loop<\/b>\n(not <code>sum()<\/code>/<code>max()<\/code>) to calculate:<\/p>\n<ol>\n<li><code>total<\/code>: total failed logins.<\/li>\n<li><code>peak<\/code>: the largest single-hour value.<\/li>\n<li><code>hours_over_threshold<\/code>: how many hours had <b>more than<\/b> <code>THRESHOLD<\/code> failures.<\/li>\n<li>Print one line per hour in the form <code>Hour 5: 25<\/code> using <code>enumerate()<\/code>.<\/li>\n<li><code>flagged_hours<\/code>: a list of the hour numbers that were over the threshold.<\/li>\n<\/ol>", "starter": "# Lab 6 - for loops\nfailed_logins = [3, 0, 12, 7, 0, 25, 1]\nTHRESHOLD = 5\n\ntotal = 0\npeak = 0\nhours_over_threshold = 0\nflagged_hours = []\n\n# Write your for loop(s) here\n\n\nprint(\"Total:\", total, \"Peak:\", peak)\n", "solution": "failed_logins = [3, 0, 12, 7, 0, 25, 1]\nTHRESHOLD = 5\n\ntotal = 0\npeak = 0\nhours_over_threshold = 0\nflagged_hours = []\n\nfor hour, count in enumerate(failed_logins):\n    print(f\"Hour {hour}: {count}\")\n    total += count\n    if count > peak:\n        peak = count\n    if count > THRESHOLD:\n        hours_over_threshold += 1\n        flagged_hours.append(hour)\n\nprint(\"Total:\", total, \"Peak:\", peak)\n", "tests": [{"d": "Used a for loop", "e": "'for ' in _code", "why": "This lab is about for loops. Use one!"}, {"d": "total == 48", "e": "total == 48", "why": "Start at 0 and add each count: total += count"}, {"d": "peak == 25", "e": "peak == 25", "why": "If count > peak, set peak = count."}, {"d": "hours_over_threshold == 3", "e": "hours_over_threshold == 3", "why": "Strictly greater than THRESHOLD (12, 7, 25)."}, {"d": "flagged_hours == [2, 3, 5]", "e": "flagged_hours == [2, 3, 5]", "why": "Append the hour index, not the count."}, {"d": "Printed 'Hour 0: 3' … 'Hour 6: 1'", "e": "all(f'Hour {i}: {c}' in _stdout for i, c in enumerate(failed_logins))", "why": "for hour, count in enumerate(failed_logins): print(f\"Hour {hour}: {count}\")"}], "hints": ["<code>for item in my_list:<\/code> runs the indented block once per item.", "<code>enumerate(lst)<\/code> gives you <code>(index, value)<\/code> pairs: <code>for i, v in enumerate(lst):<\/code>", "<code>total += count<\/code> is shorthand for <code>total = total + count<\/code>.", "You can do everything in a single loop."], "resources": [["for Statements", "https://docs.python.org/3/tutorial/controlflow.html#for-statements"], ["enumerate()", "https://docs.python.org/3/library/functions.html#enumerate"], ["range()", "https://docs.python.org/3/library/functions.html#func-range"]], "setup": ""}, {"id": "whileloops", "num": "7", "title": "Iteration: while loops", "topic": "Iteration", "level": "Beginner", "objective": "Use while loops for retry logic and countdowns, with break to exit early.", "instructions": "<p><code>responses<\/code> simulates the result of each connection attempt. Using a <b><code>while<\/code><\/b> loop:<\/p>\n<ol>\n<li>Keep trying until you get <code>\"ok\"<\/code> or you've made <code>max_attempts<\/code> attempts.<\/li>\n<li>Each attempt reads <code>responses[attempts]<\/code> and then increments <code>attempts<\/code>.<\/li>\n<li>Print <code>Attempt N: &lt;result&gt;<\/code> for each try (N starts at 1).<\/li>\n<li>When you get <code>\"ok\"<\/code>, set <code>succeeded = True<\/code> and <code>break<\/code>.<\/li>\n<\/ol>\n<p>Then use a second <code>while<\/code> loop to build <code>countdown<\/code> = <code>[5, 4, 3, 2, 1]<\/code>.<\/p>\n<p class=\"note\">⚠ If your loop never ends, the lab stops it after a few seconds. Always make sure something changes the loop condition.<\/p>", "starter": "# Lab 7 - while loops\nresponses = [\"timeout\", \"timeout\", \"error\", \"ok\", \"ok\"]\nmax_attempts = 5\n\nattempts = 0\nsucceeded = False\n\n# retry loop here\n\n\ncountdown = []\nn = 5\n# countdown loop here\n\n\nprint(\"Attempts:\", attempts, \"Succeeded:\", succeeded)\nprint(\"Countdown:\", countdown)\n", "solution": "responses = [\"timeout\", \"timeout\", \"error\", \"ok\", \"ok\"]\nmax_attempts = 5\n\nattempts = 0\nsucceeded = False\n\nwhile attempts < max_attempts:\n    result = responses[attempts]\n    attempts += 1\n    print(f\"Attempt {attempts}: {result}\")\n    if result == \"ok\":\n        succeeded = True\n        break\n\ncountdown = []\nn = 5\nwhile n > 0:\n    countdown.append(n)\n    n -= 1\n\nprint(\"Attempts:\", attempts, \"Succeeded:\", succeeded)\nprint(\"Countdown:\", countdown)\n", "tests": [{"d": "Used a while loop", "e": "'while ' in _code"}, {"d": "Stopped after 4 attempts", "e": "attempts == 4", "why": "break as soon as result == 'ok'."}, {"d": "succeeded is True", "e": "succeeded is True"}, {"d": "Printed 'Attempt 1: timeout' … 'Attempt 4: ok'", "e": "all(s in _stdout for s in ['Attempt 1: timeout', 'Attempt 2: timeout', 'Attempt 3: error', 'Attempt 4: ok']) and 'Attempt 5' not in _stdout", "why": "Increment attempts before printing so the count starts at 1."}, {"d": "countdown == [5, 4, 3, 2, 1]", "e": "countdown == [5, 4, 3, 2, 1]", "why": "while n > 0: append n, then n -= 1"}], "hints": ["<code>while condition:<\/code> repeats as long as the condition is True.", "Something inside the loop <b>must<\/b> change the condition, or the loop never ends.", "<code>break<\/code> exits the loop immediately. <code>continue<\/code> skips to the next iteration.", "Read <code>responses[attempts]<\/code> <b>before<\/b> you increment <code>attempts<\/code>."], "resources": [["break and continue", "https://docs.python.org/3/tutorial/controlflow.html#break-and-continue-statements"], ["The while statement", "https://docs.python.org/3/reference/compound_stmts.html#the-while-statement"]], "setup": ""}, {"id": "dicts", "num": "8", "title": "Dictionaries", "topic": "Dicts", "level": "Beginner", "objective": "Read, add and update keys, use .get() safely, and count items with a dict.", "instructions": "<p>Dictionaries store <b>key → value<\/b> pairs, and they're exactly what JSON from an API turns into.<\/p>\n<ol>\n<li>Add the key <code>\"owner\"<\/code> with value <code>\"SOAR Team\"<\/code> to <code>asset<\/code>.<\/li>\n<li>Update <code>\"os\"<\/code> to <code>\"RHEL 9.4\"<\/code>.<\/li>\n<li><code>tag_count<\/code>: the number of tags in <code>asset[\"tags\"]<\/code>.<\/li>\n<li><code>site<\/code>: <code>asset[\"site\"]<\/code> if present, otherwise <code>\"unknown\"<\/code>. Use <code>.get()<\/code>, so no KeyError.<\/li>\n<li><code>severity_counts<\/code>: loop over <code>alerts<\/code> and count each severity, e.g. <code>{\"high\": 3, ...}<\/code>.<\/li>\n<li><code>keys_sorted<\/code>: a sorted list of <code>asset<\/code>'s keys.<\/li>\n<li>Loop over <code>severity_counts.items()<\/code> and print lines like <code>high: 3<\/code>.<\/li>\n<\/ol>", "starter": "# Lab 8 - Dictionaries\nasset = {\n    \"hostname\": \"tpa-srv-01\",\n    \"ip\": \"10.20.1.15\",\n    \"os\": \"RHEL 9\",\n    \"tags\": [\"splunk\", \"prod\"],\n}\nalerts = [\"high\", \"low\", \"high\", \"critical\", \"medium\", \"high\", \"low\"]\n\n# 1-2: add owner, update os\n\n\ntag_count = None\nsite = None\nseverity_counts = {}\nkeys_sorted = None\n\nprint(asset)\n", "solution": "asset = {\n    \"hostname\": \"tpa-srv-01\",\n    \"ip\": \"10.20.1.15\",\n    \"os\": \"RHEL 9\",\n    \"tags\": [\"splunk\", \"prod\"],\n}\nalerts = [\"high\", \"low\", \"high\", \"critical\", \"medium\", \"high\", \"low\"]\n\nasset[\"owner\"] = \"SOAR Team\"\nasset[\"os\"] = \"RHEL 9.4\"\n\ntag_count = len(asset[\"tags\"])\nsite = asset.get(\"site\", \"unknown\")\n\nseverity_counts = {}\nfor sev in alerts:\n    severity_counts[sev] = severity_counts.get(sev, 0) + 1\n\nkeys_sorted = sorted(asset.keys())\n\nfor sev, count in severity_counts.items():\n    print(f\"{sev}: {count}\")\n\nprint(asset)\n", "tests": [{"d": "asset['owner'] == 'SOAR Team'", "e": "asset.get('owner') == 'SOAR Team'"}, {"d": "asset['os'] == 'RHEL 9.4'", "e": "asset.get('os') == 'RHEL 9.4'"}, {"d": "tag_count == 2", "e": "tag_count == 2"}, {"d": "site == 'unknown' (via .get)", "e": "site == 'unknown' and '.get(' in _code", "why": "asset.get(\"site\", \"unknown\")"}, {"d": "severity_counts is correct", "e": "severity_counts == {'high': 3, 'low': 2, 'critical': 1, 'medium': 1}", "why": "counts[sev] = counts.get(sev, 0) + 1"}, {"d": "keys_sorted is correct", "e": "keys_sorted == ['hostname', 'ip', 'os', 'owner', 'tags']", "why": "Add owner first, then sorted(asset.keys())."}, {"d": "Printed 'high: 3'", "e": "'high: 3' in _stdout", "why": "for k, v in severity_counts.items(): print(f\"{k}: {v}\")"}], "hints": ["Add or update a key the same way: <code>d[\"key\"] = value<\/code>.", "<code>d[\"missing\"]<\/code> raises KeyError; <code>d.get(\"missing\", default)<\/code> returns the default instead.", "Counting pattern: <code>counts[x] = counts.get(x, 0) + 1<\/code>", "<code>d.items()<\/code> yields <code>(key, value)<\/code> pairs for looping."], "resources": [["Dictionaries", "https://docs.python.org/3/tutorial/datastructures.html#dictionaries"], ["Mapping Types: dict", "https://docs.python.org/3/library/stdtypes.html#mapping-types-dict"]], "setup": ""}, {"id": "functions", "num": "9", "title": "Functions", "topic": "Functions", "level": "Intermediate", "objective": "Write reusable functions with parameters, default arguments and return values.", "instructions": "<p>Write three functions:<\/p>\n<ol>\n<li><code>is_private_ip(ip)<\/code>: return <code>True<\/code> if the IPv4 address is in a private range:\n<ul><li><code>10.x.x.x<\/code><\/li><li><code>172.16.x.x<\/code> – <code>172.31.x.x<\/code><\/li><li><code>192.168.x.x<\/code><\/li><\/ul>\notherwise <code>False<\/code>. (Split on <code>\".\"<\/code> and convert the octets to int.)<\/li>\n<li><code>mask_secret(secret, visible=4)<\/code>: replace all but the last <code>visible<\/code> characters with <code>*<\/code>.\n<code>mask_secret(\"abcdef1234\")<\/code> → <code>\"******1234\"<\/code>. If the secret is <code>visible<\/code> characters or shorter, mask all of it.<\/li>\n<li><code>to_hms(seconds)<\/code>: return a string <code>\"HH:MM:SS\"<\/code> with zero padding. <code>to_hms(3725)<\/code> → <code>\"01:02:05\"<\/code>.<\/li>\n<\/ol>", "starter": "# Lab 9 - Functions\n\ndef is_private_ip(ip):\n    pass\n\n\ndef mask_secret(secret, visible=4):\n    pass\n\n\ndef to_hms(seconds):\n    pass\n\n\nprint(is_private_ip(\"10.1.2.3\"), is_private_ip(\"8.8.8.8\"))\nprint(mask_secret(\"abcdef1234\"))\nprint(to_hms(3725))\n", "solution": "def is_private_ip(ip):\n    parts = ip.split(\".\")\n    first = int(parts[0])\n    second = int(parts[1])\n    if first == 10:\n        return True\n    if first == 172 and 16 <= second <= 31:\n        return True\n    if first == 192 and second == 168:\n        return True\n    return False\n\n\ndef mask_secret(secret, visible=4):\n    if len(secret) <= visible:\n        return \"*\" * len(secret)\n    return \"*\" * (len(secret) - visible) + secret[-visible:]\n\n\ndef to_hms(seconds):\n    hours = seconds // 3600\n    minutes = (seconds % 3600) // 60\n    secs = seconds % 60\n    return f\"{hours:02d}:{minutes:02d}:{secs:02d}\"\n\n\nprint(is_private_ip(\"10.1.2.3\"), is_private_ip(\"8.8.8.8\"))\nprint(mask_secret(\"abcdef1234\"))\nprint(to_hms(3725))\n", "tests": [{"d": "is_private_ip('10.1.2.3') is True", "e": "is_private_ip('10.1.2.3') is True"}, {"d": "is_private_ip('192.168.0.5') is True", "e": "is_private_ip('192.168.0.5') is True"}, {"d": "is_private_ip('172.16.0.1') is True", "e": "is_private_ip('172.16.0.1') is True"}, {"d": "is_private_ip('172.31.255.255') is True", "e": "is_private_ip('172.31.255.255') is True"}, {"d": "is_private_ip('172.32.0.1') is False", "e": "is_private_ip('172.32.0.1') is False", "why": "Only 172.16-172.31 is private."}, {"d": "is_private_ip('8.8.8.8') is False", "e": "is_private_ip('8.8.8.8') is False", "why": "Make sure you RETURN False at the end, not None."}, {"d": "mask_secret('abcdef1234') == '******1234'", "e": "mask_secret('abcdef1234') == '******1234'"}, {"d": "mask_secret('abcdef', visible=2) == '****ef'", "e": "mask_secret('abcdef', visible=2) == '****ef'"}, {"d": "mask_secret('abc') == '***'", "e": "mask_secret('abc') == '***'"}, {"d": "to_hms(3725) == '01:02:05'", "e": "to_hms(3725) == '01:02:05'"}, {"d": "to_hms(59) == '00:00:59'", "e": "to_hms(59) == '00:00:59'"}, {"d": "to_hms(86399) == '23:59:59'", "e": "to_hms(86399) == '23:59:59'"}], "hints": ["A function without <code>return<\/code> gives back <code>None<\/code>.", "Chained comparisons work: <code>16 &lt;= second &lt;= 31<\/code>.", "String repetition: <code>\"*\" * 6<\/code> → <code>\"******\"<\/code>. Last 4 chars: <code>s[-4:]<\/code>.", "<code>//<\/code> is integer division and <code>%<\/code> is remainder. Zero-pad with <code>f\"{n:02d}\"<\/code>."], "resources": [["Defining Functions", "https://docs.python.org/3/tutorial/controlflow.html#defining-functions"], ["Default Argument Values", "https://docs.python.org/3/tutorial/controlflow.html#default-argument-values"], ["ipaddress module (the production way)", "https://docs.python.org/3/library/ipaddress.html"]], "setup": ""}, {"id": "comprehensions", "num": "10", "title": "Comprehensions & Filtering", "topic": "Iteration", "level": "Intermediate", "objective": "Transform and filter lists of records in one line with list and dict comprehensions.", "instructions": "<p><code>assets<\/code> is a list of dicts, the same shape you'll get back from the API in the final lab.\nUse <b>comprehensions<\/b> to build:<\/p>\n<ol>\n<li><code>hostnames<\/code>: every hostname.<\/li>\n<li><code>unpatched<\/code>: hostnames where <code>patched<\/code> is False.<\/li>\n<li><code>critical_unpatched<\/code>: hostnames that are <code>\"critical\"<\/code> <b>and<\/b> unpatched.<\/li>\n<li><code>by_host<\/code>: a dict comprehension mapping <code>hostname → criticality<\/code>.<\/li>\n<li><code>sites<\/code>: a sorted list of <b>unique<\/b> sites (hint: a set comprehension).<\/li>\n<\/ol>", "starter": "# Lab 10 - Comprehensions\nassets = [\n    {\"hostname\": \"tpa-srv-01\", \"site\": \"Tampa\",        \"criticality\": \"critical\", \"patched\": False},\n    {\"hostname\": \"oma-db-02\",  \"site\": \"Omaha\",        \"criticality\": \"high\",     \"patched\": True},\n    {\"hostname\": \"phx-web-01\", \"site\": \"Phoenix\",      \"criticality\": \"critical\", \"patched\": True},\n    {\"hostname\": \"tpa-idx-04\", \"site\": \"Tampa\",        \"criticality\": \"medium\",   \"patched\": False},\n    {\"hostname\": \"boi-app-07\", \"site\": \"Boise\",        \"criticality\": \"critical\", \"patched\": False},\n    {\"hostname\": \"oma-srv-03\", \"site\": \"Omaha\",        \"criticality\": \"low\",      \"patched\": True},\n]\n\nhostnames = None\nunpatched = None\ncritical_unpatched = None\nby_host = None\nsites = None\n\nprint(critical_unpatched)\n", "solution": "assets = [\n    {\"hostname\": \"tpa-srv-01\", \"site\": \"Tampa\",        \"criticality\": \"critical\", \"patched\": False},\n    {\"hostname\": \"oma-db-02\",  \"site\": \"Omaha\",        \"criticality\": \"high\",     \"patched\": True},\n    {\"hostname\": \"phx-web-01\", \"site\": \"Phoenix\",      \"criticality\": \"critical\", \"patched\": True},\n    {\"hostname\": \"tpa-idx-04\", \"site\": \"Tampa\",        \"criticality\": \"medium\",   \"patched\": False},\n    {\"hostname\": \"boi-app-07\", \"site\": \"Boise\",        \"criticality\": \"critical\", \"patched\": False},\n    {\"hostname\": \"oma-srv-03\", \"site\": \"Omaha\",        \"criticality\": \"low\",      \"patched\": True},\n]\n\nhostnames = [a[\"hostname\"] for a in assets]\nunpatched = [a[\"hostname\"] for a in assets if not a[\"patched\"]]\ncritical_unpatched = [a[\"hostname\"] for a in assets if a[\"criticality\"] == \"critical\" and not a[\"patched\"]]\nby_host = {a[\"hostname\"]: a[\"criticality\"] for a in assets}\nsites = sorted({a[\"site\"] for a in assets})\n\nprint(critical_unpatched)\n", "tests": [{"d": "hostnames has all 6 in order", "e": "hostnames == [a['hostname'] for a in assets]"}, {"d": "unpatched is correct", "e": "unpatched == ['tpa-srv-01', 'tpa-idx-04', 'boi-app-07']"}, {"d": "critical_unpatched is correct", "e": "critical_unpatched == ['tpa-srv-01', 'boi-app-07']"}, {"d": "by_host maps hostname → criticality", "e": "by_host == {a['hostname']: a['criticality'] for a in assets}"}, {"d": "sites is sorted & unique", "e": "sites == ['Boise', 'Omaha', 'Phoenix', 'Tampa']"}, {"d": "Used comprehensions", "e": "_code.count(' for ') >= 4", "why": "Write each answer as [expr for x in items if cond]."}], "hints": ["Pattern: <code>[EXPRESSION for ITEM in LIST if CONDITION]<\/code>", "Each item is a dict, so access fields with <code>a[\"hostname\"]<\/code>.", "Dict comprehension: <code>{key_expr: value_expr for a in assets}<\/code>", "A set <code>{...}<\/code> removes duplicates; wrap it in <code>sorted()<\/code> to get a list."], "resources": [["List Comprehensions", "https://docs.python.org/3/tutorial/datastructures.html#list-comprehensions"], ["Sets", "https://docs.python.org/3/tutorial/datastructures.html#sets"]], "setup": ""}, {"id": "errors", "num": "11", "title": "Error Handling", "topic": "Exceptions", "level": "Intermediate", "objective": "Catch and raise exceptions so bad input doesn't crash your automation.", "instructions": "<p>Real-world data is messy. Write:<\/p>\n<ol>\n<li><code>safe_int(value, default=0)<\/code>: return <code>int(value)<\/code>, or <code>default<\/code> if that raises <code>ValueError<\/code> or <code>TypeError<\/code>.<\/li>\n<li><code>parse_port(value)<\/code>: convert to int; if the result isn't between 1 and 65535, <b>raise<\/b> <code>ValueError(\"port out of range\")<\/code>. Return the int.<\/li>\n<li><code>get_setting(config, key)<\/code>: return <code>config[key]<\/code> using try/except <code>KeyError<\/code>, returning <code>\"MISSING\"<\/code> if it isn't there.<\/li>\n<li><code>total_valid(values)<\/code>: sum only the items that <code>parse_port<\/code> accepts, skipping any that raise.<\/li>\n<\/ol>", "starter": "# Lab 11 - Error Handling\n\ndef safe_int(value, default=0):\n    pass\n\n\ndef parse_port(value):\n    pass\n\n\ndef get_setting(config, key):\n    pass\n\n\ndef total_valid(values):\n    pass\n\n\nprint(safe_int(\"42\"), safe_int(\"abc\"), safe_int(None, -1))\nprint(get_setting({\"host\": \"x\"}, \"port\"))\n", "solution": "def safe_int(value, default=0):\n    try:\n        return int(value)\n    except (ValueError, TypeError):\n        return default\n\n\ndef parse_port(value):\n    port = int(value)\n    if port < 1 or port > 65535:\n        raise ValueError(\"port out of range\")\n    return port\n\n\ndef get_setting(config, key):\n    try:\n        return config[key]\n    except KeyError:\n        return \"MISSING\"\n\n\ndef total_valid(values):\n    total = 0\n    for v in values:\n        try:\n            total += parse_port(v)\n        except ValueError:\n            continue\n    return total\n\n\nprint(safe_int(\"42\"), safe_int(\"abc\"), safe_int(None, -1))\nprint(get_setting({\"host\": \"x\"}, \"port\"))\n", "tests": [{"d": "safe_int('42') == 42", "e": "safe_int('42') == 42"}, {"d": "safe_int('abc') == 0", "e": "safe_int('abc') == 0", "why": "Catch ValueError."}, {"d": "safe_int(None, -1) == -1", "e": "safe_int(None, -1) == -1", "why": "int(None) raises TypeError. Catch it too."}, {"d": "parse_port('443') == 443", "e": "parse_port('443') == 443"}, {"d": "parse_port('70000') raises ValueError", "e": "_raises(lambda: parse_port('70000'), ValueError)", "why": "raise ValueError(\"port out of range\")"}, {"d": "parse_port('0') raises ValueError", "e": "_raises(lambda: parse_port('0'), ValueError)"}, {"d": "parse_port('https') raises ValueError", "e": "_raises(lambda: parse_port('https'), ValueError)"}, {"d": "get_setting works for present & missing keys", "e": "get_setting({'a': 1}, 'a') == 1 and get_setting({'a': 1}, 'b') == 'MISSING'"}, {"d": "total_valid(['80', 'x', '443', '99999']) == 523", "e": "total_valid(['80', 'x', '443', '99999']) == 523"}, {"d": "Used try/except", "e": "'try:' in _code and 'except' in _code"}], "hints": ["<code>try:<\/code> risky code <code>except ValueError:<\/code> fallback code", "Catch several types at once: <code>except (ValueError, TypeError):<\/code>", "<code>raise ValueError(\"message\")<\/code> signals an error to the caller.", "Avoid a bare <code>except:<\/code>. It hides real bugs (and even Ctrl+C)."], "resources": [["Errors and Exceptions", "https://docs.python.org/3/tutorial/errors.html"], ["Built-in Exceptions", "https://docs.python.org/3/library/exceptions.html"]], "setup": ""}, {"id": "json", "num": "12", "title": "JSON & Pagination Patterns", "topic": "Data", "level": "Intermediate", "objective": "Parse JSON strings and practise the 'keep fetching until there is no next page' loop offline.", "instructions": "<p>This lab warms you up for the final API lab.<\/p>\n<p><b>Part A: JSON<\/b><\/p>\n<ol>\n<li><code>import json<\/code>, then parse <code>raw<\/code> into <code>payload<\/code> with <code>json.loads()<\/code>.<\/li>\n<li><code>total_pages<\/code>: from the payload.<\/li>\n<li><code>down_hosts<\/code>: hostnames whose <code>status<\/code> is <code>\"down\"<\/code>.<\/li>\n<li><code>has_more<\/code>: <code>True<\/code> if <code>payload[\"next\"]<\/code> is not <code>None<\/code>.<\/li>\n<li><code>out<\/code>: <code>json.dumps({\"down\": down_hosts})<\/code>, a JSON string.<\/li>\n<\/ol>\n<p><b>Part B: Pagination<\/b>. <code>fake_api(page)<\/code> returns one page at a time, like a real API.\nStarting at page 1, keep calling it and adding <code>[\"data\"]<\/code> to <code>all_items<\/code> until <code>next_page<\/code> is <code>None<\/code>.\nCount your calls in <code>calls<\/code>.<\/p>", "starter": "# Lab 12 - JSON & Pagination\nraw = '''{\"page\": 1, \"total_pages\": 3,\n \"data\": [{\"id\": 1, \"hostname\": \"tpa-srv-01\", \"status\": \"up\"},\n          {\"id\": 2, \"hostname\": \"oma-srv-07\", \"status\": \"down\"},\n          {\"id\": 3, \"hostname\": \"phx-db-02\", \"status\": \"down\"}],\n \"next\": \"/api/v1/hosts?page=2\"}'''\n\n# Part A\npayload = None\ntotal_pages = None\ndown_hosts = None\nhas_more = None\nout = None\n\n# Part B\ndef fake_api(page):\n    pages = {\n        1: {\"data\": [\"a1\", \"a2\", \"a3\"], \"next_page\": 2},\n        2: {\"data\": [\"a4\", \"a5\", \"a6\"], \"next_page\": 3},\n        3: {\"data\": [\"a7\"], \"next_page\": None},\n    }\n    return pages[page]\n\nall_items = []\ncalls = 0\npage = 1\n# write a while loop here\n\n\nprint(all_items)\n", "solution": "import json\n\nraw = '''{\"page\": 1, \"total_pages\": 3,\n \"data\": [{\"id\": 1, \"hostname\": \"tpa-srv-01\", \"status\": \"up\"},\n          {\"id\": 2, \"hostname\": \"oma-srv-07\", \"status\": \"down\"},\n          {\"id\": 3, \"hostname\": \"phx-db-02\", \"status\": \"down\"}],\n \"next\": \"/api/v1/hosts?page=2\"}'''\n\npayload = json.loads(raw)\ntotal_pages = payload[\"total_pages\"]\ndown_hosts = [h[\"hostname\"] for h in payload[\"data\"] if h[\"status\"] == \"down\"]\nhas_more = payload[\"next\"] is not None\nout = json.dumps({\"down\": down_hosts})\n\ndef fake_api(page):\n    pages = {\n        1: {\"data\": [\"a1\", \"a2\", \"a3\"], \"next_page\": 2},\n        2: {\"data\": [\"a4\", \"a5\", \"a6\"], \"next_page\": 3},\n        3: {\"data\": [\"a7\"], \"next_page\": None},\n    }\n    return pages[page]\n\nall_items = []\ncalls = 0\npage = 1\nwhile page is not None:\n    resp = fake_api(page)\n    calls += 1\n    all_items.extend(resp[\"data\"])\n    page = resp[\"next_page\"]\n\nprint(all_items)\n", "tests": [{"d": "payload is a dict parsed from raw", "e": "isinstance(payload, dict) and payload['page'] == 1", "why": "payload = json.loads(raw)"}, {"d": "total_pages == 3", "e": "total_pages == 3"}, {"d": "down_hosts is correct", "e": "down_hosts == ['oma-srv-07', 'phx-db-02']"}, {"d": "has_more is True", "e": "has_more is True"}, {"d": "out is a JSON string", "e": "isinstance(out, str) and __import__('json').loads(out) == {'down': ['oma-srv-07', 'phx-db-02']}", "why": "json.dumps(...) returns a str."}, {"d": "all_items has all 7 items in order", "e": "all_items == ['a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'a7']", "why": "Use .extend() (not .append) to add a list's items."}, {"d": "Exactly 3 calls were made", "e": "calls == 3"}], "hints": ["<code>json.loads(text)<\/code> turns a JSON string into Python objects. <code>json.dumps(obj)<\/code> goes the other way.", "JSON <code>null<\/code> → Python <code>None<\/code>; <code>true<\/code> → <code>True<\/code>.", "Loop shape: <code>while page is not None:<\/code> → fetch → collect → <code>page = resp[\"next_page\"]<\/code>", "<code>lst.extend([1, 2])<\/code> adds two items; <code>lst.append([1, 2])<\/code> adds one nested list."], "resources": [["json module", "https://docs.python.org/3/library/json.html"]], "setup": ""}, {"id": "final", "num": "13", "title": "FINAL: requests + Paginated API", "topic": "HTTP / APIs", "level": "Capstone", "objective": "Build a real-world API client: authentication, page & cursor pagination, data joins, and retry handling.", "instructions": "<p class=\"lead\">🎯 <b>Mission:<\/b> The SOC needs a daily exposure report. Write a Python client for the\n<b>DemoSec Asset API<\/b> that authenticates, pulls <b>every<\/b> asset and <b>every open alert<\/b> (both endpoints paginate),\nand builds a summary report.<\/p>\n<p>📘 Open the <b>API Docs<\/b> tab (top bar) for endpoint details, and use the <b>API Console<\/b> to try requests by hand first.\nThe lab uses a built-in edition of <code>requests<\/code> that talks only to the simulated API.<\/p>\n<table class=\"mini\">\n<tr><th>Base URL<\/th><td><code>https://api.demosec.lab/v1<\/code><\/td><\/tr>\n<tr><th>client_id<\/th><td><code>trainee<\/code><\/td><\/tr>\n<tr><th>client_secret<\/th><td><code>py-lab-2026<\/code><\/td><\/tr><\/table>\n<h4>Checkpoint 1: Authenticate<\/h4>\n<p><code>get_token()<\/code>: POST JSON credentials to <code>/auth/token<\/code> and return the <code>access_token<\/code> string.<\/p>\n<h4>Checkpoint 2: Page-number pagination<\/h4>\n<p><code>get_all_assets(token)<\/code>: return a list of <b>all<\/b> assets from <code>GET /assets<\/code>. Follow <code>links.next<\/code>\n(or use <code>meta.total_pages<\/code>) until there are no more pages. <code>per_page<\/code> max is 50.<\/p>\n<h4>Checkpoint 3: Cursor pagination<\/h4>\n<p><code>get_open_alerts(token)<\/code>: return all alerts with <code>status == \"open\"<\/code> from <code>GET /alerts<\/code>.\nThis endpoint uses <code>cursor<\/code> + <code>next_cursor<\/code> + <code>has_more<\/code>.<\/p>\n<h4>Checkpoint 4: Build the report<\/h4>\n<p><code>build_report(assets, alerts)<\/code>: return a dict with exactly these keys:<\/p>\n<ul>\n<li><code>total_assets<\/code>: int<\/li>\n<li><code>open_alerts<\/code>: int (number of alerts passed in)<\/li>\n<li><code>critical_hosts_with_open_alerts<\/code>: <b>sorted, de-duplicated<\/b> list of hostnames of <code>criticality == \"critical\"<\/code> assets that have at least one alert. (Alerts only include <code>asset_id<\/code>, so you'll need to join them to assets!)<\/li>\n<li><code>open_alerts_by_site<\/code>: dict of <code>site → number of alerts<\/code><\/li>\n<\/ul>\n<h4>⭐ Bonus Checkpoint 5: Rate limits<\/h4>\n<p><code>get_with_retry(url, headers, max_retries=3)<\/code>: GET the URL; on <b>HTTP 429<\/b> sleep for the <code>Retry-After<\/code> header's seconds and retry.\nReturn the final Response. Test it against <code>/flaky<\/code>, which returns 429 twice before succeeding.<\/p>", "starter": "# FINAL LAB - DemoSec Asset API client\nimport requests\nimport time\n\nBASE_URL = \"https://api.demosec.lab/v1\"\nCLIENT_ID = \"trainee\"\nCLIENT_SECRET = \"py-lab-2026\"\n\n\ndef auth_headers(token):\n    \"\"\"Helper: the Authorization header every protected endpoint needs.\"\"\"\n    return {\"Authorization\": f\"Bearer {token}\"}\n\n\n# ---- Checkpoint 1 ------------------------------------------------\ndef get_token():\n    # POST to f\"{BASE_URL}/auth/token\" with json={\"client_id\": ..., \"client_secret\": ...}\n    # Return the \"access_token\" string from the JSON response.\n    pass\n\n\n# ---- Checkpoint 2 ------------------------------------------------\ndef get_all_assets(token):\n    all_assets = []\n    # Request GET /assets page by page. Stop when links.next is None.\n    return all_assets\n\n\n# ---- Checkpoint 3 ------------------------------------------------\ndef get_open_alerts(token):\n    open_alerts = []\n    # Request GET /alerts?status=open&limit=...  then keep passing cursor=next_cursor\n    # while has_more is True.\n    return open_alerts\n\n\n# ---- Checkpoint 4 ------------------------------------------------\ndef build_report(assets, alerts):\n    report = {\n        \"total_assets\": 0,\n        \"open_alerts\": 0,\n        \"critical_hosts_with_open_alerts\": [],\n        \"open_alerts_by_site\": {},\n    }\n    return report\n\n\n# ---- Bonus Checkpoint 5 ------------------------------------------\ndef get_with_retry(url, headers, max_retries=3):\n    pass\n\n\n# ---- Try it out (runs on Run AND Check) --------------------------\nif __name__ == \"__main__\":\n    token = get_token()\n    print(\"Token:\", token)\n", "solution": "import requests\nimport time\n\nBASE_URL = \"https://api.demosec.lab/v1\"\nCLIENT_ID = \"trainee\"\nCLIENT_SECRET = \"py-lab-2026\"\n\n\ndef auth_headers(token):\n    return {\"Authorization\": f\"Bearer {token}\"}\n\n\ndef get_token():\n    resp = requests.post(\n        f\"{BASE_URL}/auth/token\",\n        json={\"client_id\": CLIENT_ID, \"client_secret\": CLIENT_SECRET},\n        timeout=10,\n    )\n    resp.raise_for_status()\n    return resp.json()[\"access_token\"]\n\n\ndef get_all_assets(token):\n    all_assets = []\n    url = f\"{BASE_URL}/assets\"\n    params = {\"page\": 1, \"per_page\": 50}\n    while url:\n        resp = requests.get(url, headers=auth_headers(token), params=params, timeout=10)\n        resp.raise_for_status()\n        body = resp.json()\n        all_assets.extend(body[\"data\"])\n        url = body[\"links\"][\"next\"]   # absolute URL that already has page/per_page\n        params = None                 # so don't send params twice\n    return all_assets\n\n\ndef get_open_alerts(token):\n    open_alerts = []\n    params = {\"status\": \"open\", \"limit\": 100}\n    while True:\n        resp = requests.get(f\"{BASE_URL}/alerts\", headers=auth_headers(token), params=params, timeout=10)\n        resp.raise_for_status()\n        body = resp.json()\n        open_alerts.extend(body[\"data\"])\n        if not body[\"has_more\"]:\n            break\n        params[\"cursor\"] = body[\"next_cursor\"]\n    return open_alerts\n\n\ndef build_report(assets, alerts):\n    by_id = {a[\"id\"]: a for a in assets}\n    by_site = {}\n    critical_hosts = set()\n    for alert in alerts:\n        asset = by_id.get(alert[\"asset_id\"])\n        if asset is None:\n            continue\n        by_site[asset[\"site\"]] = by_site.get(asset[\"site\"], 0) + 1\n        if asset[\"criticality\"] == \"critical\":\n            critical_hosts.add(asset[\"hostname\"])\n    return {\n        \"total_assets\": len(assets),\n        \"open_alerts\": len(alerts),\n        \"critical_hosts_with_open_alerts\": sorted(critical_hosts),\n        \"open_alerts_by_site\": by_site,\n    }\n\n\ndef get_with_retry(url, headers, max_retries=3):\n    for attempt in range(max_retries + 1):\n        resp = requests.get(url, headers=headers, timeout=10)\n        if resp.status_code != 429:\n            return resp\n        wait = int(resp.headers.get(\"Retry-After\", \"1\"))\n        print(f\"429 received - waiting {wait}s (attempt {attempt + 1})\")\n        time.sleep(wait)\n    return resp\n\n\nif __name__ == \"__main__\":\n    token = get_token()\n    assets = get_all_assets(token)\n    alerts = get_open_alerts(token)\n    report = build_report(assets, alerts)\n    print(f\"Assets: {report['total_assets']}  Open alerts: {report['open_alerts']}\")\n    print(\"Critical hosts with open alerts:\")\n    for host in report[\"critical_hosts_with_open_alerts\"]:\n        print(\"  -\", host)\n    print(\"Open alerts by site:\")\n    for site, n in sorted(report[\"open_alerts_by_site\"].items()):\n        print(f\"  {site:<14}{n}\")\n", "setup": "_rep = lambda: build_report(_backend.expected_assets(), _backend.expected_open_alerts())\n", "tests": [{"d": "CP1 · get_token() returns a token string", "e": "isinstance(get_token(), str) and get_token().startswith('tok_')", "why": "requests.post(..., json={...}).json()['access_token']"}, {"d": "CP1 · Token is accepted by the API", "e": "_backend.is_valid_token(get_token())"}, {"d": "CP2 · get_all_assets() returns all 137 assets", "e": "len(get_all_assets(get_token())) == 137", "why": "You are probably only getting page 1. Loop until links.next is None."}, {"d": "CP2 · No duplicate or missing assets", "e": "sorted(a['id'] for a in get_all_assets(get_token())) == sorted(a['id'] for a in _backend.ASSETS)", "why": "Duplicates usually mean you sent page params AND followed links.next, or never advanced the page."}, {"d": "CP2 · Items are asset dicts (not whole pages)", "e": "len(get_all_assets(get_token())) > 0 and all(isinstance(a, dict) and 'hostname' in a for a in get_all_assets(get_token()))", "why": "Extend with body['data'], not the whole body."}, {"d": "CP3 · get_open_alerts() returns all 150 open alerts", "e": "len(get_open_alerts(get_token())) == 150", "why": "Pass cursor=next_cursor on the next request while has_more is True."}, {"d": "CP3 · Exactly the right alerts, all status 'open'", "e": "sorted(a['id'] for a in get_open_alerts(get_token())) == _backend.expected_open_alert_ids() and all(a['status'] == 'open' for a in get_open_alerts(get_token()))", "why": "Filter with status=open (server-side) or filter after fetching ALL alerts."}, {"d": "CP4 · report['total_assets'] is correct", "e": "_rep()['total_assets'] == 137"}, {"d": "CP4 · report['open_alerts'] is correct", "e": "_rep()['open_alerts'] == 150"}, {"d": "CP4 · report['critical_hosts_with_open_alerts'] is correct", "e": "_rep()['critical_hosts_with_open_alerts'] == _backend.expected_report()['critical_hosts_with_open_alerts']", "why": "Build a lookup dict {asset_id: asset}, check criticality, use a set to de-dupe, then sorted()."}, {"d": "CP4 · report['open_alerts_by_site'] is correct", "e": "_rep()['open_alerts_by_site'] == _backend.expected_report()['open_alerts_by_site']", "why": "Count alerts per asset['site'] (via the asset lookup)."}, {"d": "⭐ Bonus · get_with_retry() succeeds on /flaky", "bonus": true, "e": "(_backend.reset_flaky() or True) and get_with_retry(BASE_URL + '/flaky', auth_headers(get_token())).status_code == 200", "why": "Loop: if status_code == 429, sleep and try again."}, {"d": "⭐ Bonus · Honors the Retry-After header", "bonus": true, "e": "(_sleeps.clear() or _backend.reset_flaky() or True) and get_with_retry(BASE_URL + '/flaky', auth_headers(get_token())) is not None and sum(_sleeps) >= 2", "why": "time.sleep(int(resp.headers['Retry-After']))"}], "hints": ["<b>Start small:<\/b> in the API Console, POST to <code>/v1/auth/token<\/code>, then GET <code>/v1/assets<\/code> with the token. Look at the response shape before coding.", "Token: <code>r = requests.post(url, json={...})<\/code> → <code>r.json()[\"access_token\"]<\/code>", "Always check status: <code>r.raise_for_status()<\/code> turns 4xx/5xx into an exception with a clear message.", "Page loop: <code>url = f\"{BASE_URL}/assets?per_page=50\"<\/code> → <code>while url:<\/code> fetch, <code>extend(body[\"data\"])<\/code>, <code>url = body[\"links\"][\"next\"]<\/code>", "<code>links.next<\/code> is a full URL that already contains <code>page<\/code> and <code>per_page<\/code>. Don't add params again or you'll loop on the same page.", "Cursor loop: put <code>params = {\"status\": \"open\", \"limit\": 100}<\/code> → after each response, if <code>has_more<\/code>, set <code>params[\"cursor\"] = body[\"next_cursor\"]<\/code>.", "Join: <code>by_id = {a[\"id\"]: a for a in assets}<\/code> then <code>by_id[alert[\"asset_id\"]]<\/code>.", "Retry: <code>resp.headers[\"Retry-After\"]<\/code> is a <b>string<\/b>, so convert it with <code>int()<\/code> before <code>time.sleep()<\/code>."], "resources": [["Requests: Quickstart", "https://requests.readthedocs.io/en/latest/user/quickstart/"], ["Requests: Advanced Usage (Sessions)", "https://requests.readthedocs.io/en/latest/user/advanced/"], ["MDN: HTTP response status codes", "https://developer.mozilla.org/en-US/docs/Web/HTTP/Status"], ["MDN: Retry-After header", "https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Retry-After"], ["MDN: Authorization (Bearer) header", "https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Authorization"], ["json module", "https://docs.python.org/3/library/json.html"]]}];
+const CHEATS = {"basics": [{"t": "Variables & types", "c": "name = \"Ada\"          # str\ncount = 3             # int\nrate = 52.5           # float\nactive = True         # bool\nnothing = None        # NoneType\nprint(type(rate))     # <class 'float'>\nx, y = 1, 2           # multiple assignment"}, {"t": "Casting", "c": "int(\"42\")          # 42\nfloat(\"3.5\")       # 3.5\nint(float(\"42.0\")) # 42\nstr(8089)          # \"8089\"\nbool(\"\")           # False (empty = falsy)\nbool(\"no\")         # True  (non-empty!)\nprint(int(\"42\") + 1)"}, {"t": "Strings", "c": "s = \"  WARN | splunkd  \"\ns.strip()            # \"WARN | splunkd\"\ns.lower(), s.upper()\ns.split(\"|\")         # list of parts\n\"-\".join([\"a\",\"b\"])  # \"a-b\"\ns.replace(\"WARN\",\"INFO\")\n\"disk\" in \"Disk\".lower()   # True\ns.startswith(\"  W\")\ntxt = \"abcdef\"\nprint(txt[0], txt[-1], txt[1:4], txt[::-1])"}, {"t": "f-strings", "c": "host, cpu = \"tpa-srv-01\", 91.456\nprint(f\"{host} cpu={cpu:.1f}%\")   # 1 decimal\nprint(f\"{7:03d}\")                 # 007 (zero pad)\nprint(f\"{host:<12}|\")             # left-align width 12\nprint(f\"{1234567:,}\")             # 1,234,567"}, {"t": "Conditions", "c": "score = 7.5\nif score >= 9:\n    sev = \"critical\"\nelif score >= 7:\n    sev = \"high\"\nelse:\n    sev = \"other\"\n# and / or / not, chained comparisons\nok = 16 <= 20 <= 31 and not False\nlabel = \"yes\" if ok else \"no\"      # ternary\nprint(sev, ok, label)"}, {"t": "Lists", "c": "hosts = [\"b\", \"a\"]\nhosts.append(\"c\")        # add to end\nhosts.insert(0, \"z\")     # add at index\nhosts.remove(\"z\")        # remove by value\nlast = hosts.pop()       # remove & return last\nhosts.extend([\"d\", \"e\"]) # add many\nprint(len(hosts), hosts[0], hosts[-1], hosts[1:3])\nprint(sorted(hosts), \"a\" in hosts)"}, {"t": "Dictionaries", "c": "asset = {\"host\": \"tpa-01\", \"os\": \"RHEL 9\"}\nasset[\"owner\"] = \"SOAR\"          # add / update\nasset.get(\"site\", \"unknown\")     # safe read\nfor key, value in asset.items():\n    print(key, \"=\", value)\ncounts = {}\nfor sev in [\"hi\", \"lo\", \"hi\"]:\n    counts[sev] = counts.get(sev, 0) + 1\nprint(counts)                     # {'hi': 2, 'lo': 1}"}, {"t": "for loops", "c": "for i in range(3):            # 0, 1, 2\n    print(i)\nfor i, v in enumerate([\"a\", \"b\"]):\n    print(i, v)                # 0 a / 1 b\nfor k, v in {\"x\": 1}.items():\n    print(k, v)\nfor a, b in zip([1, 2], [\"x\", \"y\"]):\n    print(a, b)"}, {"t": "while, break, continue", "c": "n = 0\nwhile n < 10:\n    n += 1\n    if n % 2 == 0:\n        continue      # skip evens\n    if n > 7:\n        break         # stop loop\n    print(n)          # 1 3 5 7"}, {"t": "Functions", "c": "def mask(secret, visible=4):\n    \"\"\"Return secret with all but last chars hidden.\"\"\"\n    if len(secret) <= visible:\n        return \"*\" * len(secret)\n    return \"*\" * (len(secret) - visible) + secret[-visible:]\n\nprint(mask(\"abcdef1234\"))\nprint(mask(\"abcdef\", visible=2))   # keyword arg"}, {"t": "Comprehensions", "c": "nums = [1, 2, 3, 4, 5]\nsquares = [n * n for n in nums]\nevens = [n for n in nums if n % 2 == 0]\nlookup = {n: n * n for n in nums}       # dict\nunique = {n % 3 for n in nums}           # set\nprint(squares, evens, lookup, unique)"}, {"t": "Exceptions", "c": "def safe_int(v, default=0):\n    try:\n        return int(v)\n    except (ValueError, TypeError) as e:\n        print(\"bad value:\", e)\n        return default\n    finally:\n        pass   # always runs\n\nprint(safe_int(\"x\"))\n# raise ValueError(\"port out of range\")"}, {"t": "JSON", "c": "import json\ntext = '{\"ok\": true, \"items\": [1, 2], \"next\": null}'\ndata = json.loads(text)        # str -> dict\nprint(data[\"ok\"], data[\"next\"])  # True None\nprint(json.dumps(data, indent=2, sort_keys=True))"}], "req": [{"t": "GET with params & headers", "c": "import requests\nBASE = \"https://api.demosec.lab/v1\"\nresp = requests.get(\n    f\"{BASE}/health\",\n    params={\"verbose\": \"1\"},           # -> ?verbose=1\n    headers={\"Accept\": \"application/json\"},\n    timeout=10,                         # always set a timeout!\n)\nprint(resp.status_code, resp.ok)\nprint(resp.url)\nprint(resp.json())"}, {"t": "POST JSON & get a token", "c": "import requests\nresp = requests.post(\n    \"https://api.demosec.lab/v1/auth/token\",\n    json={\"client_id\": \"trainee\", \"client_secret\": \"py-lab-2026\"},\n    timeout=10,\n)\nresp.raise_for_status()\ntoken = resp.json()[\"access_token\"]\nheaders = {\"Authorization\": f\"Bearer {token}\"}\nprint(headers)"}, {"t": "The Response object", "c": null, "h": "<table class=\"doc\"><tr><td><code>r.status_code<\/code><\/td><td>int, e.g. 200<\/td><\/tr>\n<tr><td><code>r.ok<\/code><\/td><td>True if status &lt; 400<\/td><\/tr>\n<tr><td><code>r.json()<\/code><\/td><td>parse body as JSON → dict/list<\/td><\/tr>\n<tr><td><code>r.text<\/code><\/td><td>body as str<\/td><\/tr>\n<tr><td><code>r.headers[\"Retry-After\"]<\/code><\/td><td>case-insensitive header dict<\/td><\/tr>\n<tr><td><code>r.url<\/code><\/td><td>final URL incl. query string<\/td><\/tr>\n<tr><td><code>r.raise_for_status()<\/code><\/td><td>raise HTTPError on 4xx/5xx<\/td><\/tr><\/table>"}, {"t": "Handling errors", "c": "import requests\ntry:\n    r = requests.get(\"https://api.demosec.lab/v1/assets\", timeout=10)\n    r.raise_for_status()\nexcept requests.exceptions.HTTPError as e:\n    print(\"HTTP error:\", e)\n    print(\"API says:\", e.response.json()[\"error\"][\"message\"])\nexcept requests.exceptions.ConnectionError:\n    print(\"Cannot reach host\")"}, {"t": "Sessions (reuse headers)", "c": "import requests\ns = requests.Session()\ntok = s.post(\"https://api.demosec.lab/v1/auth/token\",\n             json={\"client_id\": \"trainee\",\n                   \"client_secret\": \"py-lab-2026\"}).json()[\"access_token\"]\ns.headers.update({\"Authorization\": f\"Bearer {tok}\"})\nr = s.get(\"https://api.demosec.lab/v1/assets/AST-0001\")\nprint(r.json()[\"data\"][\"hostname\"])"}, {"t": "HTTP status codes", "c": null, "h": "<table class=\"doc\"><tr><td>200 OK<\/td><td>Success<\/td><\/tr>\n<tr><td>201 Created<\/td><td>Resource created (POST)<\/td><\/tr>\n<tr><td>400 Bad Request<\/td><td>Your params/body are wrong<\/td><\/tr>\n<tr><td>401 Unauthorized<\/td><td>Missing / bad token<\/td><\/tr>\n<tr><td>403 Forbidden<\/td><td>Valid token, not allowed<\/td><\/tr>\n<tr><td>404 Not Found<\/td><td>Wrong URL or ID<\/td><\/tr>\n<tr><td>405 Method Not Allowed<\/td><td>GET vs POST mix-up<\/td><\/tr>\n<tr><td>429 Too Many Requests<\/td><td>Slow down; honor Retry-After<\/td><\/tr>\n<tr><td>5xx<\/td><td>Server problem; retry later<\/td><\/tr><\/table>"}], "pag": [{"t": "Page-number: follow links.next", "c": "import requests\nBASE = \"https://api.demosec.lab/v1\"\ntok = requests.post(f\"{BASE}/auth/token\", json={\"client_id\": \"trainee\",\n      \"client_secret\": \"py-lab-2026\"}).json()[\"access_token\"]\nH = {\"Authorization\": f\"Bearer {tok}\"}\n\nitems, url = [], f\"{BASE}/assets?per_page=50\"\nwhile url:                                  # None ends the loop\n    body = requests.get(url, headers=H).json()\n    items.extend(body[\"data\"])\n    url = body[\"links\"][\"next\"]             # already has page=N\nprint(len(items))"}, {"t": "Page-number: count with total_pages", "c": "import requests\nBASE = \"https://api.demosec.lab/v1\"\ntok = requests.post(f\"{BASE}/auth/token\", json={\"client_id\": \"trainee\",\n      \"client_secret\": \"py-lab-2026\"}).json()[\"access_token\"]\nH = {\"Authorization\": f\"Bearer {tok}\"}\n\nitems, page = [], 1\nwhile True:\n    body = requests.get(f\"{BASE}/assets\", headers=H,\n                        params={\"page\": page, \"per_page\": 50}).json()\n    items.extend(body[\"data\"])\n    if page >= body[\"meta\"][\"total_pages\"]:\n        break\n    page += 1\nprint(len(items))"}, {"t": "Cursor-based", "c": "import requests\nBASE = \"https://api.demosec.lab/v1\"\ntok = requests.post(f\"{BASE}/auth/token\", json={\"client_id\": \"trainee\",\n      \"client_secret\": \"py-lab-2026\"}).json()[\"access_token\"]\nH = {\"Authorization\": f\"Bearer {tok}\"}\n\nitems, params = [], {\"status\": \"closed\", \"limit\": 100}\nwhile True:\n    body = requests.get(f\"{BASE}/alerts\", headers=H, params=params).json()\n    items.extend(body[\"data\"])\n    if not body[\"has_more\"]:\n        break\n    params[\"cursor\"] = body[\"next_cursor\"]   # keep other filters!\nprint(len(items), \"closed alerts\")"}, {"t": "Retry on 429", "c": "import time, requests\n\ndef get_with_retry(url, headers, max_retries=3):\n    for attempt in range(max_retries + 1):\n        r = requests.get(url, headers=headers, timeout=10)\n        if r.status_code != 429:\n            return r\n        wait = int(r.headers.get(\"Retry-After\", \"1\"))\n        time.sleep(wait)            # back off, then try again\n    return r\n\ntok = requests.post(\"https://api.demosec.lab/v1/auth/token\", json={\"client_id\": \"trainee\",\n      \"client_secret\": \"py-lab-2026\"}).json()[\"access_token\"]\nr = get_with_retry(\"https://api.demosec.lab/v1/flaky\", {\"Authorization\": f\"Bearer {tok}\"})\nprint(r.status_code, r.json()[\"message\"])"}, {"t": "Common pagination bugs", "c": null, "h": "<ul style=\"margin:4px 0;padding-left:18px;font-size:13px\">\n<li>Only fetching page 1 (no loop)<\/li>\n<li><b>Infinite loop:<\/b> never updating <code>page<\/code>/<code>url<\/code>/<code>cursor<\/code><\/li>\n<li>Sending <code>page=1<\/code> in <code>params<\/code> <i>and<\/i> following <code>links.next<\/code><\/li>\n<li><code>append(body[\"data\"])<\/code> instead of <code>extend(...)<\/code> → list of lists<\/li>\n<li>Dropping filters (e.g. <code>status=open<\/code>) on later pages<\/li>\n<li>Requesting <code>per_page<\/code> above the max → 400<\/li>\n<\/ul>"}], "debug": [{"t": "Reading a traceback", "c": null, "h": "<p style=\"font-size:13px;margin:4px 0\">Read from the <b>bottom up<\/b>: the last line is the error type and message; the line number shows where it happened.<\/p>\n<table class=\"doc\"><tr><td><code>NameError<\/code><\/td><td>Typo, or variable not defined yet<\/td><\/tr>\n<tr><td><code>TypeError<\/code><\/td><td>Wrong type, e.g. <code>\"8\" + 1<\/code><\/td><\/tr>\n<tr><td><code>KeyError<\/code><\/td><td>Dict key missing: use <code>.get()<\/code><\/td><\/tr>\n<tr><td><code>IndexError<\/code><\/td><td>List index past the end<\/td><\/tr>\n<tr><td><code>ValueError<\/code><\/td><td>Right type, bad value: <code>int(\"abc\")<\/code><\/td><\/tr>\n<tr><td><code>AttributeError<\/code><\/td><td>e.g. calling <code>.json()<\/code> on a dict<\/td><\/tr>\n<tr><td><code>IndentationError<\/code><\/td><td>Mixed or missing indentation<\/td><\/tr><\/table>"}, {"t": "Print debugging", "c": "data = {\"data\": [1, 2], \"meta\": {\"page\": 1}}\nprint(type(data))           # what is it?\nprint(list(data.keys()))    # what keys?\nprint(repr(\"a\\t\"))          # show hidden chars\nimport json\nprint(json.dumps(data, indent=2))   # pretty-print"}, {"t": "Explore an API response", "c": "import requests\nr = requests.get(\"https://api.demosec.lab/v1/health\")\nprint(r.status_code)\nprint(dict(r.headers))\nbody = r.json()\nprint(type(body), list(body.keys()))"}]};
+
+/* ===================== STATE ===================== */
+const LS = { code: id => 'pylab.code.' + id, prog: 'pylab.progress', hints: id => 'pylab.hints.' + id, cur: 'pylab.current' };
+let progress = JSON.parse(localStorage.getItem(LS.prog) || '{}');
+let current = localStorage.getItem(LS.cur) || 'vars';
+if (!LABS.find(l => l.id === current)) current = 'vars';
+let worker = null, pyReady = false, msgId = 0, pending = {};
+let lastToken = null;
+let loadedLab = null;
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+/* ===================== WORKER ===================== */
+function startWorker(isRestart) {
+  const blob = new Blob([$('worker-src').textContent], { type: 'application/javascript' });
+  worker = new Worker(URL.createObjectURL(blob));
+  pyReady = false;
+  setStatus('busy', isRestart ? '● Restarting Python…' : '● Python loading…');
+  worker.onmessage = (e) => {
+    const m = e.data;
+    if (m.type === 'ready') { pyReady = true; setStatus('ready', '● Python ' + m.version + ' ready'); hideLoading(); }
+    else if (m.type === 'fatal') {
+      setStatus('err', '● Python failed to load');
+      $('loadmsg').innerHTML = '<span style="color:var(--bad)">Could not load the Python runtime.</span><br>' + esc(m.error) +
+        '<br><br>This usually means <code>cdn.jsdelivr.net</code> is blocked by a proxy or you are offline. Ask your instructor for the internally hosted version (see Resources → Instructor notes).';
+    } else if (m.type === 'result') { const cb = pending[m.id]; delete pending[m.id]; if (cb) cb(m.data); }
+  };
+  worker.onerror = (e) => { setStatus('err', '● Worker error'); console.error(e); };
+  worker.postMessage({ type: 'init', pyodideUrl: PYODIDE_URL, files: PY_FILES });
+}
+function setStatus(cls, txt) { const s = $('pystatus'); s.className = 'pystatus ' + cls; s.textContent = txt; }
+function hideLoading() { $('loading').style.display = 'none'; }
+
+function callWorker(msg, timeoutMs) {
+  return new Promise((resolve) => {
+    if (!pyReady) { resolve({ notReady: true }); return; }
+    const id = ++msgId; msg.id = id;
+    const timer = setTimeout(() => {
+      delete pending[id];
+      worker.terminate(); startWorker(true);
+      resolve({ timeout: true });
+    }, timeoutMs);
+    pending[id] = (d) => { clearTimeout(timer); resolve(d); };
+    worker.postMessage(msg);
+  });
+}
+
+/* ===================== NAV ===================== */
+document.querySelectorAll('nav.tabs button').forEach(b => b.onclick = () => showView(b.dataset.view));
+function showView(v) {
+  document.querySelectorAll('nav.tabs button').forEach(b => b.classList.toggle('active', b.dataset.view === v));
+  document.querySelectorAll('.view').forEach(s => s.classList.toggle('active', s.id === 'view-' + v));
+}
+document.querySelectorAll('.outtabs button').forEach(b => b.onclick = () => showOut(b.dataset.out));
+function showOut(w) {
+  document.querySelectorAll('.outtabs button').forEach(b => b.classList.toggle('active', b.dataset.out === w));
+  $('out-console').style.display = w === 'console' ? '' : 'none';
+  $('out-checks').style.display = w === 'checks' ? '' : 'none';
+}
+
+/* ===================== LAB LIST ===================== */
+function renderList() {
+  const graded = LABS.filter(l => l.tests);
+  const done = graded.filter(l => progress[l.id]).length;
+  $('progtxt').textContent = done + ' / ' + graded.length + (done === graded.length ? ' 🎉' : '');
+  $('progbar').style.width = (100 * done / graded.length) + '%';
+  let html = '', lastLevel = null;
+  for (const l of LABS) {
+    const sec = l.id === 'playground' ? 'Sandbox' : l.level === 'Capstone' ? 'Final Lab' : l.level;
+    if (sec !== lastLevel) { html += `<div class="sidehead">${sec}</div>`; lastLevel = sec; }
+    const cls = ['labitem', l.id === current ? 'active' : '', progress[l.id] ? 'done' : '', l.level === 'Capstone' ? 'final' : ''].join(' ');
+    html += `<div class="${cls}" onclick="openLab('${l.id}')"><div class="num">${progress[l.id] ? '✓' : l.num}</div><div class="t">${esc(l.title)}<small>${esc(l.topic)}</small></div></div>`;
+  }
+  $('lablist').innerHTML = html;
+}
+
+function openLab(id) {
+  saveCode();
+  current = id; localStorage.setItem(LS.cur, id);
+  const l = LABS.find(x => x.id === id);
+  const shown = +(localStorage.getItem(LS.hints(id)) || 0);
+  let h = `<h2>${l.num !== '▶' ? 'Lab ' + l.num + ': ' : ''}${esc(l.title)}</h2>
+    <div class="badges"><span class="badge lvl-${l.level}">${l.level}</span><span class="badge">${esc(l.topic)}</span>${progress[id] ? '<span class="badge" style="color:#56d364">✓ Completed</span>' : ''}</div>
+    <div class="objective"><b>Objective:</b> ${esc(l.objective)}</div>
+    ${l.instructions}`;
+  if (l.hints && l.hints.length) {
+    h += `<div class="section"><h3>💡 Hints <span class="badge">${shown}/${l.hints.length}</span></h3><div id="hints">`;
+    for (let i = 0; i < shown; i++) h += `<div class="hint"><b class="n">Hint ${i + 1}:</b> ${l.hints[i]}</div>`;
+    h += `</div>${shown < l.hints.length ? `<button class="btn sm" onclick="nextHint()">Reveal hint ${shown + 1}</button>` : '<span style="color:var(--muted);font-size:12px">All hints revealed. Still stuck? Try the 🔑 Solution.</span>'}</div>`;
+  }
+  if (l.resources && l.resources.length) {
+    h += `<div class="section"><h3>📚 Resources</h3><div class="reslist">` +
+      l.resources.map(r => `<a href="${r[1]}" target="_blank" rel="noopener">${esc(r[0])} ↗</a>`).join('') +
+      `<a href="#" onclick="showView('cheat');return false">📝 Cheat Sheets (in this app)</a>` +
+      (l.id === 'final' ? `<a href="#" onclick="showView('docs');return false">📘 API Docs (in this app)</a><a href="#" onclick="showView('apiconsole');return false">🛰️ API Console (in this app)</a>` : '') +
+      `</div></div>`;
+  }
+  $('instr').innerHTML = h; $('instr').scrollTop = 0;
+  $('fname').textContent = id === 'final' ? 'demosec_client.py' : id === 'playground' ? 'playground.py' : 'lab' + l.num.padStart(2, '0') + '.py';
+  $('checkbtn').disabled = !l.tests;
+  $('code').value = localStorage.getItem(LS.code(id)) ?? l.starter;
+  loadedLab = id;
+  errLine = null; updateGutter();
+  $('console').innerHTML = '<span class="m">Output appears here. Click ▶ Run to execute your code' + (l.tests ? ', or ✓ Check to grade it.' : '.') + '</span>';
+  $('out-checks').innerHTML = '<div style="color:var(--muted)">' + (l.tests ? `Click ✓ Check to run the grader (${l.tests.filter(t => !t.bonus).length} checks${l.tests.some(t => t.bonus) ? ' + bonus' : ''}).` : 'The Playground is not graded.') + '</div>';
+  $('checkcount').textContent = '-';
+  showOut('console');
+  renderList();
+}
+function nextHint() {
+  const n = +(localStorage.getItem(LS.hints(current)) || 0) + 1;
+  localStorage.setItem(LS.hints(current), n); const sc = $('instr').scrollTop; openLab(current); $('instr').scrollTop = sc + 80;
+}
+
+/* ===================== EDITOR ===================== */
+const ta = $('code');
+let errLine = null;
+function updateGutter() {
+  const n = ta.value.split('\n').length;
+  let h = ''; for (let i = 1; i <= n; i++) h += `<div class="${i === errLine ? 'err' : ''}">${i}</div>`;
+  $('gutter').innerHTML = h; $('gutter').scrollTop = ta.scrollTop;
+}
+ta.addEventListener('input', () => { errLine = null; updateGutter(); saveCode(); });
+ta.addEventListener('scroll', () => $('gutter').scrollTop = ta.scrollTop);
+ta.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); runCode(e.shiftKey); return; }
+  const s = ta.selectionStart, en = ta.selectionEnd, v = ta.value;
+  if (e.key === 'Tab') {
+    e.preventDefault();
+    const ls = v.lastIndexOf('\n', s - 1) + 1;
+    if (s === en && !e.shiftKey) { ins('    '); return; }
+    const le = v.indexOf('\n', en - (en > s && v[en - 1] === '\n' ? 1 : 0)); const blockEnd = le === -1 ? v.length : le;
+    const lines = v.slice(ls, blockEnd).split('\n');
+    const out = lines.map(L => e.shiftKey ? L.replace(/^ {1,4}/, '') : '    ' + L).join('\n');
+    ta.value = v.slice(0, ls) + out + v.slice(blockEnd);
+    ta.selectionStart = ls; ta.selectionEnd = ls + out.length; ta.dispatchEvent(new Event('input'));
+  } else if (e.key === 'Enter') {
+    e.preventDefault();
+    const ls = v.lastIndexOf('\n', s - 1) + 1; const line = v.slice(ls, s);
+    let indent = line.match(/^ */)[0]; if (/:\s*(#.*)?$/.test(line)) indent += '    ';
+    ins('\n' + indent);
+  } else if (e.key === 'Backspace' && s === en) {
+    const ls = v.lastIndexOf('\n', s - 1) + 1; const before = v.slice(ls, s);
+    if (before.length && /^ +$/.test(before) && before.length % 4 === 0) {
+      e.preventDefault(); ta.value = v.slice(0, s - 4) + v.slice(s); ta.selectionStart = ta.selectionEnd = s - 4; ta.dispatchEvent(new Event('input'));
+    }
+  }
+});
+function ins(t) { const s = ta.selectionStart; ta.setRangeText(t, s, ta.selectionEnd, 'end'); ta.dispatchEvent(new Event('input')); }
+function saveCode() { if (loadedLab) localStorage.setItem(LS.code(loadedLab), ta.value); }
+function resetCode() {
+  const l = LABS.find(x => x.id === current);
+  if (confirm('Reset this lab to the starter code? Your changes will be lost.')) { ta.value = l.starter; saveCode(); errLine = null; updateGutter(); }
+}
+
+/* ===================== RUN / CHECK ===================== */
+async function runCode(check) {
+  const l = LABS.find(x => x.id === current);
+  if (check && !l.tests) check = false;
+  saveCode();
+  if (!pyReady) { $('console').innerHTML = '<span class="e">Python is still loading. Try again in a moment.</span>'; showOut('console'); return; }
+  $('runbtn').disabled = $('checkbtn').disabled = true;
+  $('console').innerHTML = '<span class="m">' + (check ? 'Running and grading…' : 'Running…') + '</span>';
+  const t0 = performance.now();
+  const r = await callWorker({ type: 'run', source: ta.value, tests: check ? JSON.stringify(l.tests) : 'null', setup: check ? (l.setup || '') : '' }, RUN_TIMEOUT_MS);
+  const ms = Math.round(performance.now() - t0);
+  $('runbtn').disabled = false; $('checkbtn').disabled = !l.tests;
+  if (r.notReady) return;
+  if (r.timeout) {
+    $('console').innerHTML = `<span class="e">⏱ Your code ran for more than ${RUN_TIMEOUT_MS / 1000}s and was stopped.</span>\n<span class="m">Most likely an infinite loop: check that your while condition eventually becomes False` +
+      (current === 'final' ? ', and that your pagination loop actually advances (follow links.next / next_cursor; don\'t resend page=1).' : '.') + '\nPython is restarting…</span>';
+    showOut('console'); return;
+  }
+  errLine = r.line || null; updateGutter();
+  let c = esc(r.stdout || '');
+  if (r.error) c += (c ? '\n' : '') + '<span class="e">❌ ' + esc(r.error) + '</span>';
+  if (!c) c = '<span class="m">(no output)</span>';
+  c += `\n<span class="m">── finished in ${ms} ms ──</span>`;
+  $('console').innerHTML = c;
+  if (!check) { showOut('console'); return; }
+  renderChecks(l, r);
+}
+function renderChecks(l, r) {
+  let h = '';
+  if (r.error) {
+    h = `<div class="banner lose">Your code raised an error before the checks could run. See the Console tab.</div><pre class="console"><span class="e">${esc(r.error)}</span></pre>`;
+    $('checkcount').textContent = '!'; $('out-checks').innerHTML = h; showOut(r.stdout ? 'checks' : 'checks'); return;
+  }
+  const core = r.results.filter(x => !x.bonus), bonus = r.results.filter(x => x.bonus);
+  const passed = core.filter(x => x.ok).length, bpass = bonus.filter(x => x.ok).length;
+  const win = passed === core.length;
+  if (win) {
+    const first = !progress[l.id];
+    progress[l.id] = true; localStorage.setItem(LS.prog, JSON.stringify(progress));
+    const next = LABS[LABS.findIndex(x => x.id === l.id) + 1];
+    h += `<div class="banner win">🎉 All ${core.length} checks passed${bonus.length ? ` · bonus ${bpass}/${bonus.length}` : ''}! ${l.id === 'final' ? 'You built a paginated API client. Course complete! 🏆' : ''}
+      ${next && l.id !== 'final' ? `<button class="btn sm primary" style="margin-left:10px" onclick="openLab('${next.id}')">Next: ${esc(next.title)} →</button>` : ''}</div>`;
+    if (first) { renderList(); const b = $('instr').querySelector('.badges'); if (b && !/Completed/.test(b.innerHTML)) b.innerHTML += '<span class="badge" style="color:#56d364">✓ Completed</span>'; }
+  } else {
+    h += `<div class="banner lose">${passed} / ${core.length} checks passed. Keep going! Each ✗ has a tip underneath.</div>`;
+  }
+  for (const x of r.results) {
+    h += `<div class="check ${x.ok ? 'ok' : 'no'} ${x.bonus ? 'bonus' : ''}"><div class="ic">${x.ok ? '✔' : (x.bonus ? '☆' : '✗')}</div><div>${esc(x.d)}${!x.ok && x.msg ? `<div class="why">↳ ${esc(x.msg)}</div>` : ''}</div></div>`;
+  }
+  $('checkcount').textContent = passed + '/' + core.length;
+  $('out-checks').innerHTML = h; showOut('checks');
+}
+
+/* ===================== SOLUTION MODAL ===================== */
+function showSolution() {
+  const l = LABS.find(x => x.id === current);
+  if (!l.solution) { alert('The Playground has no solution. Experiment freely!'); return; }
+  const shown = +(localStorage.getItem(LS.hints(current)) || 0);
+  if (shown < l.hints.length && !confirm(`You've revealed ${shown} of ${l.hints.length} hints. Learning sticks better if you try the hints first.\n\nShow the solution anyway?`)) return;
+  $('m-title').textContent = 'Solution: ' + l.title;
+  $('m-pre').innerHTML = '<p style="color:var(--muted);margin:0 0 6px;font-size:13px">One possible solution; yours can differ and still pass. Read it line by line, then try re-typing it from memory.</p>';
+  $('m-code').textContent = l.solution;
+  $('m-load').style.display = '';
+  $('m-load').onclick = () => { if (confirm('Replace your code with the solution?')) { ta.value = l.solution; saveCode(); updateGutter(); closeModal(); } };
+  $('modal').classList.add('show');
+}
+function closeModal() { $('modal').classList.remove('show'); }
+$('modal').addEventListener('click', e => { if (e.target.id === 'modal') closeModal(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+function copyText(t) { navigator.clipboard?.writeText(t); }
+
+function resetAll() {
+  if (!confirm('Erase ALL saved code, hints and progress for every lab?')) return;
+  Object.keys(localStorage).filter(k => k.startsWith('pylab.')).forEach(k => localStorage.removeItem(k));
+  progress = {}; loadedLab = null; current = 'vars'; openLab('vars');
+}
+
+/* ===================== API CONSOLE ===================== */
+const PRESETS = {
+  health: ['GET', '/v1/health', null],
+  token: ['POST', '/v1/auth/token', '{\n  "client_id": "trainee",\n  "client_secret": "py-lab-2026"\n}'],
+  assets: ['GET', '/v1/assets?page=1&per_page=5', null],
+  alerts: ['GET', '/v1/alerts?status=open&limit=5', null],
+  asset: ['GET', '/v1/assets/AST-0042', null],
+  flaky: ['GET', '/v1/flaky', null],
+};
+function preset(k) {
+  const [m, u, b] = PRESETS[k]; $('c-method').value = m; $('c-url').value = u; $('c-body').value = b || '';
+  if (k === 'token') $('c-headers').value = '{\n  "Content-Type": "application/json"\n}';
+  else $('c-headers').value = lastToken ? `{\n  "Authorization": "Bearer ${lastToken}"\n}` : '{}';
+  if (k !== 'token' && k !== 'health' && !lastToken) $('tokinfo').textContent = '⚠ get a token first (①)'; else $('tokinfo').textContent = '';
+}
+async function sendApi() {
+  if (!pyReady) { $('c-resp').innerHTML = '<div class="empty">Python is still loading…</div>'; return; }
+  $('c-resp').innerHTML = '<div class="empty">Sending…</div>';
+  const r = await callWorker({ type: 'api', method: $('c-method').value, url: $('c-url').value, headers: $('c-headers').value, body: $('c-body').value }, 8000);
+  if (r.error) { $('c-resp').innerHTML = `<div class="banner lose">${esc(r.error)}</div>`; return; }
+  let pretty = r.body, parsed = null;
+  try { parsed = JSON.parse(r.body); pretty = JSON.stringify(parsed, null, 2); } catch (e) { }
+  if (parsed && parsed.access_token) {
+    lastToken = parsed.access_token;
+    $('c-headers').value = `{\n  "Authorization": "Bearer ${lastToken}"\n}`;
+    $('tokinfo').textContent = '✓ token saved & added to headers';
+    $('c-method').value = 'GET'; $('c-body').value = '';
+  }
+  let body = esc(pretty).replace(/(&quot;next&quot;: &quot;)(https:\/\/api\.demosec\.lab)?(\/v1[^&]*?(?:&amp;[^&]*?)*)(&quot;)/g,
+    (m, a, host, path, d) => `${a}<a href="#" onclick="loadUrl('${path.replace(/&amp;/g, '&')}');return false" title="Load this URL">${host || ''}${path}</a>${d}`);
+  body = body.replace(/(&quot;next_cursor&quot;: &quot;)(c_[A-Za-z0-9_-]+)(&quot;)/g,
+    (m, a, c, d) => `${a}<a href="#" onclick="loadCursor('${c}');return false" title="Load next page">${c}</a>${d}`);
+  const sc = String(r.status)[0];
+  $('c-resp').innerHTML = `<div style="display:flex;align-items:center;gap:10px;margin-bottom:8px"><span class="status s${sc}">${r.status} ${esc(r.reason)}</span><span class="mono" style="color:var(--muted);font-size:12px;word-break:break-all">${esc($('c-method').value)} ${esc(r.url)}</span></div>
+    <details><summary style="cursor:pointer;color:var(--muted);font-size:12.5px">Response headers</summary><pre><code>${esc(Object.entries(r.headers).map(([k, v]) => k + ': ' + v).join('\n'))}</code></pre></details>
+    <pre class="respbody"><code>${body}</code></pre>`;
+}
+function loadUrl(p) { $('c-method').value = 'GET'; $('c-url').value = p; sendApi(); }
+function loadCursor(c) {
+  let u = $('c-url').value; u = u.replace(/([?&])cursor=[^&]*/, '$1').replace(/[?&]$/, '').replace(/&&/, '&');
+  u += (u.includes('?') ? '&' : '?') + 'cursor=' + c; $('c-url').value = u; sendApi();
+}
+function copyPython() {
+  const m = $('c-method').value.toLowerCase(), u = $('c-url').value.trim();
+  const url = u.startsWith('/') ? 'https://api.demosec.lab' + u : u;
+  let hdr = '{}'; try { hdr = JSON.stringify(JSON.parse($('c-headers').value || '{}')); } catch (e) { }
+  let code = `import requests\n\nresp = requests.${m}(\n    "${url}",\n    headers=${hdr},\n`;
+  if ($('c-body').value.trim() && m !== 'get') { try { code += `    json=${JSON.stringify(JSON.parse($('c-body').value))},\n`; } catch (e) { } }
+  code += `    timeout=10,\n)\nprint(resp.status_code)\nprint(resp.json())\n`;
+  copyText(code);
+  $('m-title').textContent = 'Python equivalent (copied to clipboard)'; $('m-pre').innerHTML = ''; $('m-code').textContent = code;
+  $('m-load').style.display = 'none'; $('modal').classList.add('show');
+}
+
+/* ===================== CHEAT SHEETS ===================== */
+function renderCheats() {
+  for (const [sec, cards] of Object.entries(CHEATS)) {
+    $('cheat-' + sec).innerHTML = cards.map((c, i) => `<div class="card"><h3>${esc(c.t)}${c.c && c.run !== false ? `<button class="btn sm" onclick="tryCode('${sec}',${i})">▶ Try</button>` : ''}</h3>${c.p ? `<div style="font-size:13px;color:var(--muted)">${c.p}</div>` : ''}${c.c ? `<pre><code>${esc(c.c)}</code></pre>` : ''}${c.h || ''}</div>`).join('');
+  }
+}
+function tryCode(sec, i) {
+  const c = CHEATS[sec][i]; saveCode(); loadedLab = null;
+  localStorage.setItem(LS.code('playground'), c.c);
+  showView('labs'); openLab('playground');
+}
+
+/* ===================== BOOT ===================== */
+renderCheats();
+openLab(current);
+startWorker(false);
+</script>
+</body>
+</html>

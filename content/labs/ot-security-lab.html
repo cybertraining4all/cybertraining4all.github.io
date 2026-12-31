@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OT Security Lab – Detection & Response</title>
+<style>
+:root{--bg:#0d1117;--panel:#161b22;--panel2:#1f2630;--bd:#30363d;--tx:#e6edf3;--mut:#8b949e;--acc:#f0883e;--ok:#3fb950;--bad:#f85149;--warn:#d29922;--info:#58a6ff}
+*{box-sizing:border-box}
+body{margin:0;font-family:Segoe UI,Roboto,Arial,sans-serif;background:var(--bg);color:var(--tx);font-size:14px}
+header{background:linear-gradient(90deg,#1a1f29,#2a1a10);padding:14px 20px;border-bottom:2px solid var(--acc);display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;align-items:center}
+header h1{margin:0;font-size:20px}header h1 span{color:var(--acc)}
+.score{background:var(--panel2);padding:6px 12px;border-radius:6px;border:1px solid var(--bd)}
+nav{display:flex;flex-wrap:wrap;background:var(--panel);border-bottom:1px solid var(--bd)}
+nav button{background:none;border:none;color:var(--mut);padding:12px 16px;cursor:pointer;font-size:14px;border-bottom:2px solid transparent}
+nav button.active,nav button:hover{color:var(--tx);border-bottom-color:var(--acc)}
+main{padding:20px;max-width:1300px;margin:auto}
+.tab{display:none}.tab.active{display:block}
+.card{background:var(--panel);border:1px solid var(--bd);border-radius:8px;padding:16px;margin-bottom:16px}
+h2{color:var(--acc);margin-top:0}h3{margin:8px 0;color:var(--info)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{border-bottom:1px solid var(--bd);padding:7px;text-align:left;vertical-align:top}
+th{background:var(--panel2);color:var(--mut);position:sticky;top:0}
+tr.click{cursor:pointer}tr.click:hover{background:#21262d}
+.sev{padding:2px 8px;border-radius:10px;font-size:11px;font-weight:600}
+.High,.Critical{background:#5a1d1d;color:#ffa198}.Medium{background:#4a3a10;color:#e3b341}.Low{background:#13304a;color:#79c0ff}
+code,pre{font-family:Consolas,monospace;background:#0b0f14;border:1px solid var(--bd);border-radius:4px}
+code{padding:1px 5px}pre{padding:10px;overflow-x:auto;white-space:pre-wrap}
+input,select,textarea{background:#0b0f14;color:var(--tx);border:1px solid var(--bd);border-radius:4px;padding:7px;font-size:13px}
+button.btn{background:var(--acc);color:#111;border:none;padding:7px 14px;border-radius:4px;cursor:pointer;font-weight:600}
+button.sec{background:var(--panel2);color:var(--tx);border:1px solid var(--bd)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.purdue{display:flex;flex-direction:column;gap:6px}
+.lvl{display:flex;gap:8px;align-items:stretch}
+.lvl .lab{width:150px;background:var(--panel2);padding:8px;border-radius:4px;font-weight:600;font-size:12px}
+.lvl .nodes{flex:1;display:flex;flex-wrap:wrap;gap:6px;padding:6px;border:1px dashed var(--bd);border-radius:4px}
+.node{background:#21262d;border:1px solid var(--bd);padding:5px 9px;border-radius:4px;font-size:12px;cursor:pointer}
+.node.hot{border-color:var(--bad);box-shadow:0 0 6px var(--bad)}
+.q{border-left:3px solid var(--info);padding:10px 14px;margin:12px 0;background:var(--panel2);border-radius:0 6px 6px 0}
+.q.done{border-left-color:var(--ok)}
+.fb{margin-top:6px;font-weight:600}.fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+.hint{display:none;color:var(--warn);margin-top:6px;font-style:italic}
+.detail{white-space:pre-wrap;font-family:Consolas,monospace;font-size:12px}
+.muted{color:var(--mut)}
+.pill{display:inline-block;background:var(--panel2);border:1px solid var(--bd);padding:2px 8px;border-radius:10px;font-size:11px;margin:2px}
+.scen{cursor:pointer}.scen.sel{border-color:var(--acc)}
+.chk label{display:block;padding:6px;border-radius:4px}.chk label:hover{background:var(--panel2)}
+.warnbox{border:1px solid var(--warn);background:#2a2210;padding:10px;border-radius:6px}
+@media(max-width:700px){.lvl{flex-direction:column}.lvl .lab{width:100%}}
+</style>
+</head>
+<body>
+<header>
+  <h1>⚡ OT Security Lab: <span>Detection & Response</span></h1>
+  <div class="score">Score: <b id="score">0</b> / <span id="max">0</span> &nbsp;|&nbsp; Scenario: <b id="curScen">—</b></div>
+</header>
+<nav id="nav">
+  <button data-t="brief" class="active">1. Briefing</button>
+  <button data-t="topo">2. Network & Assets</button>
+  <button data-t="det">3. Detections</button>
+  <button data-t="hunt">4. Event Hunt</button>
+  <button data-t="inv">5. Investigation</button>
+  <button data-t="resp">6. Response</button>
+  <button data-t="ref">7. Reference</button>
+</nav>
+<main>
+
+<!-- BRIEFING -->
+<section id="brief" class="tab active">
+  <div class="card">
+    <h2>Mission Briefing</h2>
+    <p>You are an OT SOC analyst at <b>Example Industrial Co.</b> (fictional). The company monitors a power substation and a compressor station with an OT monitoring platform that passively inspects ICS protocols (Modbus/TCP, DNP3, IEC 61850, IEC 60870-5-104, EtherNet/IP, S7comm). Alerts also go to Splunk in <code>index=ot_monitoring</code>.</p>
+    <div class="warnbox"><b>Note:</b> All assets, IPs, alerts and events are synthetic training data. The console simulates concepts found in OT monitoring platforms (asset inventory, threat detections, notifications, playbooks, ATT&CK for ICS mapping) — it does not copy any product's screens.</div>
+  </div>
+  <div class="card">
+    <h2>Choose a Scenario</h2>
+    <div class="grid" id="scenList"></div>
+  </div>
+  <div class="card">
+    <h3>Lab Flow</h3>
+    <ol>
+      <li><b>Network & Assets</b> – learn the Purdue model zones and what normal looks like.</li>
+      <li><b>Detections</b> – triage the platform alerts for your scenario.</li>
+      <li><b>Event Hunt</b> – filter raw protocol/connection events to build the timeline.</li>
+      <li><b>Investigation</b> – answer questions (hints cost 0 points but are tracked).</li>
+      <li><b>Response</b> – pick OT-safe response actions. In OT, safety and availability come first.</li>
+    </ol>
+  </div>
+</section>
+
+<!-- TOPOLOGY -->
+<section id="topo" class="tab">
+  <div class="card">
+    <h2>Purdue Model – Example Industrial Co.</h2>
+    <p class="muted">Click an asset to view its asset profile. Red-glowing assets are involved in the current scenario.</p>
+    <div class="purdue" id="purdue"></div>
+  </div>
+  <div class="card"><h3>Asset Profile</h3><div id="assetDetail" class="detail muted">Select an asset…</div></div>
+  <div class="card">
+    <h2>Asset Inventory</h2>
+    <table><thead><tr><th>Name</th><th>IP</th><th>Level</th><th>Type</th><th>Vendor/Model</th><th>Firmware</th><th>Protocols</th></tr></thead><tbody id="invBody"></tbody></table>
+  </div>
+</section>
+
+<!-- DETECTIONS -->
+<section id="det" class="tab">
+  <div class="card">
+    <h2>Threat Detections</h2>
+    <p>Filter: <select id="sevF"><option value="">All severities</option><option>Critical</option><option>High</option><option>Medium</option><option>Low</option></select></p>
+    <table><thead><tr><th>Time (UTC)</th><th>Sev</th><th>Detection</th><th>Source</th><th>Destination</th><th>ATT&CK ICS</th></tr></thead><tbody id="detBody"></tbody></table>
+  </div>
+  <div class="card"><h3>Detection Detail</h3><div id="detDetail" class="detail muted">Click a detection…</div></div>
+</section>
+
+<!-- HUNT -->
+<section id="hunt" class="tab">
+  <div class="card">
+    <h2>Event Hunt</h2>
+    <p class="muted">Mini-search: use <code>field=value</code> pairs separated by spaces (e.g. <code>proto=modbus func=write</code> or <code>src=10.10.20.15</code>). Bare words do substring search.</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <input id="huntQ" style="flex:1;min-width:240px" placeholder="proto=modbus dst=10.40.1.21">
+      <button class="btn" id="huntGo" type="button">Search</button>
+      <button class="btn sec" id="huntClr" type="button">Clear</button>
+    </div>
+    <p id="huntCount" class="muted"></p>
+    <div style="max-height:420px;overflow:auto"><table><thead><tr><th>Time</th><th>src</th><th>dst</th><th>proto</th><th>func</th><th>details</th></tr></thead><tbody id="huntBody"></tbody></table></div>
+  </div>
+  <div class="card">
+    <h3>Equivalent Splunk SPL</h3><p class="muted">Field names are illustrative – map to your OT monitoring add-on and sourcetype.</p>
+    <pre id="splBox"></pre>
+  </div>
+</section>
+
+<!-- INVESTIGATION -->
+<section id="inv" class="tab">
+  <div class="card"><h2>Investigation Questions</h2><div id="qList"><p class="muted">Select a scenario first.</p></div></div>
+</section>
+
+<!-- RESPONSE -->
+<section id="resp" class="tab">
+  <div class="card">
+    <h2>Response Decisions</h2>
+    <p class="muted">Select every action that is appropriate <b>right now</b>. Avoid actions that could create safety or availability impact, or destroy evidence.</p>
+    <div id="respList" class="chk"></div>
+    <button class="btn" id="respGo" type="button">Submit Response</button>
+    <div id="respFb" style="margin-top:12px"></div>
+  </div>
+</section>
+
+<!-- REFERENCE -->
+<section id="ref" class="tab">
+  <div class="grid">
+    <div class="card"><h3>Purdue Levels</h3>
+      <p><b>L0</b> Physical process – sensors, actuators<br><b>L1</b> Basic control – PLCs, RTUs, relays, IEDs<br><b>L2</b> Supervisory – HMI, local SCADA<br><b>L3</b> Site ops – historian, engineering workstation (EWS)<br><b>L3.5</b> OT DMZ – jump hosts, patch, historian replica<br><b>L4/5</b> Enterprise IT</p></div>
+    <div class="card"><h3>Key ICS Protocols / Ports</h3>
+      <p>Modbus/TCP <code>502</code><br>DNP3 <code>20000</code><br>IEC 60870-5-104 <code>2404</code><br>S7comm <code>102</code><br>EtherNet/IP/CIP <code>44818</code><br>IEC 61850 MMS <code>102</code>, GOOSE (Ethernet layer-2 multicast, not routable)<br>OPC UA <code>4840</code></p></div>
+    <div class="card"><h3>High-Risk Function Codes</h3>
+      <p><b>Modbus:</b> FC 5/6/15/16 writes, FC 8 diagnostics, FC 43/MEI 14 device ID (recon)<br><b>DNP3:</b> FC 3/4/5 select/operate/direct-operate, FC 13 cold restart, FC 18 stop app<br><b>S7comm:</b> 0x1A–0x1C download, 0x29 PLC stop, 0x28 PI service (start)<br><b>CIP:</b> 0x4D Write Tag, 0x4E Read-Modify-Write</p></div>
+    <div class="card"><h3>OT Monitoring Concepts</h3>
+      <p><b>Asset inventory</b> from passive traffic<br><b>Threat detections</b> – indicator, behavior, configuration, model-based<br><b>Playbooks</b> – guided response steps<br><b>Activity groups</b> – e.g. VOLTZITE, ELECTRUM, CHERNOVITE (PIPEDREAM), KAMACITE<br><b>MITRE ATT&CK for ICS</b> mapping</p></div>
+    <div class="card"><h3>Splunk Starters</h3>
+<pre>index=ot_monitoring sourcetype=ot:notification
+| stats count by severity, detection_name
+
+index=ot_monitoring proto=modbus func IN (5,6,15,16)
+| stats count by src, dst, func
+
+index=ot_monitoring dst_zone="L1" NOT src_zone IN ("L1","L2","L3")
+| table _time src dst proto</pre></div>
+    <div class="card"><h3>OT Response Principles</h3>
+      <p>1. Safety first – engage operations/control room before acting.<br>2. Don't reboot or wipe controllers – preserve logic & evidence.<br>3. Contain at the boundaries (IT/OT firewall, remote access) before inside the process network.<br>4. Verify process state from the field, not only from a possibly compromised HMI.<br>5. Compare running PLC logic to known-good baseline.<br>6. Follow your ICS IR plan & regulatory reporting – for example NERC CIP-008 for electric utilities or TSA directives for pipelines in the U.S..<br>7. Never run active scans or test commands against production OT – this lab is simulation-only.<br>8. Safety instrumented systems (SIS) and mechanical relief are independent layers – verify them, never assume them.</p></div>
+  </div>
+</section>
+</main>
+
+<script>
+(function(){
+const ASSETS=[
+ {n:"CORP-VPN-GW",ip:"10.1.0.5",l:"L4/5",t:"VPN Gateway",v:"Generic SSL VPN",fw:"9.1.2",p:"HTTPS"},
+ {n:"CORP-WS-0442",ip:"10.1.50.42",l:"L4/5",t:"IT Workstation",v:"Windows 11",fw:"-",p:"SMB, RDP"},
+ {n:"DMZ-JUMP-01",ip:"10.30.0.10",l:"L3.5",t:"Jump Host",v:"Windows Server 2019",fw:"-",p:"RDP"},
+ {n:"DMZ-HIST-REP",ip:"10.30.0.20",l:"L3.5",t:"Historian Replica",v:"PI Server",fw:"2018 SP3",p:"PI, HTTPS"},
+ {n:"OT-EWS-01",ip:"10.10.20.15",l:"L3",t:"Engineering Workstation",v:"Windows 10 LTSC",fw:"-",p:"RDP, S7comm, Modbus, EtherNet/IP"},
+ {n:"OT-HIST-01",ip:"10.10.20.30",l:"L3",t:"Historian",v:"PI Server",fw:"2018 SP3",p:"PI, OPC UA"},
+ {n:"SUB12-HMI",ip:"10.20.1.5",l:"L2",t:"HMI",v:"SCADA HMI",fw:"7.4",p:"DNP3, Modbus"},
+ {n:"COMP-HMI",ip:"10.40.1.5",l:"L2",t:"HMI",v:"SCADA HMI",fw:"7.4",p:"Modbus, EtherNet/IP"},
+ {n:"SUB12-RTU-01",ip:"10.20.1.11",l:"L1",t:"RTU",v:"SEL-3530 RTAC",fw:"R148",p:"DNP3, IEC 61850"},
+ {n:"SUB12-RELAY-04",ip:"10.20.1.24",l:"L1",t:"Protection Relay",v:"SEL-751",fw:"R412",p:"IEC 61850, DNP3, FTP"},
+ {n:"COMP-PLC-01",ip:"10.40.1.21",l:"L1",t:"PLC",v:"Siemens S7-400",fw:"V6.0",p:"S7comm, Modbus"},
+ {n:"COMP-PLC-02",ip:"10.40.1.22",l:"L1",t:"PLC",v:"Rockwell ControlLogix",fw:"v32",p:"EtherNet/IP"},
+ {n:"COMP-VFD-03",ip:"10.40.1.33",l:"L1",t:"Drive Controller",v:"Modbus VFD",fw:"3.1",p:"Modbus"}
+];
+const LEVELS=["L4/5","L3.5","L3","L2","L1"];
+
+const SC={
+ recon:{name:"S1 – Living Off The Land Recon (VOLTZITE-style)",desc:"IT credentials used via VPN → jump host → EWS, then ICS enumeration. Low noise, high concern.",diff:"Beginner",
+  hot:["CORP-VPN-GW","DMZ-JUMP-01","OT-EWS-01","SUB12-RTU-01","SUB12-RELAY-04","COMP-PLC-01"],
+  det:[
+   ["2026-12-10 02:11:04","Medium","Remote access outside normal hours","10.1.0.5","10.30.0.10","T0822 External Remote Services","User svc_histsync authenticated via VPN then RDP to DMZ-JUMP-01 at 02:11 UTC. Baseline: account only used by scheduled task from 10.30.0.20, never interactive.\nPlaybook: Validate with account owner; review VPN source IP (185.220.101.44 – Tor exit / VPS)."],
+   ["2026-12-10 02:19:40","High","New communication path: DMZ → L3 EWS (RDP)","10.30.0.10","10.10.20.15","T0886 Remote Services","First-seen RDP from jump host to OT-EWS-01 using svc_histsync."],
+   ["2026-12-10 02:27:12","High","ICS network scan from EWS","10.10.20.15","10.20.1.0/24, 10.40.1.0/24","T0846 Remote System Discovery","EWS contacted 61 hosts on ports 102, 502, 20000, 44818 within 90s."],
+   ["2026-12-10 02:29:55","Medium","Modbus device identification (FC 43)","10.10.20.15","10.40.1.21","T0888 Remote System Information Discovery","Read Device Identification requests to COMP-PLC-01 and COMP-VFD-03."],
+   ["2026-12-10 02:33:18","Medium","Config file read from relay","10.10.20.15","10.20.1.24","T0882 Theft of Operational Information","FTP retrieval of SET_1.TXT settings from SUB12-RELAY-04."],
+   ["2026-12-10 02:41:02","Low","Large outbound transfer DMZ → IT","10.30.0.10","10.1.0.5","T0882 Theft of Operational Information","38 MB archive (netcfg.7z) transferred from jump host back over VPN session."]],
+  ev:[
+   ["02:11:04","185.220.101.44","10.1.0.5","https","vpn-login","user=svc_histsync result=success"],
+   ["02:11:30","10.1.0.5","10.30.0.10","rdp","logon","user=svc_histsync type=10"],
+   ["02:15:12","10.30.0.10","10.30.0.10","windows","cmd","netsh interface portproxy show all; ipconfig /all"],
+   ["02:19:40","10.30.0.10","10.10.20.15","rdp","logon","user=svc_histsync type=10 first_seen=true"],
+   ["02:27:12","10.10.20.15","10.40.1.21","tcp","syn","port=502 scan"],
+   ["02:27:13","10.10.20.15","10.20.1.11","tcp","syn","port=20000 scan"],
+   ["02:27:15","10.10.20.15","10.40.1.22","tcp","syn","port=44818 scan"],
+   ["02:29:55","10.10.20.15","10.40.1.21","modbus","read-devid","fc=43 unit=1"],
+   ["02:30:10","10.10.20.15","10.40.1.33","modbus","read-devid","fc=43 unit=3"],
+   ["02:30:44","10.10.20.15","10.40.1.21","modbus","read","fc=3 regs=0-125"],
+   ["02:33:18","10.10.20.15","10.20.1.24","ftp","file-read","file=SET_1.TXT"],
+   ["02:36:00","10.10.20.15","10.10.20.15","windows","cmd","7z a netcfg.7z C:\\Projects\\*"],
+   ["02:41:02","10.30.0.10","10.1.0.5","rdp","clipboard/drive","bytes=38211002 file=netcfg.7z"],
+   ["02:55:40","10.1.0.5","185.220.101.44","https","vpn-logout","user=svc_histsync"]],
+  qs:[
+   {q:"Which account was abused for initial access?",a:["svc_histsync"],h:"Check the first detection / vpn-login event."},
+   {q:"What is the external source IP of the VPN login?",a:["185.220.101.44"],h:"Search proto=https."},
+   {q:"Which host was the pivot point used to scan the ICS networks? (hostname)",a:["ot-ews-01","10.10.20.15"],h:"Who sent the SYNs on 502/20000/44818?"},
+   {q:"What Modbus function code was used for device identification?",a:["43","fc43","fc 43"],h:"Search proto=modbus."},
+   {q:"What file was exfiltrated?",a:["netcfg.7z"],h:"Look for bytes= in the events."},
+   {q:"Was any write or control command sent to the process? (yes/no)",a:["no"],h:"Search func=write or func=operate."}],
+  resp:[
+   ["Deny interactive logon for svc_histsync and rotate its credentials, coordinating with OT so historian replication is updated, not silently broken",1],
+   ["Block 185.220.101.44 and review all VPN sessions for that account",1],
+   ["Power-cycle COMP-PLC-01 to clear any implant",0],
+   ["Isolate DMZ-JUMP-01 network-wise and capture memory/disk image",1],
+   ["Reimage OT-EWS-01 immediately before collecting evidence",0],
+   ["Notify operations/control room and increase process monitoring",1],
+   ["Treat relay settings & project files as compromised; plan credential/config review",1],
+   ["SOC unilaterally shuts down the compressor station as a precaution (without operations' decision)",0]]},
+
+ modbus:{name:"S2 – Unauthorized Modbus Writes (FrostyGoop-inspired)",desc:"Malicious Modbus/TCP writes change VFD/PLC setpoints at the compressor station.",diff:"Intermediate",
+  hot:["CORP-WS-0442","DMZ-HIST-REP","COMP-PLC-01","COMP-VFD-03","COMP-HMI"],
+  det:[
+   ["2026-12-11 14:02:10","High","Firewall rule anomaly: IT → OT Modbus permitted","10.1.50.42","10.40.1.33","T0886 Remote Services","Port 502 traffic crossing IT/OT boundary via DMZ-HIST-REP (10.30.0.20) – historian replica has an unintended any→502 rule."],
+   ["2026-12-11 14:05:41","Critical","Modbus write from unauthorized master","10.30.0.20","10.40.1.33","T0855 Unauthorized Command Message","FC 16 Write Multiple Registers to COMP-VFD-03 holding registers 40100-40104. Only COMP-HMI (10.40.1.5) is a known Modbus master."],
+   ["2026-12-11 14:05:58","Critical","Process setpoint deviation","10.30.0.20","10.40.1.21","T0831 Manipulation of Control","Register 40210 (discharge pressure setpoint) changed from 850 to 1240 psi."],
+   ["2026-12-11 14:06:30","High","Modbus write to coil – safety interlock","10.30.0.20","10.40.1.21","T0878 Alarm Suppression","FC 5 Write Single Coil 00012 (high-pressure alarm enable) set OFF."],
+   ["2026-12-11 14:09:00","Medium","HMI value mismatch","10.40.1.5","10.40.1.21","T0832 Manipulation of View","HMI polling shows setpoint 1240 while operator set 850; no operator action logged."]],
+  ev:[
+   ["14:01:55","10.1.50.42","10.30.0.20","tcp","connect","port=502 proxy=socat"],
+   ["14:02:10","10.30.0.20","10.40.1.33","modbus","read","fc=3 regs=40100-40104 unit=3"],
+   ["14:03:00","10.40.1.5","10.40.1.21","modbus","read","fc=3 regs=40200-40220 (normal HMI poll)"],
+   ["14:05:41","10.30.0.20","10.40.1.33","modbus","write","fc=16 regs=40100-40104 vals=[0,0,0,1,1800]"],
+   ["14:05:58","10.30.0.20","10.40.1.21","modbus","write","fc=6 reg=40210 old=850 new=1240"],
+   ["14:06:30","10.30.0.20","10.40.1.21","modbus","write","fc=5 coil=00012 val=OFF"],
+   ["14:07:00","10.40.1.5","10.40.1.21","modbus","read","fc=3 regs=40200-40220 (normal HMI poll)"],
+   ["14:08:12","10.30.0.20","10.40.1.33","modbus","write","fc=16 regs=40100-40104 vals=[0,0,0,1,1800]"],
+   ["14:09:00","10.40.1.5","10.40.1.21","modbus","read","fc=1 coil=00012 val=OFF"],
+   ["14:11:45","10.1.50.42","10.1.50.42","windows","process","goop.exe -config task.json"]],
+  qs:[
+   {q:"Which IT workstation originated the attack? (hostname or IP)",a:["corp-ws-0442","10.1.50.42"],h:"Who connected to the historian replica on port 502?"},
+   {q:"Which DMZ host was abused as a relay into OT? (hostname)",a:["dmz-hist-rep","10.30.0.20"],h:"Look at the src of the writes."},
+   {q:"What was the new discharge pressure setpoint (psi)?",a:["1240"],h:"Search reg=40210."},
+   {q:"Which coil was turned OFF to suppress the alarm?",a:["00012","12"],h:"Search fc=5."},
+   {q:"What is the only legitimate Modbus master (IP)?",a:["10.40.1.5"],h:"Check the detection detail for 'known Modbus master'."},
+   {q:"Name the ATT&CK for ICS technique for the alarm being disabled (ID).",a:["t0878"],h:"See the detection table."}],
+  resp:[
+   ["Immediately call control room; have operators verify pressure locally and place process in safe manual state",1],
+   ["Remove the any→502 rule on DMZ-HIST-REP / IT-OT firewall",1],
+   ["Isolate CORP-WS-0442 via EDR and preserve goop.exe + task.json",1],
+   ["After the attacker path is blocked, restore setpoint 850 and re-enable coil 00012 under operations' direction, verified with field instruments",1],
+   ["Trust HMI readings as ground truth since HMI wasn't compromised",0],
+   ["Factory-reset COMP-VFD-03 remotely",0],
+   ["Add allow-list detection: only 10.40.1.5 may issue Modbus writes",1],
+   ["Delete firewall logs to reduce noise",0]]},
+
+ plc:{name:"S3 – PLC Logic Download (PIPEDREAM-inspired)",desc:"Compromised EWS pushes modified logic and parameters to PLCs. (Real PIPEDREAM targeted Schneider/OMRON PLCs and OPC UA; vendors here are swapped for training.)",diff:"Advanced",
+  hot:["OT-EWS-01","COMP-PLC-01","COMP-PLC-02","OT-HIST-01"],
+  det:[
+   ["2026-12-12 21:40:03","Medium","Unusual process on EWS","10.10.20.15","-","T0853 Scripting","python.exe executing from C:\\Users\\Public\\tools\\ with OPC UA and CIP libraries."],
+   ["2026-12-12 21:44:20","High","OPC UA tag enumeration","10.10.20.15","10.10.20.30","T0861 Point & Tag Identification","412 BrowseRequest calls against OT-HIST-01 in 3 min."],
+   ["2026-12-12 21:52:11","Critical","PLC CPU state change: RUN → STOP","10.10.20.15","10.40.1.21","T0858 Change Operating Mode","S7comm PLC STOP issued outside change window (no CR on file)."],
+   ["2026-12-12 21:52:40","Critical","PLC program download","10.10.20.15","10.40.1.21","T0843 Program Download","S7comm download (func 0x1A–0x1C) of OB1, FC20 – logic hash differs from baseline (a1c9… vs 7f3e…)."],
+   ["2026-12-12 21:55:02","Critical","CIP tag write to safety-relevant parameter","10.10.20.15","10.40.1.22","T0836 Modify Parameter","EtherNet/IP CIP Write Tag (service 0x4D) from EWS outside change window; controller key switch was left in REM, allowing remote changes."],
+   ["2026-12-12 21:58:30","High","PLC CPU state change: STOP → RUN","10.10.20.15","10.40.1.21","T0858 Change Operating Mode","PLC returned to RUN with modified logic."]],
+  ev:[
+   ["21:40:03","10.10.20.15","10.10.20.15","windows","process","python.exe C:\\Users\\Public\\tools\\run.py parent=cmd.exe"],
+   ["21:44:20","10.10.20.15","10.10.20.30","opcua","browse","count=412"],
+   ["21:50:00","10.10.20.15","10.40.1.21","s7comm","read-szl","cpu=S7-400 fw=V6.0"],
+   ["21:52:11","10.10.20.15","10.40.1.21","s7comm","plc-stop","job=0x29"],
+   ["21:52:40","10.10.20.15","10.40.1.21","s7comm","download","blocks=OB1,FC20 hash=a1c9e2"],
+   ["21:55:02","10.10.20.15","10.40.1.22","enip","cip-read","service=0x4C tag=Comp_Trip_Limit val=95"],
+   ["21:56:10","10.10.20.15","10.40.1.22","enip","cip-write","service=0x4D tag=Comp_Trip_Limit old=95 new=250"],
+   ["21:58:30","10.10.20.15","10.40.1.21","s7comm","plc-start","job=0x28"],
+   ["22:01:00","10.40.1.5","10.40.1.21","s7comm","read","normal HMI poll"]],
+  qs:[
+   {q:"What MITRE ATT&CK for ICS technique ID covers the logic download?",a:["t0843"],h:"Detection table, Critical alerts."},
+   {q:"Which program blocks were downloaded to COMP-PLC-01? (comma separated)",a:["ob1,fc20","ob1, fc20","fc20,ob1"],h:"Search proto=s7comm func=download."},
+   {q:"What Rockwell tag was modified and to what value? (format tag=value)",a:["comp_trip_limit=250"],h:"Search proto=enip."},
+   {q:"What was the first CPU state change command observed?",a:["plc-stop","stop","run to stop"],h:"Search func=plc."},
+   {q:"What directory was the attacker tool run from?",a:["c:\\users\\public\\tools","c:\\users\\public\\tools\\"],h:"Search proto=windows."}],
+  resp:[
+   ["Coordinate with operations to move compressor to a safe state / manual control and confirm SIS and relief protections are functional",1],
+   ["Disconnect OT-EWS-01 from the network (preserve, do not power off) and image it",1],
+   ["From a clean, known-good engineering laptop: upload current logic for forensics, then restore the baseline project in a planned outage under change control",1],
+   ["Move the ControlLogix key switch to RUN and enable S7 access-protection passwords to block further remote changes",1],
+   ["Reflash both PLCs with latest vendor firmware immediately without capturing state",0],
+   ["Restore Comp_Trip_Limit=95 and validate safety system independently",1],
+   ["Engage vendor/ICS IR retainer and start evaluating regulatory reporting duties",1],
+   ["Keep using OT-EWS-01 to fix the PLCs since it has the project files",0]]}
+};
+
+let cur=null,score=0,maxS=0,answered={},respDone=false;
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+document.querySelectorAll("#nav button").forEach(b=>b.addEventListener("click",()=>{
+  document.querySelectorAll("#nav button").forEach(x=>x.classList.remove("active"));
+  document.querySelectorAll(".tab").forEach(x=>x.classList.remove("active"));
+  b.classList.add("active");$("#"+b.dataset.t).classList.add("active");
+}));
+
+function renderScenList(){
+  $("#scenList").innerHTML=Object.entries(SC).map(([k,s])=>`<div class="card scen ${cur===k?"sel":""}" data-k="${k}"><h3>${esc(s.name)}</h3><span class="pill">${s.diff}</span><p>${esc(s.desc)}</p><button class="btn" type="button">${cur===k?"Selected":"Start"}</button></div>`).join("");
+  document.querySelectorAll(".scen").forEach(d=>d.addEventListener("click",()=>loadScen(d.dataset.k)));
+}
+function loadScen(k){
+  cur=k;answered={};respDone=false;score=0;
+  const s=SC[k];maxS=s.qs.length*10+s.resp.length*5;
+  $("#curScen").textContent=s.name.split(" – ")[0];
+  renderScenList();renderTopo();renderDet();renderHunt(s.ev);renderQs();renderResp();upd();
+  $("#detDetail").textContent="Click a detection…";$("#respFb").innerHTML="";
+}
+function upd(){$("#score").textContent=score;$("#max").textContent=maxS;}
+
+function renderTopo(){
+  const hot=cur?SC[cur].hot:[];
+  $("#purdue").innerHTML=LEVELS.map(l=>`<div class="lvl"><div class="lab">${l}</div><div class="nodes">${ASSETS.filter(a=>a.l===l).map(a=>`<div class="node ${hot.includes(a.n)?"hot":""}" data-n="${a.n}">${a.n}<br><span class="muted">${a.ip}</span></div>`).join("")}</div></div>`).join("")
+   +`<div class="lvl"><div class="lab">L0</div><div class="nodes"><span class="muted">Compressors, breakers, pressure transmitters, motors</span></div></div>`;
+  document.querySelectorAll(".node").forEach(n=>n.addEventListener("click",()=>{
+    const a=ASSETS.find(x=>x.n===n.dataset.n);
+    const al=cur?SC[cur].det.filter(d=>d[3].includes(a.ip)||d[4].includes(a.ip)).length:0;
+    $("#assetDetail").classList.remove("muted");
+    $("#assetDetail").textContent=`Name: ${a.n}\nIP: ${a.ip}\nPurdue Level: ${a.l}\nType: ${a.t}\nVendor/Model: ${a.v}\nFirmware: ${a.fw}\nObserved Protocols: ${a.p}\nScenario detections involving asset: ${al}`;
+  }));
+  $("#invBody").innerHTML=ASSETS.map(a=>`<tr><td>${a.n}</td><td>${a.ip}</td><td>${a.l}</td><td>${a.t}</td><td>${a.v}</td><td>${a.fw}</td><td>${a.p}</td></tr>`).join("");
+}
+function renderDet(){
+  if(!cur){$("#detBody").innerHTML='<tr><td colspan="6" class="muted">Select a scenario.</td></tr>';return;}
+  const f=$("#sevF").value;
+  const rows=SC[cur].det.map((d,i)=>[d,i]).filter(([d])=>!f||d[1]===f);
+  $("#detBody").innerHTML=rows.map(([d,i])=>`<tr class="click" data-i="${i}"><td>${d[0]}</td><td><span class="sev ${d[1]}">${d[1]}</span></td><td>${esc(d[2])}</td><td>${d[3]}</td><td>${esc(d[4])}</td><td>${esc(d[5])}</td></tr>`).join("")||'<tr><td colspan="6" class="muted">No matches.</td></tr>';
+  document.querySelectorAll("#detBody tr.click").forEach(r=>r.addEventListener("click",()=>{
+    const d=SC[cur].det[r.dataset.i];$("#detDetail").classList.remove("muted");
+    $("#detDetail").textContent=`${d[2]}\nSeverity: ${d[1]}\nTime: ${d[0]}\nSource: ${d[3]}  →  Destination: ${d[4]}\nMITRE ATT&CK for ICS: ${d[5]}\n\n${d[6]}`;
+  }));
+}
+$("#sevF").addEventListener("change",renderDet);
+
+function renderHunt(rows){
+  $("#huntCount").textContent=cur?`${rows.length} event(s)`:"Select a scenario.";
+  $("#huntBody").innerHTML=rows.map(e=>`<tr><td>${e[0]}</td><td>${e[1]}</td><td>${e[2]}</td><td>${e[3]}</td><td>${esc(e[4])}</td><td>${esc(e[5])}</td></tr>`).join("");
+}
+function doHunt(){
+  if(!cur)return;
+  const q=$("#huntQ").value.trim().toLowerCase();const terms=q.split(/\s+/).filter(Boolean);
+  const map={time:0,src:1,dst:2,proto:3,func:4};
+  const res=SC[cur].ev.filter(e=>terms.every(t=>{
+    const m=t.match(/^(\w+)=(.+)$/);
+    if(m&&m[1] in map)return e[map[m[1]]].toLowerCase().includes(m[2]);
+    return e.join(" ").toLowerCase().includes(t);
+  }));
+  renderHunt(res);
+  const spl=terms.map(t=>{const m=t.match(/^(\w+)=(.+)$/);return m?`${m[1]}="*${m[2]}*"`:`"*${t}*"`}).join(" ");
+  $("#splBox").textContent=`index=ot_monitoring sourcetype=ot:event ${spl}\n| table _time src dst proto func details\n| sort _time`;
+}
+$("#huntGo").addEventListener("click",doHunt);
+$("#huntQ").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();doHunt();}});
+$("#huntClr").addEventListener("click",()=>{$("#huntQ").value="";if(cur)renderHunt(SC[cur].ev);$("#splBox").textContent="";});
+
+function renderQs(){
+  $("#qList").innerHTML=SC[cur].qs.map((q,i)=>`<div class="q" id="q${i}"><b>Q${i+1}.</b> ${esc(q.q)}<div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap"><input id="a${i}" aria-label="Answer ${i+1}" style="flex:1;min-width:180px"><button class="btn" type="button" data-i="${i}" data-act="chk">Check</button><button class="btn sec" type="button" data-i="${i}" data-act="hint">Hint</button></div><div class="hint" id="h${i}">💡 ${esc(q.h)}</div><div class="fb" id="f${i}" aria-live="polite"></div></div>`).join("");
+  document.querySelectorAll("#qList button").forEach(b=>b.addEventListener("click",()=>{
+    const i=+b.dataset.i;
+    if(b.dataset.act==="hint"){$("#h"+i).style.display="block";return;}
+    const v=$("#a"+i).value.trim().toLowerCase();const f=$("#f"+i);
+    if(!v){f.textContent="Enter an answer.";f.className="fb no";return;}
+    if(SC[cur].qs[i].a.includes(v)){
+      if(!answered[i]){answered[i]=1;score+=10;upd();}
+      f.textContent="✔ Correct";f.className="fb ok";$("#q"+i).classList.add("done");
+    }else{f.textContent="✘ Not quite – try again or use a hint.";f.className="fb no";}
+  }));
+}
+function renderResp(){
+  $("#respList").innerHTML=SC[cur].resp.map((r,i)=>`<label><input type="checkbox" id="r${i}"> ${esc(r[0])}</label>`).join("");
+}
+$("#respGo").addEventListener("click",()=>{
+  if(!cur){$("#respFb").textContent="Select a scenario first.";return;}
+  let pts=0;const out=SC[cur].resp.map((r,i)=>{
+    const c=$("#r"+i).checked,ok=c===!!r[1];if(ok)pts+=5;
+    return `<div class="${ok?"fb ok":"fb no"}">${ok?"✔":"✘"} ${esc(r[0])} — ${r[1]?"Appropriate":"Unsafe / destroys evidence"}${c?" (selected)":""}</div>`;
+  }).join("");
+  if(!respDone){score+=pts;respDone=true;upd();}
+  $("#respFb").innerHTML=`<p><b>Response score: ${pts}/${SC[cur].resp.length*5}</b>${ respDone?" (scored once per scenario)":""}</p>`+out;
+});
+
+renderScenList();renderTopo();renderDet();renderHunt([]);upd();
+})();
+</script>
+</body>
+</html>

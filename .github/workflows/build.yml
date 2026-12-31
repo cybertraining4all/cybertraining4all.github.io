@@ -1,0 +1,52 @@
+# Rebuilds the static pages whenever content, styles, or scripts change.
+name: Build site
+
+on:
+  push:
+    branches: [main, master]
+    paths:
+      - "content/**"
+      - "assets/**"
+      - "tools/**"
+      - "students/Cheat_Sheets/**"
+      - "students/Training_Materials/**"
+      - ".github/workflows/build.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency:
+  group: build-site
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r tools/requirements.txt
+      - run: python tools/build.py
+      - name: Save the built pages
+        id: save
+        run: |
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Nothing changed."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Rebuild site"
+          git pull --rebase
+          git push
+          echo "changed=yes" >> "$GITHUB_OUTPUT"
+      # A commit made by a workflow doesn't publish on its own, so ask Pages to publish it.
+      - name: Publish
+        if: steps.save.outputs.changed == 'yes'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X POST "repos/${{ github.repository }}/pages/builds"

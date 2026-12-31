@@ -1,0 +1,918 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Build Your Own Enterprise SOC — Simulated Lab</title>
+<style>
+:root{
+  --bg:#0b1020;--panel:#121a2e;--panel2:#18223b;--line:#26324f;--text:#e6ebf5;--muted:#9aa7c2;
+  --accent:#4cc2ff;--accent2:#7c5cff;--ok:#2ecc71;--warn:#f5b041;--bad:#ff5c6c;--code:#0a0f1c;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font:14px/1.55 "Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif}
+a{color:var(--accent)}
+header{position:sticky;top:0;z-index:20;background:linear-gradient(90deg,#0f1a33,#1a1440);border-bottom:1px solid var(--line);padding:10px 18px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+header h1{font-size:17px;margin:0;font-weight:650;letter-spacing:.2px}
+header .sub{color:var(--muted);font-size:12px}
+.prog{flex:1;min-width:180px;max-width:420px}
+.bar{height:8px;background:#0a1226;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.bar>span{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .4s}
+.banner{background:#2a2110;border-bottom:1px solid #5a4416;color:#f8d98b;font-size:12.5px;padding:6px 18px}
+.wrap{display:flex;min-height:calc(100vh - 90px)}
+nav{width:250px;flex-shrink:0;background:var(--panel);border-right:1px solid var(--line);padding:12px 8px}
+nav button{display:flex;width:100%;align-items:center;gap:8px;text-align:left;background:none;border:1px solid transparent;color:var(--text);padding:8px 10px;border-radius:8px;cursor:pointer;font-size:13.5px;margin-bottom:2px}
+nav button:hover{background:var(--panel2)}
+nav button.on{background:#1d2a4a;border-color:#2f4778}
+nav button .cnt{margin-left:auto;font-size:11px;color:var(--muted);background:#0d1428;border-radius:10px;padding:1px 7px}
+nav button .cnt.done{color:#0b1020;background:var(--ok)}
+nav .sep{height:1px;background:var(--line);margin:10px 4px}
+main{flex:1;padding:20px 26px 60px;max-width:1200px;min-width:0}
+h2{font-size:22px;margin:4px 0 6px}
+h3{font-size:16px;margin:22px 0 8px;color:#cfe3ff}
+h4{margin:12px 0 6px;font-size:14px}
+p{margin:6px 0 10px}
+.muted{color:var(--muted)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:12px 0}
+.card.brief{border-left:4px solid var(--accent)}
+.card.task{border-left:4px solid var(--accent2)}
+.card.task.done{border-left-color:var(--ok)}
+.task-h{display:flex;align-items:center;gap:10px;justify-content:space-between;flex-wrap:wrap}
+.task-h h3{margin:0}
+.pill{display:inline-block;font-size:11.5px;padding:2px 8px;border-radius:10px;background:#1c2742;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+.pill.ok{background:#123522;color:#7cf0ad;border-color:#1f6b42}
+.pill.bad{background:#3a1218;color:#ff9aa5;border-color:#6b1f2a}
+.pill.warn{background:#3a2c10;color:#ffd27a;border-color:#6b521f}
+.pill.info{background:#0f2a3d;color:#8fd8ff;border-color:#1f4f6b}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}
+th{color:#b8c6e6;font-weight:600;background:#141d33;position:sticky;top:0}
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:10px;max-height:460px}
+select,input[type=text],textarea{background:#0c1326;color:var(--text);border:1px solid #304068;border-radius:7px;padding:6px 8px;font:inherit}
+select:focus,input:focus,textarea:focus,button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+textarea{width:100%;font-family:var(--mono);font-size:12.5px;line-height:1.5;resize:vertical}
+.btn{background:#1f3b6b;color:#fff;border:1px solid #2f5b9f;border-radius:8px;padding:7px 13px;cursor:pointer;font:inherit;font-size:13px}
+.btn:hover{background:#26487f}
+.btn.pri{background:linear-gradient(90deg,#2b6fd6,#6a4cf0);border-color:#6a7cf0}
+.btn.ghost{background:transparent}
+.btn.sm{padding:3px 9px;font-size:12px}
+.btn.danger{background:#5a1c26;border-color:#8a2c3a}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+@media(max-width:900px){.grid2,.grid3{grid-template-columns:1fr}nav{width:100%;border-right:0;border-bottom:1px solid var(--line)}.wrap{flex-direction:column}main{padding:14px}}
+code,.mono{font-family:var(--mono);font-size:12.5px}
+code{background:#0c1428;border:1px solid #223055;padding:1px 5px;border-radius:5px}
+pre{background:var(--code);border:1px solid var(--line);border-radius:8px;padding:10px 12px;overflow:auto;font-family:var(--mono);font-size:12.5px;margin:8px 0}
+details{background:#10182c;border:1px solid var(--line);border-radius:8px;padding:6px 10px;margin:6px 0}
+details summary{cursor:pointer;color:#ffd27a;font-size:13px}
+.search{display:flex;gap:8px}
+.search input{flex:1;font-family:var(--mono);font-size:13px;padding:9px 10px}
+.ev{border-bottom:1px solid var(--line);padding:6px 4px;font-family:var(--mono);font-size:12px}
+.ev .meta{color:var(--muted);font-size:11px;margin-bottom:2px}
+.ev.tp{background:rgba(255,92,108,.07)}
+.out{margin-top:10px}
+.err{background:#3a1218;border:1px solid #6b1f2a;color:#ffb3bc;padding:8px 10px;border-radius:8px}
+.note{background:#0f2a3d;border:1px solid #1f4f6b;color:#bfe7ff;padding:8px 10px;border-radius:8px;margin:6px 0;font-size:13px}
+.good{background:#123522;border:1px solid #1f6b42;color:#b6f5d0;padding:8px 10px;border-radius:8px;margin:6px 0;font-size:13px}
+.warnbox{background:#3a2c10;border:1px solid #6b521f;color:#ffe3a6;padding:8px 10px;border-radius:8px;margin:6px 0;font-size:13px}
+.quiz{margin:10px 0;padding:10px 12px;background:#10182c;border:1px solid var(--line);border-radius:10px}
+.quiz .q{font-weight:600;margin-bottom:6px}
+.opt{display:block;width:100%;text-align:left;margin:4px 0;background:#0c1326;border:1px solid #2a3a60;color:var(--text);border-radius:8px;padding:7px 10px;cursor:pointer;font:inherit;font-size:13px}
+.opt:hover{border-color:var(--accent)}
+.opt.sel-ok{border-color:var(--ok);background:#123522}
+.opt.sel-bad{border-color:var(--bad);background:#3a1218}
+.mbar{display:flex;align-items:center;gap:10px;margin:6px 0}
+.mbar .l{width:150px;font-size:13px}
+.mbar .bar{flex:1;height:12px}
+.mbar .v{width:44px;text-align:right;font-size:12px;color:var(--muted)}
+.pb-step{display:flex;align-items:center;gap:8px;background:#10182c;border:1px solid var(--line);border-radius:8px;padding:7px 10px;margin:5px 0}
+.pb-step .n{width:22px;height:22px;border-radius:50%;background:#1f3b6b;display:flex;align-items:center;justify-content:center;font-size:11px;flex-shrink:0}
+.pb-step .t{flex:1}
+.c-trigger{border-left:4px solid #4cc2ff}.c-case{border-left:4px solid #9aa7c2}.c-enrich{border-left:4px solid #7c5cff}
+.c-logic{border-left:4px solid #f5b041}.c-contain{border-left:4px solid #ff5c6c}.c-notify{border-left:4px solid #2ecc71}
+.palette button{margin:3px}
+.tree{font-family:var(--mono);font-size:12.5px;background:var(--code);border:1px solid var(--line);border-radius:8px;padding:10px 12px;line-height:1.9}
+.tree .bad{color:#ff8a96}.tree .sus{color:#ffd27a}
+.stage{display:flex;gap:10px;align-items:flex-start;border-left:3px solid var(--line);padding:6px 0 10px 14px;position:relative}
+.stage:before{content:"";position:absolute;left:-7px;top:10px;width:11px;height:11px;border-radius:50%;background:var(--line)}
+.stage.s-prev:before{background:var(--ok)}.stage.s-det:before{background:var(--accent)}.stage.s-miss:before{background:var(--bad)}.stage.s-na:before{background:#556}
+.stage .tm{font-family:var(--mono);color:var(--muted);width:48px;flex-shrink:0}
+.kpi{background:#10182c;border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.kpi .k{font-size:12px;color:var(--muted)}.kpi .v{font-size:22px;font-weight:700}
+#toast{position:fixed;right:18px;bottom:18px;z-index:50;display:flex;flex-direction:column;gap:8px;max-width:380px}
+#toast div{background:#1b2a4a;border:1px solid #33528a;color:#fff;padding:10px 12px;border-radius:9px;box-shadow:0 6px 20px rgba(0,0,0,.4);font-size:13px;animation:fi .25s}
+#toast div.ok{background:#14432a;border-color:#2a8a55}#toast div.bad{background:#4a1820;border-color:#8a2c3a}
+@keyframes fi{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.chk{list-style:none;padding:0;margin:6px 0}
+.chk li{padding:3px 0}
+.small{font-size:12px}
+.hl{color:#ffd27a}
+footer{color:var(--muted);font-size:11.5px;padding:20px 26px;border-top:1px solid var(--line)}
+@media not all{
+  :root{--bg:#f4f6fb;--panel:#ffffff;--panel2:#eef2fa;--line:#d6deef;--text:#16213a;--muted:#5a6785;--code:#f3f6fc}
+  header{background:linear-gradient(90deg,#dfe8ff,#ece5ff)} .banner{background:#fff4d6;color:#6b4e00;border-color:#f0d58a}
+  th{background:#eef2fa;color:#24345a} select,input[type=text],textarea,.opt{background:#fff;color:var(--text);border-color:#c5d0e8}
+  nav button.on{background:#e3ebff;border-color:#a9bdf0} .quiz,details,.pb-step,.kpi{background:#f7f9fe}
+  code{background:#eef2fa;border-color:#d6deef} h3{color:#1d3d7a} .bar{background:#e6ebf5}
+  .btn{color:#fff} .btn.ghost{color:var(--text)} .tree .bad{color:#c0283a}.tree .sus{color:#9a6500}
+  .note{background:#e6f5ff;color:#0b4a6e;border-color:#a8d8f5}.good{background:#e3f8ec;color:#14532d;border-color:#9ad9b5}
+  .warnbox{background:#fff4d6;color:#6b4e00;border-color:#f0d58a}.err{background:#ffe6ea;color:#8a1426;border-color:#f3a9b5}
+  .opt.sel-ok{background:#e3f8ec}.opt.sel-bad{background:#ffe6ea} nav button .cnt{background:#e6ebf5}
+}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>🛡️ Build Your Own Enterprise SOC</h1>
+    <div class="sub">Simulated lab · Meridian Industries (fictional) · 30-day SOC build-out</div>
+  </div>
+  <div class="prog">
+    <div class="row small" style="justify-content:space-between"><span>Overall progress</span><span id="progTxt">0%</span></div>
+    <div class="bar"><span id="progBar" style="width:0%"></span></div>
+  </div>
+  <button class="btn sm ghost" type="button" data-act="reset">↺ Reset lab</button>
+</header>
+<div class="banner">⚠️ Training simulation only. The organization, hosts, users, IP addresses (RFC 5737 documentation ranges) and logs are synthetic. Nothing in this page executes real commands, connects to real systems, or contains working attack tooling.</div>
+<div class="wrap">
+  <nav id="nav" aria-label="Lab sections"></nav>
+  <main id="main" tabindex="-1"></main>
+</div>
+<footer>Build Your Own Enterprise SOC — self-contained training lab. Mini-SPL engine, rule tester, EDR console, TI platform, SOAR builder and IR tabletop are all simulated in the browser. Progress is saved in this browser's local storage.</footer>
+<div id="toast" aria-live="polite"></div>
+<script>
+'use strict';
+/* ============================================================
+   Build Your Own Enterprise SOC — simulated lab
+   Part 2: utilities, synthetic dataset, mini-SPL engine
+   ============================================================ */
+const LS_KEY = 'buildsoc_lab_v1';
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function mulberry(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+const R = mulberry(20261214);
+const pick = a => a[Math.floor(R()*a.length)];
+const ri = (a,b) => a + Math.floor(R()*(b-a+1));
+const p2 = n => String(n).padStart(2,'0');
+function hhmm(m){m=Math.max(0,Math.min(1439.99,m));return p2(Math.floor(m/60))+':'+p2(Math.floor(m%60));}
+function fmtT(m){const s=Math.floor((m*60)%60);return '2026-12-14 '+hhmm(m)+':'+p2(s);}
+function apacheT(m){const s=Math.floor((m*60)%60);return '14/Dec/2026:'+hhmm(m)+':'+p2(s)+' -0500';}
+
+/* ---------- Organization ---------- */
+const DOMAIN = 'meridian.example';
+const FIRST = ['a','b','c','d','e','f','g','h','j','k','l','m','n','p','r','s','t','w'];
+const LAST  = ['martin','smith','lee','patel','nguyen','garcia','brown','khan','walsh','oconnor','rossi','fischer','kim','diaz','murphy','chen','silva','ward','hughes','price','cole','reyes','ford','grant','hayes','mills','perry','shaw','stone','wells','young','bell','cruz','dunn','fox','gray','hart','lane','moss','nash'];
+const USERS = LAST.map((l,i)=>FIRST[i%FIRST.length]+l);
+const ALLUSERS = USERS.concat(['jdoe','it_admin1','svc_sql','svc_backup']);
+const WS_COMP = { host:'WS-0142', ip:'10.20.5.142', user:'amartin' };
+function intIp(){let ip;do{ip='10.20.'+ri(1,9)+'.'+ri(2,250);}while(ip===WS_COMP.ip);return ip;}
+function extIp(){return '198.18.'+ri(0,255)+'.'+ri(1,254);}  // RFC 2544 benchmark range used as "normal internet"
+function cloudIp(){return pick(['20','40','52','104','13'])+'.'+ri(0,255)+'.'+ri(0,255)+'.'+ri(1,254);}
+const ATT = { vpn:'203.0.113.45', c2:'203.0.113.80', c2dom:'update-msft-cdn.example', sqli:'192.0.2.66', vpnPool:'10.99.0.23' };
+const DOC_HASH = '9f2c4e1ab07d33c58e6f4a2b1d90c7e5a3f8b6d2c1e0f9a8b7c6d5e4f3a2b1c0';
+const EMPTY_HASH = 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855';
+
+/* ---------- Assets / log sources ---------- */
+const METHODS = {
+  uf:{n:'Universal Forwarder (agent)'},
+  syslog:{n:'Syslog → collector (SC4S / syslog-ng)'},
+  api:{n:'API / Add-on modular input'},
+  hec:{n:'HTTP Event Collector (HEC) push'}
+};
+const INDEXES = ['wineventlog','linux','web','network','o365','main'];
+const ASSETS = [
+  {id:'dc',  name:'DC01 / DC02', type:'Windows Domain Controllers', data:'Windows Security Event Log (4624/4625/4720/4728…)', pri:'Critical', ok:['uf'], index:'wineventlog', st:'WinEventLog:Security',
+   why:{syslog:'Windows does not natively emit Security events over syslog — you would need extra tooling. The Universal Forwarder reads the event log directly.', api:'There is no API pull for local Windows Security logs in this environment.', hec:'HEC requires something to push events; nothing on the DC does that by default.'}},
+  {id:'win', name:'Windows Member Servers (12)', type:'File, app & SQL servers', data:'Windows Security & System Event Logs', pri:'High', ok:['uf'], index:'wineventlog', st:'WinEventLog:Security',
+   why:{syslog:'Windows servers do not natively forward event logs over syslog.', api:'No API source for local event logs.', hec:'Nothing on the server pushes to HEC by default.'}},
+  {id:'linux',name:'RHEL Servers (40)', type:'Linux application servers', data:'/var/log/secure (sshd, sudo, PAM)', pri:'High', ok:['uf','syslog'], index:'linux', st:'linux_secure',
+   why:{api:'There is no API for local auth logs.', hec:'Possible with a custom shipper, but not in place — UF or rsyslog forwarding is standard.'}},
+  {id:'web', name:'WEB01 (Apache, DMZ)', type:'Public web server', data:'/var/log/httpd/access_log', pri:'High', ok:['uf','syslog'], index:'web', st:'access_combined',
+   why:{api:'Apache has no log API.', hec:'Not configured; UF monitoring the access log is standard.'}},
+  {id:'fw',  name:'FW01 (Palo Alto NGFW)', type:'Perimeter firewall', data:'Traffic & threat logs', pri:'Critical', ok:['syslog'], index:'network', st:'pan:traffic',
+   why:{uf:'You cannot install a forwarder on a firewall appliance. Send syslog to a collector instead.', api:'Firewall APIs are for config/state, not high-volume log streaming.', hec:'The firewall is not configured for HTTP push here; syslog is the supported path.'}},
+  {id:'vpn', name:'VPN01 (remote-access gateway)', type:'Remote access', data:'VPN authentication logs', pri:'Critical', ok:['syslog'], index:'network', st:'vpn:auth',
+   why:{uf:'Appliance — no agent can be installed.', api:'Not used for auth log streaming.', hec:'Not supported by this appliance in this scenario.'}},
+  {id:'dns', name:'DNS01 (DNS resolver)', type:'Internal DNS', data:'DNS query logs', pri:'High', ok:['syslog'], index:'network', st:'infoblox:dns',
+   why:{uf:'The DNS appliance does not support agents.', api:'Not used for query log streaming.', hec:'Not supported in this scenario.'}},
+  {id:'o365',name:'Microsoft 365 tenant', type:'SaaS email & identity', data:'Unified Audit Log (sign-ins, mailbox rules)', pri:'Critical', ok:['api'], index:'o365', st:'o365:management:activity',
+   why:{uf:'It is SaaS — there is no server to install a forwarder on.', syslog:'Microsoft 365 does not send syslog. Use the Management Activity API via an add-on.', hec:'The tenant will not push to your HEC; you pull via API.'}},
+  {id:'prn', name:'PRN-LOBBY (badge printer)', type:'Facilities device', data:'Device status syslog', pri:'Low', ok:['syslog'], index:'network', st:'syslog',
+   why:{uf:'Appliance — no agent.', api:'No API.', hec:'Not supported.'}}
+];
+const ASSET = Object.fromEntries(ASSETS.map(a=>[a.id,a]));
+const REQUIRED_ASSETS = ASSETS.filter(a=>a.pri!=='Low').map(a=>a.id);
+
+/* ---------- Synthetic 24h dataset (2026-12-14) ---------- */
+const EV = [];
+function add(src,st,host,t,f,raw,mal){EV.push(Object.assign({_src:src,sourcetype:st,host:host,_t:t,_time:fmtT(t)},f,{_raw:raw,_mal:mal||null}));}
+(function build(){
+  // Domain controllers
+  for(let i=0;i<150;i++){const t=ri(0,1439)+R(),u=pick(ALLUSERS),ip=intIp(),lt=pick([2,3,3,3,10]);
+    add('dc','WinEventLog:Security',pick(['DC01','DC02']),t,{EventCode:4624,user:u,src_ip:ip,Logon_Type:lt,action:'success',dest:'DC01'},
+      `${fmtT(t)} LogName=Security EventCode=4624 Message=An account was successfully logged on. Account Name=${u} Logon Type=${lt} Source Network Address=${ip}`);}
+  for(let i=0;i<22;i++){const u=pick(USERS),ip=intIp(),n=ri(1,3),t0=ri(0,1400);
+    for(let k=0;k<n;k++){const t=t0+k*0.4+R()*0.3;
+      add('dc','WinEventLog:Security','DC01',t,{EventCode:4625,user:u,src_ip:ip,action:'failure',Failure_Reason:'Unknown user name or bad password',dest:'DC01'},
+        `${fmtT(t)} LogName=Security EventCode=4625 Message=An account failed to log on. Account Name=${u} Failure Reason=Unknown user name or bad password Source Network Address=${ip}`);}}
+  USERS.slice(0,36).forEach((u,i)=>{const t=540+i*0.55+R()*0.2;
+    add('dc','WinEventLog:Security','DC01',t,{EventCode:4625,user:u,src_ip:WS_COMP.ip,action:'failure',Failure_Reason:'Unknown user name or bad password',dest:'DC01'},
+      `${fmtT(t)} LogName=Security EventCode=4625 Message=An account failed to log on. Account Name=${u} Failure Reason=Unknown user name or bad password Source Network Address=${WS_COMP.ip}`,'spray');});
+  {const t=600.2;add('dc','WinEventLog:Security','DC01',t,{EventCode:4728,src_user:'it_admin1',member:USERS[5],Group_Name:'Helpdesk Operators',action:'modified'},
+      `${fmtT(t)} LogName=Security EventCode=4728 Message=A member was added to a security-enabled global group. Subject: it_admin1 Member: ${USERS[5]} Group Name: Helpdesk Operators`);}
+  {const t=603.1;add('dc','WinEventLog:Security','DC01',t,{EventCode:4720,src_user:'jdoe',user:'svc_backup2',action:'created'},
+      `${fmtT(t)} LogName=Security EventCode=4720 Message=A user account was created. Subject: jdoe New Account: svc_backup2`,'admin_add');}
+  {const t=605.4;add('dc','WinEventLog:Security','DC01',t,{EventCode:4728,src_user:'jdoe',member:'svc_backup2',Group_Name:'Domain Admins',action:'modified'},
+      `${fmtT(t)} LogName=Security EventCode=4728 Message=A member was added to a security-enabled global group. Subject: jdoe Member: svc_backup2 Group Name: Domain Admins`,'admin_add');}
+  // Member servers
+  const SRV=['FS01','APP01','APP02','APP03','SQL01','PRINT01','SCCM01'];
+  for(let i=0;i<80;i++){const t=ri(0,1439)+R(),u=pick(ALLUSERS),h=pick(SRV),ip=intIp();
+    add('win','WinEventLog:Security',h,t,{EventCode:4624,user:u,src_ip:ip,Logon_Type:3,action:'success',dest:h},`${fmtT(t)} LogName=Security EventCode=4624 Message=An account was successfully logged on. Account Name=${u} Source Network Address=${ip} ComputerName=${h}`);}
+  for(let i=0;i<7;i++){const t=ri(0,1439)+R(),u=pick(USERS),h=pick(SRV),ip=intIp();
+    add('win','WinEventLog:Security',h,t,{EventCode:4625,user:u,src_ip:ip,action:'failure',dest:h},`${fmtT(t)} LogName=Security EventCode=4625 Message=An account failed to log on. Account Name=${u} Source Network Address=${ip} ComputerName=${h}`);}
+  // VPN
+  for(let i=0;i<50;i++){const t=ri(360,1200)+R(),u=pick(USERS),ip=extIp(),a='10.99.0.'+ri(30,200);
+    add('vpn','vpn:auth','VPN01',t,{user:u,src_ip:ip,action:'success',assigned_ip:a},`${fmtT(t)} VPN01 vpn-auth: user=${u} src=${ip} result=success assigned=${a}`);}
+  for(let i=0;i<8;i++){const t=ri(360,1200)+R(),u=pick(USERS),ip=extIp(),n=ri(1,2);
+    for(let k=0;k<n;k++)add('vpn','vpn:auth','VPN01',t+k*0.3,{user:u,src_ip:ip,action:'failure',reason:'invalid credentials'},`${fmtT(t+k*0.3)} VPN01 vpn-auth: user=${u} src=${ip} result=failure reason="invalid credentials"`);}
+  for(let i=0;i<45;i++){const t=560+i*0.55+R()*0.2;
+    add('vpn','vpn:auth','VPN01',t,{user:'jdoe',src_ip:ATT.vpn,action:'failure',reason:'invalid credentials'},`${fmtT(t)} VPN01 vpn-auth: user=jdoe src=${ATT.vpn} result=failure reason="invalid credentials"`,'vpn_bf');}
+  add('vpn','vpn:auth','VPN01',586.3,{user:'jdoe',src_ip:ATT.vpn,action:'success',assigned_ip:ATT.vpnPool},`${fmtT(586.3)} VPN01 vpn-auth: user=jdoe src=${ATT.vpn} result=success assigned=${ATT.vpnPool}`,'vpn_bf');
+  // Linux
+  for(let i=0;i<50;i++){const t=ri(0,1439)+R(),h='rhel-app-'+p2(ri(1,40));
+    add('linux','linux_secure',h,t,{process:'sshd',user:'ansible',src_ip:'10.10.1.5',action:'success'},`${fmtT(t)} ${h} sshd[${ri(1000,60000)}]: Accepted publickey for ansible from 10.10.1.5 port ${ri(30000,65000)} ssh2`);}
+  for(let i=0;i<22;i++){const t=ri(0,1439)+R(),h='rhel-app-'+p2(ri(1,40)),u=pick(USERS.slice(0,8));
+    add('linux','linux_secure',h,t,{process:'sudo',user:u,command:'/usr/bin/systemctl restart httpd'},`${fmtT(t)} ${h} sudo: ${u} : TTY=pts/0 ; PWD=/home/${u} ; USER=root ; COMMAND=/usr/bin/systemctl restart httpd`);}
+  for(let i=0;i<6;i++){const t=ri(0,1439)+R(),h='rhel-app-'+p2(ri(1,40)),u=pick(USERS),ip=intIp();
+    add('linux','linux_secure',h,t,{process:'sshd',user:u,src_ip:ip,action:'failure'},`${fmtT(t)} ${h} sshd[${ri(1000,60000)}]: Failed password for ${u} from ${ip} port ${ri(30000,65000)} ssh2`);}
+  for(let i=0;i<28;i++){const t=620+i*0.32;
+    add('linux','linux_secure','rhel-app-07',t,{process:'sshd',user:'root',src_ip:ATT.vpnPool,action:'failure'},`${fmtT(t)} rhel-app-07 sshd[${40100+i}]: Failed password for root from ${ATT.vpnPool} port ${50000+i} ssh2`,'ssh_bf');}
+  add('linux','linux_secure','rhel-app-07',629.8,{process:'sshd',user:'svc_backup2',src_ip:ATT.vpnPool,action:'success'},`${fmtT(629.8)} rhel-app-07 sshd[40188]: Accepted password for svc_backup2 from ${ATT.vpnPool} port 50130 ssh2`,'ssh_bf');
+  // Web
+  const URIS=['/','/index.html','/support','/billing/login','/contact','/careers','/css/site.css','/js/app.js','/img/logo.png','/products.php?id=3'];
+  for(let i=0;i<95;i++){const t=ri(0,1439)+R(),ip=extIp(),u=pick(URIS),s=pick([200,200,200,200,304,404]),b=ri(300,40000);
+    add('web','access_combined','WEB01',t,{clientip:ip,method:'GET',uri:u,status:s,bytes:b,useragent:'Mozilla/5.0'},`${ip} - - [${apacheT(t)}] "GET ${u} HTTP/1.1" ${s} ${b} "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"`);}
+  const SQ=["/products.php?id=1'","/products.php?id=1 AND 1=1","/products.php?id=1' OR '1'='1","/products.php?id=1 UNION SELECT NULL,NULL--","/products.php?id=1 UNION SELECT username,password FROM users--","/products.php?id=1;WAITFOR DELAY '0:0:5'--"];
+  for(let i=0;i<26;i++){const t=495+i*0.25,u=SQ[i%SQ.length],s=pick([500,500,200]);
+    add('web','access_combined','WEB01',t,{clientip:ATT.sqli,method:'GET',uri:u,status:s,bytes:ri(200,900),useragent:'sqlmap/1.8'},`${ATT.sqli} - - [${apacheT(t)}] "GET ${u} HTTP/1.1" ${s} ${ri(200,900)} "-" "sqlmap/1.8"`,'sqli');}
+  // Firewall
+  for(let i=0;i<180;i++){const t=ri(0,1439)+R(),s=intIp(),d=cloudIp(),port=pick([443,443,443,80,53]),act=R()<0.08?'deny':'allow',app=port===53?'dns':pick(['ssl','ms-office365','web-browsing','ssl']),b=ri(400,90000);
+    add('fw','pan:traffic','FW01',t,{src_ip:s,dest_ip:d,dest_port:port,app:app,action:act,bytes_out:b},`${fmtT(t)} FW01 TRAFFIC,end,src=${s},dst=${d},dport=${port},app=${app},action=${act},bytes_out=${b},rule=outbound-web`);}
+  for(let t=491;t<=711;t+=5){const tt=t+R()*0.4,b=ri(1100,1650);
+    add('fw','pan:traffic','FW01',tt,{src_ip:WS_COMP.ip,dest_ip:ATT.c2,dest_port:443,app:'ssl',action:'allow',bytes_out:b},`${fmtT(tt)} FW01 TRAFFIC,end,src=${WS_COMP.ip},dst=${ATT.c2},dport=443,app=ssl,action=allow,bytes_out=${b},rule=outbound-web`,'c2');}
+  // DNS
+  const DOMS=['outlook.office365.com','login.microsoftonline.com','teams.microsoft.com','intranet.'+DOMAIN,'splunk.'+DOMAIN,'windowsupdate.com','weather.example','news.example','vendor-portal.example'];
+  for(let i=0;i<140;i++){const t=ri(0,1439)+R(),s=intIp(),q=pick(DOMS);
+    add('dns','infoblox:dns','DNS01',t,{src_ip:s,query:q,record_type:'A',reply_code:'NOERROR'},`${fmtT(t)} DNS01 named: client ${s}#${ri(30000,65000)}: query: ${q} IN A + (NOERROR)`);}
+  for(let i=0;i<22;i++){const t=490.5+i*10+R();
+    add('dns','infoblox:dns','DNS01',t,{src_ip:WS_COMP.ip,query:ATT.c2dom,record_type:'A',reply_code:'NOERROR',answer:ATT.c2},`${fmtT(t)} DNS01 named: client ${WS_COMP.ip}#${ri(30000,65000)}: query: ${ATT.c2dom} IN A + (NOERROR) answer=${ATT.c2}`,'dns_ioc');}
+  // Microsoft 365
+  for(let i=0;i<75;i++){const t=ri(360,1300)+R(),u=pick(USERS),ip=extIp();
+    add('o365','o365:management:activity','o365',t,{Operation:'UserLoggedIn',user:u,UserId:u+'@'+DOMAIN,ClientIP:ip,Workload:'AzureActiveDirectory'},`{"CreationTime":"${fmtT(t)}","Operation":"UserLoggedIn","UserId":"${u}@${DOMAIN}","ClientIP":"${ip}","Workload":"AzureActiveDirectory"}`);}
+  [[USERS[3],'Newsletters'],[USERS[8],'Vendors'],[USERS[14],'Jira']].forEach(([u,f])=>{const t=ri(400,1100)+R();
+    add('o365','o365:management:activity','o365',t,{Operation:'New-InboxRule',user:u,UserId:u+'@'+DOMAIN,MoveToFolder:f,RuleName:'Move '+f,Workload:'Exchange'},`{"CreationTime":"${fmtT(t)}","Operation":"New-InboxRule","UserId":"${u}@${DOMAIN}","Parameters":{"Name":"Move ${f}","MoveToFolder":"${f}"}}`);});
+  {const u=USERS[10],t=702.3;add('o365','o365:management:activity','o365',t,{Operation:'New-InboxRule',user:u,UserId:u+'@'+DOMAIN,ForwardTo:'helpdesk@'+DOMAIN,RuleName:'Fwd tickets to helpdesk',Workload:'Exchange'},`{"CreationTime":"${fmtT(t)}","Operation":"New-InboxRule","UserId":"${u}@${DOMAIN}","Parameters":{"Name":"Fwd tickets to helpdesk","ForwardTo":"helpdesk@${DOMAIN}"}}`);}
+  add('o365','o365:management:activity','o365',648.2,{Operation:'UserLoggedIn',user:'jdoe',UserId:'jdoe@'+DOMAIN,ClientIP:ATT.vpn,Workload:'AzureActiveDirectory'},`{"CreationTime":"${fmtT(648.2)}","Operation":"UserLoggedIn","UserId":"jdoe@${DOMAIN}","ClientIP":"${ATT.vpn}","Workload":"AzureActiveDirectory"}`,'o365_login');
+  add('o365','o365:management:activity','o365',655.6,{Operation:'New-InboxRule',user:'jdoe',UserId:'jdoe@'+DOMAIN,ForwardTo:'jd.archive@freemail.example',RuleName:'.',DeleteMessage:'True',Workload:'Exchange'},`{"CreationTime":"${fmtT(655.6)}","Operation":"New-InboxRule","UserId":"jdoe@${DOMAIN}","ClientIP":"${ATT.vpn}","Parameters":{"Name":".","ForwardTo":"jd.archive@freemail.example","DeleteMessage":"True"}}`,'o365_rule');
+  // Printer noise
+  for(let i=0;i<60;i++){const t=ri(0,1439)+R(),m=pick(['Toner low (K)','Paper jam tray 2','Badge job printed','Waking from sleep']);
+    add('prn','syslog','PRN-LOBBY',t,{message:m},`${fmtT(t)} PRN-LOBBY printerd: ${m}`);}
+  // EDR (workstations)
+  const PROCS=[['chrome.exe','explorer.exe'],['ms-teams.exe','explorer.exe'],['OUTLOOK.EXE','explorer.exe'],['EXCEL.EXE','explorer.exe'],['svchost.exe','services.exe'],['OneDrive.exe','explorer.exe'],['msedge.exe','explorer.exe'],['notepad.exe','explorer.exe']];
+  for(let i=0;i<170;i++){const t=ri(360,1200)+R(),[p,pp]=pick(PROCS),h='WS-'+String(ri(1,250)).padStart(4,'0'),u=pick(USERS);
+    add('edr','edr:process',h,t,{user:u,process:p,parent_process:pp,CommandLine:'"C:\\Program Files\\'+p+'"'},`${fmtT(t)} EDR ProcessStart host=${h} user=${u} parent=${pp} process=${p}`);}
+  for(let i=0;i<6;i++){const t=ri(300,900)+R(),h='WS-'+String(ri(1,250)).padStart(4,'0');
+    add('edr','edr:process',h,t,{user:'SYSTEM',process:'powershell.exe',parent_process:'CcmExec.exe',CommandLine:'powershell.exe -ExecutionPolicy Bypass -File C:\\Windows\\CCM\\SystemTemp\\inventory.ps1'},`${fmtT(t)} EDR ProcessStart host=${h} user=SYSTEM parent=CcmExec.exe process=powershell.exe cmd="powershell.exe -ExecutionPolicy Bypass -File C:\\Windows\\CCM\\SystemTemp\\inventory.ps1"`);}
+  for(let i=0;i<2;i++){const t=420+i*180+R();
+    add('edr','edr:process','WS-0033',t,{user:'SYSTEM',process:'powershell.exe',parent_process:'AgentExecutor.exe',CommandLine:'powershell.exe -NoProfile -EncodedCommand JABwAGEAdABoACAAPQAgACIAQwA6AFwA'},`${fmtT(t)} EDR ProcessStart host=WS-0033 user=SYSTEM parent=AgentExecutor.exe process=powershell.exe cmd="powershell.exe -NoProfile -EncodedCommand JABwAGEAdABoACAAPQAgACIAQwA6AFwA"`);}
+  add('edr','edr:process',WS_COMP.host,489.4,{user:WS_COMP.user,process:'WINWORD.EXE',parent_process:'OUTLOOK.EXE',CommandLine:'"WINWORD.EXE" /n "C:\\Users\\amartin\\AppData\\Local\\Microsoft\\Windows\\INetCache\\Content.Outlook\\X1Q7\\Invoice_Dec.docm"',file_hash:DOC_HASH},
+    `${fmtT(489.4)} EDR ProcessStart host=${WS_COMP.host} user=amartin parent=OUTLOOK.EXE process=WINWORD.EXE file=Invoice_Dec.docm sha256=${DOC_HASH}`,'phish');
+  add('edr','edr:process',WS_COMP.host,490.1,{user:WS_COMP.user,process:'powershell.exe',parent_process:'WINWORD.EXE',CommandLine:'powershell.exe -nop -w hidden -enc SQBFAFgAIAAoAE4AZQB3AC0ATwBiAGoAZQBjAHQA[…truncated…]'},
+    `${fmtT(490.1)} EDR ProcessStart host=${WS_COMP.host} user=amartin parent=WINWORD.EXE process=powershell.exe cmd="powershell.exe -nop -w hidden -enc SQBFAFgAIAAoAE4AZQB3AC0ATwBiAGoAZQBjAHQA[…]"`,'enc_ps');
+  add('edr','edr:process',WS_COMP.host,490.7,{user:WS_COMP.user,process:'rundll32.exe',parent_process:'powershell.exe',CommandLine:'rundll32.exe C:\\Users\\amartin\\AppData\\Roaming\\updsvc.dll,Start'},
+    `${fmtT(490.7)} EDR ProcessStart host=${WS_COMP.host} user=amartin parent=powershell.exe process=rundll32.exe cmd="rundll32.exe C:\\Users\\amartin\\AppData\\Roaming\\updsvc.dll,Start"`,'enc_ps');
+})();
+EV.sort((a,b)=>a._t-b._t);
+
+/* ---------- State ---------- */
+function defState(){return {view:'overview',onb:{},tasks:{},quiz:{},rules:[],draft:{name:'',spl:'',sev:'High',mitre:''},conf:'',lastQ:'index=* | stats count by index, sourcetype',
+  edr:{groups:{},excl:{}},ti:{feeds:{},ioc:{},hunted:false},pb:[],pbRan:false,ir:{roles:{},sev:{},step:0,score:0,ans:[],done:false,pend:null},cap:null};}
+let S = defState();
+function load(){try{const j=JSON.parse(localStorage.getItem(LS_KEY)||'null');if(j&&typeof j==='object'){const d=defState();S=Object.assign(d,j);S.draft=Object.assign(d.draft,j.draft||{});S.edr=Object.assign(defState().edr,j.edr||{});S.ti=Object.assign(defState().ti,j.ti||{});S.ir=Object.assign(defState().ir,j.ir||{});}}catch(e){S=defState();}}
+let saveT=null;function save(){clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem(LS_KEY,JSON.stringify(S));}catch(e){}},150);}
+
+/* ---------- Visibility ---------- */
+function onbStatus(id){const a=ASSET[id],o=S.onb[id]||{};
+  if(!o.method||!o.index) return {st:'none'};
+  if(!a.ok.includes(o.method)) return {st:'badmethod',msg:a.why[o.method]||'This method cannot collect from this source.'};
+  if(o.index!==a.index) return {st:'badindex',msg:`Data is arriving, but in index "${o.index}" instead of the standard "${a.index}". Searches and detections written against ${a.index} will miss it.`};
+  return {st:'ok'};}
+function srcIndex(src){
+  if(src==='edr'){const g=S.edr.groups.ws;return g&&g.cov==='edr'?'edr':null;}
+  const o=S.onb[src];if(!o||!o.method||!o.index)return null;
+  if(!ASSET[src].ok.includes(o.method))return null;return o.index;}
+function visibleEvents(){const out=[];for(const e of EV){const ix=srcIndex(e._src);if(ix){e.index=ix;out.push(e);}}return out;}
+function evCount(src){return EV.filter(e=>e._src===src).length;}
+
+/* ---------- Mini-SPL engine ---------- */
+function splitPipes(q){const out=[];let cur='',inq=false;for(const c of q){if(c==='"')inq=!inq;if(c==='|'&&!inq){out.push(cur);cur='';}else cur+=c;}out.push(cur);return out;}
+function tokenize(s){const out=[];let i=0;while(i<s.length){const c=s[i];if(/\s/.test(c)){i++;continue;}if(c==='('||c===')'){out.push(c);i++;continue;}
+  let tok='';while(i<s.length&&!/\s/.test(s[i])&&s[i]!=='('&&s[i]!==')'){if(s[i]==='"'){let j=i+1;while(j<s.length&&s[j]!=='"')j++;tok+=s.slice(i,j+1);i=j+1;}else{tok+=s[i];i++;}}out.push(tok);}return out;}
+const unq=v=>(v.length>=2&&v[0]==='"'&&v[v.length-1]==='"')?v.slice(1,-1):v;
+function wild(v){return new RegExp('^'+v.split('*').map(x=>x.replace(/[.+?^${}()|[\]\\]/g,'\\$&')).join('.*')+'$','i');}
+function parseTerm(tok){const m=tok.match(/^([A-Za-z_][\w.:]*)(!=|>=|<=|=|>|<)(.*)$/);if(m)return {f:m[1],op:m[2],v:unq(m[3])};return {kw:unq(tok)};}
+function buildClauses(toks){const cl=[];let orNext=false,neg=false;
+  for(const t of toks){const T=t.toUpperCase();if(T==='OR'){orNext=true;continue;}if(T==='AND')continue;if(T==='NOT'){neg=true;continue;}
+    const term=parseTerm(t);term.neg=neg;neg=false;if(orNext&&cl.length){cl[cl.length-1].push(term);}else cl.push([term]);orNext=false;}return cl;}
+function getF(ev,f){if(f in ev)return ev[f];const lf=f.toLowerCase();for(const k in ev){if(k.toLowerCase()===lf)return ev[k];}return undefined;}
+function isNum(x){return x!==''&&x!==null&&x!==undefined&&!isNaN(Number(x));}
+function cmp(a,op,b){if(isNum(a)&&isNum(b)){a=Number(a);b=Number(b);}else{a=String(a).toLowerCase();b=String(b).toLowerCase();}
+  switch(op){case '>':return a>b;case '<':return a<b;case '>=':return a>=b;case '<=':return a<=b;case '!=':return a!==b;default:return a===b;}}
+function matchTerm(ev,t){
+  if(t.kw!==undefined){const k=t.kw;if(k==='*')return true;if(k.includes('*'))return new RegExp(k.split('*').map(x=>x.replace(/[.+?^${}()|[\]\\]/g,'\\$&')).join('.*'),'i').test(ev._raw);return ev._raw.toLowerCase().includes(k.toLowerCase());}
+  const val=getF(ev,t.f);
+  if(t.op==='='||t.op==='!='){if(val===undefined||val==='')return false;const hit=t.v==='*'?true:(t.v.includes('*')?wild(t.v).test(String(val)):String(val).toLowerCase()===t.v.toLowerCase());return t.op==='='?hit:!hit;}
+  if(val===undefined)return false;return cmp(val,t.op,t.v);}
+function toRows(res){if(res.type==='table')return res.rows;return res.events.map(e=>Object.assign({},e,{_ev:[e]}));}
+function fieldsOf(rows){const s=new Set();rows.slice(0,50).forEach(r=>Object.keys(r).forEach(k=>{if(k[0]!=='_')s.add(k);}));return [...s];}
+function applyCmd(res,seg){
+  const m=seg.match(/^(\w+)\s*([\s\S]*)$/);if(!m)return {err:'Could not parse command: '+seg};
+  const name=m[1].toLowerCase(),arg=m[2].trim();
+  if(name==='search'){const cl=buildClauses(tokenize(arg).filter(t=>t!=='('&&t!==')'));const rows=toRows(res).filter(r=>cl.every(g=>g.some(t=>{const x=matchTerm(Object.assign({_raw:''},r),t);return t.neg?!x:x;})));return {type:'table',rows,cols:res.cols||fieldsOf(rows)};}
+  if(name==='stats'){
+    const parts=arg.split(/\s+by\s+/i);const aggStr=parts[0],by=parts[1]?parts[1].split(/[\s,]+/).filter(Boolean):[];
+    const aggs=[];const re=/(count|dc|distinct_count|values|sum|max|min)(?:\(([^)]*)\))?(?:\s+as\s+([\w.]+))?/gi;let a;
+    while((a=re.exec(aggStr))!==null){const fn=a[1].toLowerCase();aggs.push({fn:fn==='distinct_count'?'dc':fn,f:a[2]?a[2].trim():null,as:a[3]||(a[2]?`${fn}(${a[2].trim()})`:fn)});}
+    if(!aggs.length)return {err:'stats needs an aggregation, e.g. "stats count by src_ip" or "stats dc(user) as users by src_ip".'};
+    for(const g of aggs)if(g.fn!=='count'&&!g.f)return {err:`${g.fn}() needs a field, e.g. ${g.fn}(user).`};
+    const groups=new Map();
+    for(const r of toRows(res)){const vals=by.map(f=>getF(r,f));if(vals.some(v=>v===undefined||v===''))continue;const key=JSON.stringify(vals);
+      if(!groups.has(key))groups.set(key,{vals,rows:[],ev:[]});const G=groups.get(key);G.rows.push(r);G.ev.push(...(r._ev||[]));}
+    const rows=[];for(const G of groups.values()){const o={};by.forEach((f,i)=>o[f]=G.vals[i]);
+      for(const g of aggs){if(g.fn==='count'){o[g.as]=g.f?G.rows.filter(r=>getF(r,g.f)!==undefined).length:G.rows.length;}
+        else{const vs=G.rows.map(r=>getF(r,g.f)).filter(v=>v!==undefined&&v!=='');
+          if(g.fn==='dc')o[g.as]=new Set(vs.map(String)).size;
+          else if(g.fn==='values')o[g.as]=[...new Set(vs.map(String))].sort().slice(0,12).join(', ');
+          else if(g.fn==='sum')o[g.as]=vs.reduce((s,v)=>s+(Number(v)||0),0);
+          else if(g.fn==='max')o[g.as]=vs.length?Math.max(...vs.map(Number)):'';
+          else if(g.fn==='min')o[g.as]=vs.length?Math.min(...vs.map(Number)):'';}}
+      o._ev=G.ev;rows.push(o);}
+    return {type:'table',rows,cols:by.concat(aggs.map(g=>g.as))};}
+  if(name==='where'){const w=arg.match(/^([\w.()]+)\s*(>=|<=|!=|==|=|>|<)\s*(.+)$/);if(!w)return {err:'where syntax supported here: where <field> <op> <value>, e.g. where count > 10'};
+    const v=unq(w[3].trim());const rows=toRows(res).filter(r=>{const x=getF(r,w[1]);return x!==undefined&&cmp(x,w[2]==='=='?'=':w[2],v);});return {type:'table',rows,cols:res.cols||fieldsOf(rows)};}
+  if(name==='table'||name==='fields'){const f=arg.split(/[\s,]+/).filter(Boolean);if(!f.length)return {err:'table needs field names.'};const rows=toRows(res);return {type:'table',rows,cols:f};}
+  if(name==='head'){const n=parseInt(arg||'10',10)||10;const rows=toRows(res).slice(0,n);return res.type==='events'?{type:'events',events:res.events.slice(0,n)}:{type:'table',rows,cols:res.cols};}
+  if(name==='sort'){const keys=arg.split(/[\s,]+/).filter(Boolean).filter(k=>!/^\d+$/.test(k)).map(k=>({d:k[0]==='-'?-1:1,f:k.replace(/^[-+]/,'')}));
+    const rows=toRows(res).slice().sort((a,b)=>{for(const k of keys){const x=getF(a,k.f),y=getF(b,k.f);if(x===y)continue;if(x===undefined)return 1;if(y===undefined)return -1;return (cmp(x,'>',y)?1:-1)*k.d;}return 0;});
+    return {type:'table',rows,cols:res.cols||fieldsOf(rows)};}
+  if(name==='top'){const lm=arg.match(/limit=(\d+)/i);const lim=lm?parseInt(lm[1],10):10;const f=arg.replace(/limit=\d+/i,'').trim().split(/[\s,]+/).filter(Boolean)[0];if(!f)return {err:'top needs a field, e.g. top limit=5 src_ip'};
+    const r1=applyCmd(res,'stats count by '+f);const tot=r1.rows.reduce((s,r)=>s+r.count,0)||1;r1.rows.forEach(r=>r.percent=(100*r.count/tot).toFixed(2));r1.rows.sort((a,b)=>b.count-a.count);return {type:'table',rows:r1.rows.slice(0,lim),cols:[f,'count','percent']};}
+  if(name==='dedup'){const f=arg.split(/[\s,]+/).filter(Boolean);const seen=new Set();const rows=toRows(res).filter(r=>{const k=JSON.stringify(f.map(x=>getF(r,x)));if(seen.has(k))return false;seen.add(k);return true;});return {type:'table',rows,cols:res.cols||fieldsOf(rows)};}
+  if(name==='rename'){const rm=arg.match(/^([\w.()]+)\s+as\s+([\w.]+)$/i);if(!rm)return {err:'rename syntax: rename <field> as <newname>'};const rows=toRows(res).map(r=>{const o=Object.assign({},r);if(rm[1] in o){o[rm[2]]=o[rm[1]];delete o[rm[1]];}return o;});const cols=(res.cols||fieldsOf(rows)).map(c=>c===rm[1]?rm[2]:c);return {type:'table',rows,cols};}
+  return {err:`"${name}" isn't supported by this simulator. Supported: search, stats (count, dc, values, sum, min, max), where, table, top, head, sort, dedup, rename.`};}
+function runSPL(q){
+  q=(q||'').trim();if(!q)return {err:'Type a search first.'};
+  const segs=splitPipes(q);let first=segs[0].trim();if(/^search\s+/i.test(first))first=first.replace(/^search\s+/i,'');
+  const notes=[];const cl=buildClauses(tokenize(first).filter(t=>t!=='('&&t!==')'));
+  const hasIndex=cl.some(g=>g.some(t=>t.f&&t.f.toLowerCase()==='index'));
+  let evs=visibleEvents();
+  if(!hasIndex){evs=evs.filter(e=>e.index==='main');notes.push('No index specified — like Splunk\'s default role settings, this searched only the default index (main). Add index=&lt;name&gt; or index=*.');}
+  evs=evs.filter(e=>cl.every(g=>g.some(t=>{const r=matchTerm(e,t);return t.neg?!r:r;})));
+  evs.sort((a,b)=>b._t-a._t);
+  let res={type:'events',events:evs};
+  for(let i=1;i<segs.length;i++){const seg=segs[i].trim();if(!seg)return {err:'Empty pipe segment.'};const r=applyCmd(res,seg);if(r.err)return {err:r.err};res=r;}
+  res.notes=notes;if(!visibleEvents().length)res.notes.push('The SIEM has no data yet — onboard log sources in Phase 1.');return res;}
+function evalRule(spl){const res=runSPL(spl);if(res.err)return {err:res.err,tags:new Set(),fp:0,tp:0,rows:[]};
+  const rows=res.type==='events'?res.events.map(e=>({_ev:[e]})):res.rows;const tags=new Set();let fp=0,tp=0;
+  rows.forEach(r=>{const mal=(r._ev||[]).filter(e=>e._mal);if(mal.length){tp++;mal.forEach(e=>tags.add(e._mal));}else fp++;});
+  return {res,tags,fp,tp,rows};}
+
+/* ============================================================
+   Part 3: lab content definitions & task checks
+   ============================================================ */
+const QUIZ = {
+  q0a:{q:'With no centralized logging today, what is the most immediate consequence for Meridian?',o:['Logs roll over locally and nothing can be correlated across systems, so multi-stage attacks go unseen','The firewall stops blocking traffic','Antivirus cannot update signatures','Users cannot log in to the VPN'],a:0,why:'Local logs are overwritten (Security logs often roll in hours on a busy DC) and no one can correlate a VPN login with a DC change and a workstation process. Visibility is the foundation of every other SOC capability.'},
+  q0b:{q:'You can only onboard a few sources this week. Which group gives the most security value first?',o:['Badge printers and HVAC status logs','Identity & perimeter: domain controllers, VPN, firewall, Microsoft 365','Every workstation application log','Web server debug logs'],a:1,why:'Most intrusions touch identity and the perimeter. DCs, VPN, firewall and the cloud identity/email tenant are the highest-value, lowest-count sources to start with.'},
+  q0c:{q:'What does "detection coverage" mean in a mature SOC?',o:['The number of alerts generated per day','The percentage of servers with antivirus','Which attacker techniques (e.g., MITRE ATT&CK) you can reliably detect, given the data sources you actually collect','How many analysts are on shift'],a:2,why:'Coverage = techniques × data sources × working, tested detections. Alert volume is not coverage.'},
+  q1a:{q:'Why not send every source to the "main" index?',o:['Splunk cannot search main','Separate indexes allow different retention, access control (RBAC) and faster, scoped searches','main is reserved for errors only','It is cheaper to use main'],a:1,why:'Indexes are the unit for retention policy and role-based access. Dumping everything in main makes searches slower, retention one-size-fits-all, and access control impossible.'},
+  q1b:{q:'What is the recommended way to collect firewall/VPN/DNS appliance logs?',o:['Install a Universal Forwarder on each appliance','Email the logs daily','Syslog to a dedicated, redundant collector (e.g., SC4S/syslog-ng) that forwards to the SIEM','Export CSV files weekly'],a:2,why:'Appliances cannot run agents. A dedicated syslog collector parses, timestamps and buffers data reliably — avoid sending syslog directly to an indexer.'},
+  q3r:{q:'What is the best rollout approach for EDR on 250 workstations?',o:['Push prevention mode to all 250 at once on Friday afternoon','Pilot ring (IT + volunteers) → tune false positives → phased waves, enabling prevention as confidence grows','Only deploy to executives','Wait until after an incident'],a:1,why:'Phased rings catch compatibility issues and noisy behaviors before they affect the whole business, and let you tune exclusions responsibly.'},
+  q3a:{q:'Based on the process tree, what was the initial access vector on WS-0142?',o:['Exposed RDP','A malicious macro-enabled document opened from Outlook (phishing attachment)','A USB drive','Drive-by browser exploit'],a:1,why:'OUTLOOK.EXE → WINWORD.EXE (Invoice_Dec.docm) → powershell.exe -enc is a classic macro-delivery chain (ATT&CK T1566.001 → T1204.002 → T1059.001).'},
+  q3b:{q:'What does rundll32.exe loading a DLL from AppData\\Roaming most likely indicate?',o:['A normal Office update','Payload execution / persistence attempt by the loader (T1218.011)','Printer driver install','Windows Defender scan'],a:1,why:'Signed-binary proxy execution via rundll32 from a user-writable path is a common way loaders run their payload.'},
+  q3c:{q:'What is the best immediate response action?',o:['Delete the DLL and move on','Re-image immediately without collecting anything','Network-contain WS-0142 via EDR (keeps the EDR channel), preserve evidence, then scope for related activity','Ask the user to reboot'],a:2,why:'Containment stops C2 and lateral movement while preserving volatile evidence. Re-imaging first destroys the evidence needed to scope the incident.'},
+  q4a:{q:'Your retro-hunt hit on the C2 domain and IP. Which internal host is beaconing?',o:['DC01','WS-0033','WS-0142 (10.20.5.142)','rhel-app-07'],a:2,why:'DNS and firewall logs show 10.20.5.142 (WS-0142) resolving update-msft-cdn.example and connecting to 203.0.113.80:443 every ~5 minutes — a beacon pattern.'},
+  q4b:{q:'In the "Pyramid of Pain", which indicator type is easiest for an attacker to change?',o:['TTPs (behaviors)','Tools','Hash values and IP addresses','Network/host artifacts'],a:2,why:'Hashes and IPs are trivial to rotate, so IOC blocking has a short shelf life. Behavior-based detections (TTPs) hurt the attacker most.'},
+  q5a:{q:'Which SOAR action should normally require human approval?',o:['Looking up IP reputation','Creating a ticket','Disabling a privileged account or isolating a server/domain controller','Posting to the SOC channel'],a:2,why:'High-impact, business-disrupting actions need a human-in-the-loop (or very high-confidence criteria). Enrichment and ticketing are safe to fully automate.'},
+  q5b:{q:'What is usually the best first SOAR use case?',o:['Fully automated network shutdown','High-volume, repetitive triage such as alert enrichment and phishing-report handling','Automated firing of employees','Replacing the SIEM'],a:1,why:'Start where analysts lose the most time to repetitive work with low risk — enrichment, deduplication, phishing triage.'}
+};
+const OBJ = {
+  spray:{title:'Internal password spray',desc:'One source failing logons against many different accounts.',mitre:['T1110.003'],phase:'p2',hint:'index=wineventlog EventCode=4625 | stats dc(user) as users by src_ip | where users > 10',tip:'Group by the <b>source</b>, count <b>distinct users</b>. Counting failures per user misses sprays (1 attempt per account).'},
+  vpn_bf:{title:'VPN brute force',desc:'Many failed VPN logins for one account from one IP.',mitre:['T1110.001','T1110'],phase:'p2',hint:'index=network sourcetype=vpn:auth action=failure | stats count by user, src_ip | where count > 10',tip:'Users typo their password 1–3 times. Pick a threshold above normal behavior.'},
+  admin_add:{title:'Privileged group change',desc:'Account added to Domain Admins (or other privileged group).',mitre:['T1098'],phase:'p2',hint:'index=wineventlog (EventCode=4728 OR EventCode=4732 OR EventCode=4756) Group_Name="Domain Admins"',tip:'4728 = global group, 4732 = local group, 4756 = universal group member added. Filter to privileged groups to avoid helpdesk noise.'},
+  o365_rule:{title:'Suspicious mailbox forwarding rule',desc:'Inbox rule forwarding mail to an external address.',mitre:['T1114.003'],phase:'p2',hint:'index=o365 Operation=New-InboxRule ForwardTo=* NOT ForwardTo=*@meridian.example',tip:'Rules that only move mail to folders are normal. Forwarding outside the company is the signal.'},
+  ssh_bf:{title:'(Bonus) SSH brute force → success',desc:'Repeated SSH failures against a Linux host.',mitre:['T1110','T1110.001','T1021.004'],phase:'p2',bonus:true,hint:'index=linux process=sshd action=failure | stats count by src_ip, host | where count > 10',tip:'Ansible logs in with keys constantly — filter to failures.'},
+  sqli:{title:'(Bonus) SQL injection scanning',desc:'Automated SQLi attempts against WEB01.',mitre:['T1190'],phase:'p2',bonus:true,hint:'index=web (uri=*UNION* OR uri=*%27* OR uri=*\'* OR useragent=sqlmap*) | stats count by clientip',tip:'Look for SQL keywords in the URI and scanner user-agents.'},
+  enc_ps:{title:'Encoded PowerShell from Office',desc:'PowerShell launched with -enc/-EncodedCommand.',mitre:['T1059.001','T1027'],phase:'p3',hint:'index=edr process=powershell.exe CommandLine=*-enc* NOT parent_process=AgentExecutor.exe',tip:'Intune\'s AgentExecutor legitimately uses -EncodedCommand. Tune it out, or alert on Office parents (WINWORD/EXCEL) specifically.'}
+};
+const MITRE_OPTS=[['','— select technique —'],['T1110.001','T1110.001 Brute Force: Password Guessing'],['T1110.003','T1110.003 Brute Force: Password Spraying'],['T1110','T1110 Brute Force'],['T1098','T1098 Account Manipulation'],['T1114.003','T1114.003 Email Collection: Email Forwarding Rule'],['T1059.001','T1059.001 Command & Scripting: PowerShell'],['T1027','T1027 Obfuscated Files or Information'],['T1190','T1190 Exploit Public-Facing Application'],['T1021.004','T1021.004 Remote Services: SSH'],['T1071.001','T1071.001 Application Layer Protocol: Web'],['T1078','T1078 Valid Accounts'],['T1566.001','T1566.001 Phishing: Spearphishing Attachment']];
+
+const EDRG=[
+  {id:'ws',name:'Windows Workstations',count:250,cov:['edr'],mode:['prevent'],why:'Workstations are where phishing lands. Full EDR with prevention (after pilot) gives the best protection.'},
+  {id:'srv',name:'Windows Member Servers',count:12,cov:['edr'],mode:['prevent','detect'],why:'EDR on all servers; prevention is preferred but detect-only during tuning is acceptable for line-of-business apps.'},
+  {id:'dc',name:'Domain Controllers',count:2,cov:['edr'],mode:['prevent'],why:'DCs are tier-0. They need EDR with prevention and the tightest monitoring.'},
+  {id:'lnx',name:'RHEL Servers',count:40,cov:['edr'],mode:['detect','prevent'],why:'Linux EDR sensors provide process/network telemetry; detect mode first is common to protect app workloads.'},
+  {id:'ot',name:'OT Engineering Workstations',count:2,cov:['edr'],mode:['detect'],why:'Only vendor-validated agents, in detect-only mode, approved by OT Operations. Prevention could block or quarantine control-system software and affect operations.'}
+];
+const EXCL=[
+  {id:'e1',p:'C:\\Users\\*\\AppData\\Local\\Temp\\*  (all hosts)',req:'Finance app team: "our updater unpacks to Temp and EDR slows it down"',a:'deny',why:'User Temp/AppData is a top malware staging location. A wildcard exclusion blinds EDR exactly where loaders run. Offer a publisher-certificate or specific-hash exclusion instead.'},
+  {id:'e2',p:'D:\\SQLData\\*.mdf, *.ldf — file-scan only, SQL01 only',req:'DBA team, per database vendor guidance',a:'approve',why:'Narrow, documented, host-scoped performance exclusion for database files. Behavioral monitoring of processes still applies. Review periodically.'},
+  {id:'e3',p:'powershell.exe  (process exclusion, all hosts)',req:'Desktop engineering: "EDR slows our login scripts"',a:'deny',why:'Excluding PowerShell would hide the exact technique seen on WS-0142. Tune specific script paths/signers instead.'},
+  {id:'e4',p:'C:\\Program Files\\BackupCo\\agent.exe — signed by BackupCo Inc. (certificate-based)',req:'Infrastructure team',a:'approve',why:'Specific signed binary in an admin-protected path with a certificate condition. Document owner and review date.'},
+  {id:'e5',p:'C:\\Windows\\Temp\\*  (all hosts)',req:'Patch vendor: "to avoid conflicts during deployment"',a:'deny',why:'World-writable staging path abused by attackers and post-exploitation tools. Deny; work with the vendor on signer-based exclusions.'}
+];
+const FEEDS=[
+  {id:'eisac',n:'Sector ISAC (Information Sharing and Analysis Center)',good:true,d:'Sharing between companies in your industry, with context and analyst reporting.'},
+  {id:'cisa',n:'CISA Automated Indicator Sharing (AIS)',good:true,d:'US government machine-readable indicator sharing (STIX/TAXII).'},
+  {id:'abuse',n:'abuse.ch (URLhaus / ThreatFox)',good:true,d:'Well-known community projects tracking malware URLs and IOCs.'},
+  {id:'vendor',n:'Commercial TI subscription (vetted vendor)',good:true,d:'Curated indicators with confidence scores, context and expiry.'},
+  {id:'paste',n:'Unattributed "IOC dump" from a paste site',good:false,d:'Unknown provenance, no context or confidence, high false-positive / poisoning risk.'},
+  {id:'tg',n:'Anonymous Telegram "leak" channel IP list',good:false,d:'Unverifiable source; could be deliberately poisoned with legitimate infrastructure.'}
+];
+const IOCS=[
+  {id:'i1',v:ATT.vpn,t:'IPv4',src:'Sector ISAC',conf:'High',age:'2 days',ctx:'Password-guessing campaign against VPN portals in your industry',a:['block']},
+  {id:'i2',v:ATT.c2dom,t:'Domain',src:'Commercial TI',conf:'High',age:'5 days',ctx:'Typosquat C2 domain for a macro-based loader',a:['block']},
+  {id:'i3',v:ATT.c2,t:'IPv4',src:'Commercial TI',conf:'High',age:'5 days',ctx:'Resolution of the C2 domain above; dedicated VPS',a:['block']},
+  {id:'i4',v:DOC_HASH,t:'SHA-256',src:'CISA AIS',conf:'High',age:'3 days',ctx:'Invoice-themed .docm loader document',a:['block']},
+  {id:'i5',v:'8.8.8.8',t:'IPv4',src:'Paste site',conf:'Low',age:'unknown',ctx:'Listed as "malicious DNS server"',a:['ignore']},
+  {id:'i6',v:EMPTY_HASH,t:'SHA-256',src:'Paste site',conf:'Low',age:'unknown',ctx:'Listed as "dropper"',a:['ignore']},
+  {id:'i7',v:'192.0.2.200',t:'IPv4',src:'abuse.ch',conf:'Medium',age:'14 months',ctx:'Shared-hosting IP that served malware last year',a:['alert','ignore']},
+  {id:'i8',v:WS_COMP.ip,t:'IPv4',src:'Paste site',conf:'Low',age:'unknown',ctx:'Listed as "botnet node"',a:['ignore']}
+];
+const IOC_WHY={i1:'Fresh, high-confidence, sector-relevant, matches your VPN exposure → block at the perimeter.',i2:'High-confidence C2 domain → block in DNS/proxy and alert on lookups.',i3:'Dedicated C2 IP (not shared hosting) → block and alert.',i4:'Known-bad document hash → block in EDR and email gateway.',i5:'8.8.8.8 is Google Public DNS. Blocking it would break resolution for anything using it — classic poisoned/low-quality feed entry.',i6:'That is the SHA-256 of an EMPTY file. It matches every zero-byte file and is meaningless as an IOC.',i7:'Old indicator on shared hosting: blocking risks collateral damage. Alert-only (or let it expire).',i8:'10.20.5.142 is a private (RFC 1918) address — your own workstation. External feeds must never drive blocks on internal ranges; investigate internally instead.'};
+const PB_BLOCKS={
+  trigger:{n:'Trigger: "VPN brute force → successful login" alert',c:'trigger'},
+  ticket:{n:'Create incident ticket (auto-populate alert fields)',c:'case'},
+  enrich_ip:{n:'Enrich source IP (TI reputation, geo, ASN)',c:'enrich'},
+  enrich_user:{n:'Enrich user (AD groups, privileged?, manager, recent sign-ins)',c:'enrich'},
+  decision:{n:'Decision: IP malicious OR impossible travel?',c:'logic'},
+  approval:{n:'Human approval (on-call analyst; 15-min timeout → escalate)',c:'logic'},
+  block_ip:{n:'Block source IP on FW01 (dynamic block list)',c:'contain'},
+  kill_vpn:{n:'Terminate user\'s active VPN sessions',c:'contain'},
+  disable_acct:{n:'Disable AD account + revoke M365 sessions',c:'contain'},
+  isolate:{n:'Network-isolate host via EDR',c:'contain'},
+  notify:{n:'Notify SOC channel + update ticket',c:'notify'},
+  close_fp:{n:'Close as benign with enrichment notes',c:'case'},
+  purge_mail:{n:'Purge email from all mailboxes',c:'contain'}
+};
+const ROLES=[{id:'ic',n:'Incident Commander',ok:['soc','ciso']},{id:'tech',n:'Technical Lead',ok:['eng']},{id:'comms',n:'Communications Lead',ok:['comms']},{id:'legal',n:'Legal / Regulatory Compliance',ok:['legal']},{id:'ot',n:'OT Operations Liaison',ok:['otops']}];
+const PEOPLE=[['','— assign —'],['soc','SOC Manager (you)'],['ciso','CISO'],['eng','Senior Security Engineer'],['comms','Corporate Communications'],['legal','Legal & Compliance'],['otops','OT Operations Manager'],['help','Help Desk Lead']];
+const SEVS=[
+  {id:'a',s:'A user reports a phishing email; nobody clicked, and it was purged.',ok:'SEV4'},
+  {id:'b',s:'Commodity malware on one workstation, blocked & contained by EDR, no lateral movement.',ok:'SEV3'},
+  {id:'c',s:'An unauthorized OT-network access attempt was detected and blocked at the IT/OT boundary.',ok:'SEV2'},
+  {id:'d',s:'A Domain Admin account is compromised and the attacker is active in the network.',ok:'SEV1'},
+  {id:'e',s:'Ransomware is encrypting file-server shares.',ok:'SEV1'}
+];
+const TT=[
+  {t:'10:12',s:'Three alerts fire within 20 minutes: VPN brute force → successful login for <b>jdoe</b>, encoded PowerShell on <b>WS-0142</b>, and <b>svc_backup2</b> added to Domain Admins. What do you do first?',
+   o:[['Declare a SEV1 incident, open an incident bridge, assign Incident Commander & Technical Lead, start a timeline',3,'Correct — these alerts together indicate an active, privileged compromise. Structure first, then act fast.'],['Re-image WS-0142 right away',0,'Destroys evidence and ignores the domain-level compromise.'],['Email all staff about phishing',0,'Premature, and the attacker may be reading mail via a compromised mailbox.'],['Work each alert as a separate ticket',1,'Better than nothing, but you lose correlation and speed — these are one incident.']]},
+  {t:'10:25',s:'Containment. The attacker holds Domain Admin rights. Which action set is best?',
+   o:[['EDR network-contain WS-0142; disable jdoe & svc_backup2; kill jdoe\'s VPN/M365 sessions; block attacker IPs/domain',3,'Correct — coordinated containment cuts all known footholds at once so the attacker cannot pivot.'],['Power off both domain controllers',0,'Causes a company-wide outage and destroys volatile evidence.'],['Reset only jdoe\'s password',1,'Leaves svc_backup2, active sessions and the C2 implant in place.'],['Keep watching to learn more, take no action',0,'Not acceptable with an active Domain Admin compromise.']]},
+  {t:'10:40',s:'Evidence. Before any rebuild, what should happen?',
+   o:[['Collect memory & a triage package from WS-0142; preserve SIEM/EDR/VPN/M365 logs; hash evidence and keep chain of custody',3,'Correct — preserved, verifiable evidence supports scoping, legal needs and lessons learned.'],['Rely on SIEM logs only',1,'SIEM data helps, but you lose memory-resident artifacts and host details.'],['Copy files to a USB stick with no documentation',0,'Breaks chain of custody and may spread malware.'],['Skip it — speed matters more',0,'You will not be able to scope the incident confidently.']]},
+  {t:'11:30',s:'Scoping & eradication. The attacker had Domain Admin. What is required?',
+   o:[['Hunt for persistence (new accounts, GPOs, scheduled tasks, services), check rhel-app-07 and mailbox rules, reset privileged credentials, and reset the krbtgt password twice per Microsoft guidance',3,'Correct — DA compromise requires an AD-wide persistence hunt and Kerberos (krbtgt) credential reset.'],['Delete svc_backup2 and consider it done',0,'Ignores other persistence and stolen credentials.'],['Rebuild the entire forest immediately before scoping',1,'May eventually be needed, but scoping must drive that decision.'],['Reset every user password and nothing else',1,'Does not remove persistence or invalidate Kerberos tickets.']]},
+  {t:'12:00',s:'Communications & regulatory. What is the right approach?',
+   o:[['Engage Legal/Compliance early to assess reporting obligations (for example, breach-notification laws and industry rules); use out-of-band communications',3,'Correct — regulatory clocks can start at determination, and the attacker may have access to normal email/chat.'],['Post an update in the company-wide Teams channel',0,'The attacker may be able to read it; uncontrolled disclosure.'],['Tell Legal once the incident is closed',0,'Regulatory reporting deadlines may be missed.'],['Notify only the CISO',1,'Necessary but not sufficient.']]},
+  {t:'12:30',s:'OT Operations asks whether to disconnect the IT/OT link because jdoe has OT jump-host access.',
+   o:[['Coordinate with OT Operations: review IT/OT boundary and jump-host logs, then make segmentation changes under OT operating procedures with operations approval',3,'Correct — OT changes must be coordinated with operations to avoid unsafe or unintended process impacts.'],['Have IT pull the cable immediately without telling operations',1,'Might be justified in extremis, but uncoordinated changes can disrupt operations and visibility.'],['Ignore OT — it is a separate network',0,'Shared credentials and jump hosts make it in scope.'],['Push EDR prevention policy to OT workstations right now',0,'Untested blocking on control-system hosts can impact operations.']]},
+  {t:'+10 days',s:'The incident is closed. What next?',
+   o:[['Blameless lessons-learned; update detections, playbooks and the IR plan; track actions with owners and dates',3,'Correct — this is how the SOC improves after every incident.'],['Close the ticket and move on',0,'The same gaps will be exploited again.'],['Discipline the user who opened the attachment',0,'Blame discourages reporting. Fix controls and training instead.'],['Write a report only for auditors',1,'Compliance matters, but improvement actions are the point.']]}
+];
+const TT_MAX = TT.length*3, TT_PASS = 15;
+
+/* ---------- Task checks ---------- */
+let RC = {};
+function ruleEval(spl){if(!RC[spl])RC[spl]=evalRule(spl);return RC[spl];}
+function covers(tag){const o=OBJ[tag];return S.rules.some(r=>{const e=ruleEval(r.spl);return !e.err&&e.tags.has(tag)&&e.fp<=2&&o.mitre.includes(r.mitre);});}
+function quizDone(ids){return ids.every(i=>S.quiz[i]===QUIZ[i].a);}
+function edrOk(id){const g=EDRG.find(x=>x.id===id),s=S.edr.groups[id]||{};return g.cov.includes(s.cov)&&g.mode.includes(s.mode);}
+const exclOk=()=>EXCL.every(x=>S.edr.excl[x.id]===x.a);
+const feedsOk=()=>{const sel=FEEDS.filter(f=>S.ti.feeds[f.id]);return S.ti.feeds.eisac&&sel.filter(f=>f.good).length>=3&&!sel.some(f=>!f.good);};
+const triageOk=()=>IOCS.every(i=>i.a.includes(S.ti.ioc[i.id]));
+function pbCheck(){const p=S.pb,ix=k=>p.indexOf(k),has=k=>p.includes(k),r=[];
+  r.push([p[0]==='trigger','Playbook starts with the trigger']);
+  r.push([has('ticket')&&ix('ticket')<(has('decision')?ix('decision'):99),'A ticket is created early (before decisions) so every run is tracked']);
+  r.push([has('enrich_ip')&&has('decision')&&ix('enrich_ip')<ix('decision'),'IP enrichment happens before the decision that depends on it']);
+  r.push([has('enrich_user')&&(!has('disable_acct')||ix('enrich_user')<ix('disable_acct')),'User context (privileged? manager?) is gathered before acting on the account']);
+  const cont=['block_ip','kill_vpn','disable_acct'].filter(has);
+  r.push([has('decision')&&cont.length>0&&cont.every(k=>ix(k)>ix('decision')),'All containment actions sit after the decision (no blind blocking of benign alerts)']);
+  r.push([has('block_ip')&&(has('kill_vpn')||has('disable_acct')),'Containment covers both the source IP and the user session/account']);
+  r.push([has('disable_acct')&&has('approval')&&ix('approval')<ix('disable_acct'),'Disabling an account requires human approval first']);
+  r.push([has('notify'),'SOC is notified and the ticket updated']);
+  r.push([!has('close_fp')||(has('decision')&&ix('close_fp')>ix('decision')),'Benign closure (if used) only happens after the decision']);
+  const warn=[];if(has('isolate'))warn.push('"Isolate host" does not apply: this alert is about an external VPN client, not a managed endpoint.');if(has('purge_mail'))warn.push('"Purge email" does not apply to a VPN brute-force alert.');
+  if(new Set(p).size!==p.length)warn.push('Duplicate steps detected.');
+  return {r,warn,ok:r.every(x=>x[0])&&!warn.length};}
+const rolesOk=()=>ROLES.every(x=>x.ok.includes(S.ir.roles[x.id]));
+const sevOk=()=>SEVS.every(x=>S.ir.sev[x.id]===x.ok);
+const TASKS=[
+  {id:'p0_quiz',ph:'overview',n:'Baseline assessment',c:()=>quizDone(['q0a','q0b','q0c'])},
+  {id:'p1_onboard',ph:'p1',n:'Onboard all critical & high sources correctly',c:()=>REQUIRED_ASSETS.every(id=>onbStatus(id).st==='ok')},
+  {id:'p1_conf',ph:'p1',n:'Write forwarder inputs.conf',c:()=>!!S.tasks.p1_conf},
+  {id:'p1_verify',ph:'p1',n:'Verify data in the SIEM',c:()=>!!S.tasks.p1_verify},
+  {id:'p1_quiz',ph:'p1',n:'Log-collection knowledge check',c:()=>quizDone(['q1a','q1b'])},
+  {id:'p2_spray',ph:'p2',n:'Detect password spraying',c:()=>covers('spray')},
+  {id:'p2_vpn',ph:'p2',n:'Detect VPN brute force',c:()=>covers('vpn_bf')},
+  {id:'p2_admin',ph:'p2',n:'Detect privileged group changes',c:()=>covers('admin_add')},
+  {id:'p2_o365',ph:'p2',n:'Detect mailbox forwarding rules',c:()=>covers('o365_rule')},
+  {id:'p3_deploy',ph:'p3',n:'Deploy EDR with the right policy per group',c:()=>EDRG.every(g=>edrOk(g.id))},
+  {id:'p3_roll',ph:'p3',n:'Choose a rollout strategy',c:()=>quizDone(['q3r'])},
+  {id:'p3_excl',ph:'p3',n:'Review exclusion requests',c:exclOk},
+  {id:'p3_encps',ph:'p3',n:'Detect encoded PowerShell',c:()=>covers('enc_ps')},
+  {id:'p3_inv',ph:'p3',n:'Investigate the EDR alert',c:()=>quizDone(['q3a','q3b','q3c'])},
+  {id:'p4_feeds',ph:'p4',n:'Select trustworthy feeds',c:feedsOk},
+  {id:'p4_triage',ph:'p4',n:'Triage incoming IOCs',c:triageOk},
+  {id:'p4_hunt',ph:'p4',n:'Run an IOC retro-hunt & identify the host',c:()=>S.ti.hunted&&quizDone(['q4a'])},
+  {id:'p4_quiz',ph:'p4',n:'Pyramid of Pain check',c:()=>quizDone(['q4b'])},
+  {id:'p5_build',ph:'p5',n:'Build a safe brute-force response playbook',c:()=>pbCheck().ok},
+  {id:'p5_sim',ph:'p5',n:'Simulate the playbook on test alerts',c:()=>S.pbRan&&pbCheck().ok},
+  {id:'p5_quiz',ph:'p5',n:'Automation guardrails check',c:()=>quizDone(['q5a','q5b'])},
+  {id:'p6_roles',ph:'p6',n:'Assign IR roles',c:rolesOk},
+  {id:'p6_sev',ph:'p6',n:'Build the severity matrix',c:sevOk},
+  {id:'p6_tt',ph:'p6',n:'Run the tabletop (≥ '+TT_PASS+'/'+TT_MAX+')',c:()=>S.ir.done&&S.ir.score>=TT_PASS},
+  {id:'cap_run',ph:'cap',n:'Run Attack Day',c:()=>!!S.cap}
+];
+const DOMAINS=[['p1','Visibility'],['p2','Detection'],['p3','Endpoint'],['p4','Threat Intel'],['p5','Automation'],['p6','Response']];
+function phaseProg(ph){const t=TASKS.filter(x=>x.ph===ph);return {done:t.filter(x=>x.c()).length,total:t.length};}
+
+/* ============================================================
+   Part 4: UI rendering
+   ============================================================ */
+const PHASES=[['overview','🏢','Mission Briefing'],['p1','📥','1 · Log Collection'],['p2','🚨','2 · SIEM Detections'],['p3','💻','3 · Endpoint Monitoring'],['p4','🌐','4 · Threat Intelligence'],['p5','🤖','5 · SOAR Automation'],['p6','🧯','6 · Incident Response'],['cap','🎯','Capstone · Attack Day'],['sep'],['search','🔎','SIEM Search'],['ref','📚','Reference']];
+function toast(msg,cls){const d=document.createElement('div');d.className=cls||'';d.innerHTML=msg;$id('toast').appendChild(d);setTimeout(()=>d.remove(),4800);}
+function $id(i){return document.getElementById(i);}
+const pill=(ok,a,b)=>ok?`<span class="pill ok">✔ ${a||'Complete'}</span>`:`<span class="pill">${b||'Open'}</span>`;
+function taskCard(id,title,body){const t=TASKS.find(x=>x.id===id);const ok=t?t.c():false;
+  return `<div class="card task ${ok?'done':''}"><div class="task-h"><h3>${title}</h3>${t?pill(ok):''}</div>${body}</div>`;}
+function quizHTML(id){const q=QUIZ[id],sel=S.quiz[id];let h=`<div class="quiz"><div class="q">${esc(q.q)}</div>`;
+  q.o.forEach((o,i)=>{let c='';if(sel===i)c=i===q.a?'sel-ok':'sel-bad';h+=`<button type="button" class="opt ${c}" data-act="quiz" data-q="${id}" data-o="${i}">${String.fromCharCode(65+i)}. ${esc(o)}</button>`;});
+  if(sel!=null)h+=sel===q.a?`<div class="good">✔ Correct. ${esc(q.why)}</div>`:`<div class="warnbox">✗ Not quite — try again. Think about what a SOC actually needs here.</div>`;
+  return h+'</div>';}
+function sel(attrs,opts,cur){return `<select ${attrs}>`+opts.map(([v,l])=>`<option value="${esc(v)}" ${String(cur||'')===String(v)?'selected':''}>${esc(l)}</option>`).join('')+'</select>';}
+const goBtn=(v,l)=>`<button type="button" class="btn sm" data-act="go" data-v="${v}">${l}</button>`;
+
+/* ---------- Search results ---------- */
+function labelOf(evs){return evs.some(e=>e._mal)?'<span class="pill bad">attack activity</span>':'<span class="pill">likely benign</span>';}
+function resultHTML(res,label){
+  if(res.err)return `<div class="err">⚠ ${esc(res.err)}</div>`;
+  let h=(res.notes||[]).map(n=>`<div class="note">${n}</div>`).join('');
+  if(res.type==='events'){const ev=res.events;h+=`<div class="small muted" style="margin:6px 0">${ev.length} event(s)${ev.length>60?' — showing newest 60':''}</div>`;
+    h+='<div class="tbl" style="max-height:420px">'+ev.slice(0,60).map(e=>`<div class="ev ${label&&e._mal?'tp':''}"><div class="meta">${esc(e._time)} · host=${esc(e.host)} · index=${esc(e.index)} · sourcetype=${esc(e.sourcetype)} ${label?labelOf([e]):''}</div>${esc(e._raw)}</div>`).join('')+'</div>';
+    if(!ev.length)h+='<div class="muted small">No matching events.</div>';return h;}
+  const rows=res.rows,cols=res.cols&&res.cols.length?res.cols:fieldsOf(rows);
+  h+=`<div class="small muted" style="margin:6px 0">${rows.length} result row(s)${rows.length>100?' — showing first 100':''}</div>`;
+  if(!rows.length)return h+'<div class="muted small">No results.</div>';
+  h+='<div class="tbl"><table><thead><tr>'+cols.map(c=>`<th>${esc(c)}</th>`).join('')+(label?'<th>Assessment</th>':'')+'</tr></thead><tbody>';
+  rows.slice(0,100).forEach(r=>{h+='<tr>'+cols.map(c=>{const v=getF(r,c);return `<td class="mono">${esc(v===undefined?'':v)}</td>`;}).join('')+(label?`<td>${labelOf(r._ev||[])}</td>`:'')+'</tr>';});
+  return h+'</tbody></table></div>';}
+function searchBox(q){return `<div class="search"><input type="text" id="sq" aria-label="SPL search" data-inp="lastQ" value="${esc(q)}" spellcheck="false"><button type="button" class="btn pri" data-act="s-run">Search</button></div><div id="s-out" class="out"></div>`;}
+
+/* ---------- Detection builder ---------- */
+function builderHTML(tags){
+  const d=S.draft;let h=`<div class="card task"><h3>🧪 Detection rule builder</h3>
+  <p class="muted small">Write the rule as SPL. <b>Test</b> runs it over the last 24h; results are labeled so you can tune out false positives. A rule satisfies an objective when it hits the attack activity, has ≤ 2 false-positive results, and is mapped to the right ATT&amp;CK technique.</p>
+  <div class="grid2"><label>Rule name<br><input type="text" data-inp="name" value="${esc(d.name)}" style="width:100%" placeholder="e.g. AUTH - Password spray from single source"></label>
+  <div class="row"><label>Severity<br>${sel('data-chg="dsev"',[['Critical','Critical'],['High','High'],['Medium','Medium'],['Low','Low']],d.sev)}</label>
+  <label style="flex:1">MITRE ATT&amp;CK<br>${sel('data-chg="dmitre" style="width:100%"',MITRE_OPTS,d.mitre)}</label></div></div>
+  <label>SPL<br><textarea id="rb-spl" rows="3" data-inp="spl" spellcheck="false" placeholder="index=... | stats ... | where ...">${esc(d.spl)}</textarea></label>
+  <div class="row" style="margin-top:8px"><button type="button" class="btn" data-act="rb-test">▶ Test rule</button><button type="button" class="btn pri" data-act="rb-save">💾 Save as scheduled detection</button><span class="small muted">Scheduled every 5 min (simulated)</span></div>
+  <div id="rb-out" class="out"></div></div>`;
+  h+=`<div class="card"><h3>🎯 Detection objectives</h3>`;
+  tags.forEach(t=>{const o=OBJ[t],ok=covers(t);h+=`<div style="border-bottom:1px solid var(--line);padding:8px 0"><div class="task-h"><b>${esc(o.title)}</b>${ok?'<span class="pill ok">✔ Covered</span>':o.bonus?'<span class="pill info">Bonus</span>':'<span class="pill">Not covered</span>'}</div>
+    <div class="small muted">${esc(o.desc)}</div><details><summary>💡 Hint</summary><p class="small">${o.tip}</p><details><summary>Show a working solution</summary><pre>${esc(o.hint)}</pre><div class="small">ATT&amp;CK: <code>${o.mitre[0]}</code></div></details></details></div>`;});
+  h+='</div>';
+  h+=`<div class="card"><h3>📋 Saved detections (${S.rules.length})</h3>`;
+  if(!S.rules.length)h+='<p class="muted small">No detections saved yet.</p>';
+  else{h+='<div class="tbl"><table><thead><tr><th>Name</th><th>Sev</th><th>ATT&amp;CK</th><th>SPL</th><th>Results</th><th></th></tr></thead><tbody>';
+    S.rules.forEach((r,i)=>{const e=ruleEval(r.spl);const objs=Object.keys(OBJ).filter(t=>e.tags&&e.tags.has(t));
+      h+=`<tr><td>${esc(r.name)}</td><td>${esc(r.sev)}</td><td class="mono">${esc(r.mitre||'—')}</td><td class="mono small">${esc(r.spl)}</td><td class="small">${e.err?'<span class="pill bad">error</span>':`${e.tp} TP · ${e.fp} FP${e.fp>2?' <span class="pill warn">noisy</span>':''}<br>${objs.map(t=>`<span class="pill ${covers(t)?'ok':'warn'}">${esc(OBJ[t].title.replace('(Bonus) ',''))}</span>`).join(' ')}`}</td>
+      <td><button type="button" class="btn sm ghost" data-act="rule-load" data-i="${i}">Edit</button> <button type="button" class="btn sm danger" data-act="rule-del" data-i="${i}">✕</button></td></tr>`;});
+    h+='</tbody></table></div>';}
+  return h+'</div>';}
+
+/* ---------- Views ---------- */
+const V={};
+V.overview=()=>{
+  let h=`<h2>🏢 Mission Briefing</h2>
+  <div class="card brief"><p><b>Welcome, SOC Lead.</b> You have just joined <b>Meridian Industries</b> (fictional): a regional manufacturer with ~1,200 employees, 250 Windows workstations, 12 Windows servers, 2 domain controllers, 40 RHEL servers, a DMZ web server, a Palo Alto firewall, a remote-access VPN, Microsoft 365, and a small OT environment with two engineering workstations.</p>
+  <p>Today the security program is almost empty: logs stay on devices, workstations run legacy antivirus, there is a SIEM license but no content, no threat intelligence, no automation and no incident response plan.</p>
+  <p>Leadership has given you <b>30 days</b>. Work through the six phases to build the SOC. On <b>Day 30</b> the Capstone replays a realistic multi-stage intrusion against <i>whatever you actually built</i> — every stage is detected, prevented, or missed based on your configuration.</p>
+  <p class="small muted">About the data: each source holds a buffered 24 hours of synthetic logs (2026-12-14) that is ingested the moment you onboard it correctly. Hidden in that data is real (simulated) attack activity.</p></div>
+  <h3>📈 SOC maturity</h3><div class="card">`;
+  DOMAINS.forEach(([p,n])=>{const g=phaseProg(p),v=Math.round(100*g.done/g.total);h+=`<div class="mbar"><span class="l">${n}</span><div class="bar"><span style="width:${v}%"></span></div><span class="v">${v}%</span></div>`;});
+  h+=`</div><h3>🗺️ Asset inventory & current visibility</h3><div class="tbl"><table><thead><tr><th>Asset</th><th>Role</th><th>Priority</th><th>SIEM visibility</th></tr></thead><tbody>`;
+  ASSETS.forEach(a=>{const s=onbStatus(a.id).st;h+=`<tr><td>${esc(a.name)}</td><td>${esc(a.type)}</td><td>${a.pri}</td><td>${s==='ok'?'<span class="pill ok">Collecting</span>':s==='none'?'<span class="pill bad">None</span>':'<span class="pill warn">Misconfigured</span>'}</td></tr>`;});
+  const ws=S.edr.groups.ws&&S.edr.groups.ws.cov==='edr';
+  h+=`<tr><td>Workstations (250)</td><td>Endpoints</td><td>Critical</td><td>${ws?'<span class="pill ok">EDR telemetry</span>':'<span class="pill bad">Legacy AV only</span>'}</td></tr></tbody></table></div>
+  <h3>🧭 How the lab works</h3><div class="grid3">
+   <div class="kpi"><div class="k">Phases 1–6</div><div>Build capabilities in order: visibility → detection → endpoint → intel → automation → response.</div></div>
+   <div class="kpi"><div class="k">Real feedback</div><div>Rules run against the synthetic data. Misconfigurations behave like the real thing (wrong index = missed alerts).</div></div>
+   <div class="kpi"><div class="k">Capstone</div><div>Attack Day scores what you built: prevented, detected, contained — or missed.</div></div></div>`;
+  h+=taskCard('p0_quiz','Baseline assessment',quizHTML('q0a')+quizHTML('q0b')+quizHTML('q0c'));
+  return h+`<div class="row">${goBtn('p1','Start Phase 1 → Log Collection')}</div>`;};
+
+V.p1=()=>{
+  let h=`<h2>📥 Phase 1 · Log Collection</h2><div class="card brief"><p>Days 1–5. A SOC can only detect what it can see. Onboard the high-value sources using the right <b>collection method</b> and a sensible <b>index</b> (indexes control retention and access). Some choices look plausible but will not work — the status column tells you what really happens.</p></div>`;
+  let t=`<div class="tbl" style="max-height:none"><table><thead><tr><th>Source</th><th>Data</th><th>Priority</th><th>Collection method</th><th>Destination index</th><th>Status</th></tr></thead><tbody>`;
+  ASSETS.forEach(a=>{const o=S.onb[a.id]||{},s=onbStatus(a.id);
+    let st=s.st==='ok'?`<span class="pill ok">✔ Collecting · ${evCount(a.id)} events/24h</span>`+(a.pri==='Low'?'<div class="small hl">Low value — consider whether it is worth the license cost.</div>':''):s.st==='none'?'<span class="pill">Not onboarded</span>':s.st==='badmethod'?`<span class="pill bad">✗ No data</span><div class="small">${esc(s.msg)}</div>`:`<span class="pill warn">⚠ Wrong index</span><div class="small">${esc(s.msg)}</div>`;
+    t+=`<tr><td><b>${esc(a.name)}</b><div class="small muted">${esc(a.type)}</div></td><td class="small">${esc(a.data)}</td><td>${a.pri}</td>
+    <td>${sel(`data-chg="onb" data-id="${a.id}" data-k="method" aria-label="Method for ${esc(a.name)}"`,[['','— choose —']].concat(Object.entries(METHODS).map(([k,v])=>[k,v.n])),o.method)}</td>
+    <td>${sel(`data-chg="onb" data-id="${a.id}" data-k="index" aria-label="Index for ${esc(a.name)}"`,[['','— choose —']].concat(INDEXES.map(i=>[i,i])),o.index)}</td><td style="min-width:200px">${st}</td></tr>`;});
+  t+='</tbody></table></div><details><summary>💡 Hint</summary><p class="small">Agents (UF) go on servers you control. Appliances (firewall, VPN, DNS) send <b>syslog</b> to a collector. SaaS (Microsoft 365) is pulled through an <b>API add-on</b>. Choose indexes by data domain: Windows → <code>wineventlog</code>, Linux auth → <code>linux</code>, Apache → <code>web</code>, network devices → <code>network</code>, M365 → <code>o365</code>. Avoid <code>main</code>.</p></details>';
+  h+=taskCard('p1_onboard','Task 1 — Onboard log sources',t);
+  const conf=S.conf||`# inputs.conf — pushed by the deployment server to Universal Forwarders
+# Add TWO stanzas:
+#   1) RHEL auth log  /var/log/secure   -> index linux, sourcetype linux_secure
+#   2) DC Security event log channel    -> index wineventlog
+#
+# Syntax reminder:
+#   [monitor://<absolute path>]      [WinEventLog://<channel>]
+#   index = <index>                  index = <index>
+#   sourcetype = <sourcetype>        disabled = 0
+#   disabled = 0
+
+`;
+  h+=taskCard('p1_conf','Task 2 — Write the forwarder configuration',`<p class="small muted">Agent-based sources need an <code>inputs.conf</code>. Write it below and validate (simulated — nothing is deployed).</p>
+   <textarea id="conf" rows="14" data-inp="conf" spellcheck="false">${esc(conf)}</textarea>
+   <div class="row" style="margin-top:8px"><button type="button" class="btn pri" data-act="conf-check">✔ Validate inputs.conf</button></div><div id="conf-out" class="out"></div>
+   <details><summary>Show a working solution</summary><pre>[monitor:///var/log/secure]
+index = linux
+sourcetype = linux_secure
+disabled = 0
+
+[WinEventLog://Security]
+index = wineventlog
+disabled = 0</pre><p class="small">Note the three slashes: <code>monitor://</code> + the absolute path <code>/var/log/secure</code>.</p></details>`);
+  h+=taskCard('p1_verify','Task 3 — Verify data is arriving',`<p class="small muted">Run a search that counts events <b>by index</b> and confirms data in <code>wineventlog</code>, <code>linux</code>, <code>web</code>, <code>network</code> and <code>o365</code>.</p>${searchBox(S.lastQ)}`);
+  h+=taskCard('p1_quiz','Task 4 — Knowledge check',quizHTML('q1a')+quizHTML('q1b'));
+  return h+`<div class="row">${goBtn('p2','Next → Phase 2 · SIEM Detections')}</div>`;};
+
+function checkConf(txt){const st={};let cur=null;
+  txt.split('\n').forEach(l=>{l=l.trim();if(!l||l[0]==='#')return;const m=l.match(/^\[(.+)\]$/);if(m){cur=m[1].trim();st[cur]=st[cur]||{};return;}const kv=l.match(/^([\w.]+)\s*=\s*(.*)$/);if(kv&&cur)st[cur][kv[1].toLowerCase()]=kv[2].trim();});
+  const find=re=>Object.keys(st).find(k=>re.test(k));const lin=find(/^monitor:\/\/\/var\/log\/secure$/),win=find(/^WinEventLog:\/\/Security$/i);const r=[];
+  const lb=Object.keys(st).find(k=>/^monitor:\/\/var\/log\/secure/.test(k));
+  r.push([!!lin,lin?'Stanza [monitor:///var/log/secure] found':(lb?'Path must be absolute: use monitor:/// (three slashes) + /var/log/secure':'Missing stanza [monitor:///var/log/secure]')]);
+  if(lin){r.push([st[lin].index==='linux','Linux stanza sends to index = linux'+(st[lin].index?` (found "${st[lin].index}")`:'')]);r.push([st[lin].sourcetype==='linux_secure','Linux stanza sets sourcetype = linux_secure']);}
+  r.push([!!win,win?'Stanza [WinEventLog://Security] found':'Missing stanza [WinEventLog://Security]']);
+  if(win)r.push([st[win].index==='wineventlog','Windows stanza sends to index = wineventlog'+(st[win].index?` (found "${st[win].index}")`:'')]);
+  const dis=Object.keys(st).filter(k=>/^(1|true)$/i.test(st[k].disabled||''));r.push([!dis.length,dis.length?'Stanza(s) disabled: '+dis.join(', '):'No stanza is disabled']);
+  const mainU=Object.keys(st).filter(k=>st[k].index==='main');if(mainU.length)r.push([false,'Avoid index = main ('+mainU.join(', ')+')']);
+  return r;}
+
+V.p2=()=>`<h2>🚨 Phase 2 · SIEM Detections</h2><div class="card brief"><p>Days 6–12. Data is flowing — now turn it into <b>high-fidelity alerts</b>. Look at the data first (use <b>🔎 SIEM Search</b>), understand what “normal” looks like, then write detections that catch the attack without burying analysts in false positives. Map each rule to MITRE ATT&amp;CK so you can measure coverage.</p>
+  ${phaseProg('p1').done<2?'<div class="warnbox">⚠ Few sources are onboarded yet. Rules can only find what the SIEM can see — finish Phase 1 first.</div>':''}</div>`+builderHTML(['spray','vpn_bf','admin_add','o365_rule','ssh_bf','sqli'])+`<div class="row">${goBtn('p3','Next → Phase 3 · Endpoint Monitoring')}</div>`;
+
+V.p3=()=>{const wsOn=S.edr.groups.ws&&S.edr.groups.ws.cov==='edr';
+  let h=`<h2>💻 Phase 3 · Endpoint Monitoring</h2><div class="card brief"><p>Days 13–17. Network and identity logs cannot see what runs <i>on</i> a host. Deploy EDR with the right policy for each group, keep attackers from hiding behind bad exclusions, and use the new process telemetry (<code>index=edr</code>).</p></div>`;
+  let t='<div class="tbl" style="max-height:none"><table><thead><tr><th>Group</th><th>Hosts</th><th>Coverage</th><th>Policy mode</th><th>Assessment</th></tr></thead><tbody>';
+  EDRG.forEach(g=>{const s=S.edr.groups[g.id]||{};const done=s.cov&&s.mode;const ok=edrOk(g.id);
+    t+=`<tr><td><b>${g.name}</b></td><td>${g.count}</td><td>${sel(`data-chg="edr" data-id="${g.id}" data-k="cov" aria-label="Coverage ${g.name}"`,[['','— choose —'],['none','None'],['av','Legacy AV only'],['edr','EDR sensor']],s.cov)}</td>
+    <td>${sel(`data-chg="edr" data-id="${g.id}" data-k="mode" aria-label="Mode ${g.name}"`,[['','— choose —'],['detect','Detect-only (alert)'],['prevent','Prevent (block/quarantine)']],s.mode)}</td>
+    <td class="small">${!done?'<span class="pill">Pending</span>':ok?`<span class="pill ok">✔ Good</span><div>${esc(g.why)}</div>`:`<span class="pill warn">Reconsider</span><div>${s.cov!=='edr'?'Legacy AV / no agent gives no process telemetry or response capability.':g.id==='ot'?'Prevention on OT engineering workstations risks blocking control-system software. Coordinate with OT Operations and use vendor-validated, detect-only policy.':'Prevention is expected here once piloted — this group is a prime target.'}</div>`}</td></tr>`;});
+  t+='</tbody></table></div>';
+  h+=taskCard('p3_deploy','Task 1 — EDR deployment plan',t);
+  h+=taskCard('p3_roll','Task 2 — Rollout strategy',quizHTML('q3r'));
+  let x='<p class="small muted">Application teams have requested these EDR exclusions. Approve or deny each.</p><div class="tbl" style="max-height:none"><table><thead><tr><th>Requested exclusion</th><th>Requested by / reason</th><th>Decision</th></tr></thead><tbody>';
+  EXCL.forEach(e=>{const d=S.edr.excl[e.id];x+=`<tr><td class="mono small">${esc(e.p)}</td><td class="small">${esc(e.req)}</td><td style="min-width:240px"><button type="button" class="btn sm ${d==='approve'?'pri':''}" data-act="excl" data-id="${e.id}" data-v="approve">Approve</button> <button type="button" class="btn sm ${d==='deny'?'danger':''}" data-act="excl" data-id="${e.id}" data-v="deny">Deny</button>
+    ${d?`<div class="small" style="margin-top:4px">${d===e.a?'<span class="pill ok">✔</span>':'<span class="pill bad">✗ reconsider</span>'} ${d===e.a?esc(e.why):''}</div>`:''}</td></tr>`;});
+  h+=taskCard('p3_excl','Task 3 — Exclusion review',x+'</tbody></table></div>');
+  h+=wsOn?builderHTML(['enc_ps']):`<div class="card task"><h3>Task 4 — Detect encoded PowerShell</h3><div class="warnbox">🔒 No endpoint telemetry yet. Deploy the EDR sensor to Windows Workstations in Task 1 to populate <code>index=edr</code>.</div></div>`;
+  h+=taskCard('p3_inv','Task 5 — Investigate the EDR alert on WS-0142',wsOn?`<p class="small muted">EDR process tree for host WS-0142 (user amartin), 2026-12-14 08:09:</p>
+  <div class="tree">explorer.exe<br>└─ OUTLOOK.EXE<br>&nbsp;&nbsp;&nbsp;└─ <span class="sus">WINWORD.EXE /n "…\\Content.Outlook\\X1Q7\\Invoice_Dec.docm"</span>  sha256=${DOC_HASH.slice(0,16)}…<br>
+  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;└─ <span class="bad">powershell.exe -nop -w hidden -enc SQBFAFgAIAAoAE4AZQB3AC0A…</span><br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;└─ <span class="bad">rundll32.exe C:\\Users\\amartin\\AppData\\Roaming\\updsvc.dll,Start</span>  → network: 203.0.113.80:443</div>
+  <p class="small muted">The Base64 decodes (UTF-16LE) to the start of <code>IEX (New-Object …</code> — a download-and-execute cradle. Payload truncated in this simulation.</p>${quizHTML('q3a')+quizHTML('q3b')+quizHTML('q3c')}`:'<div class="warnbox">🔒 Requires EDR on workstations.</div>');
+  return h+`<div class="row">${goBtn('p4','Next → Phase 4 · Threat Intelligence')}</div>`;};
+
+function huntResults(){const iocs=IOCS.filter(i=>['block','alert'].includes(S.ti.ioc[i.id]));const vis=visibleEvents();const out=[];
+  iocs.forEach(i=>{const lv=i.v.toLowerCase();const evs=vis.filter(e=>Object.keys(e).some(k=>k[0]!=='_'&&k!=='index'&&String(e[k]).toLowerCase()===lv));
+    const by={};evs.forEach(e=>{const k=e.index+'|'+e.sourcetype;(by[k]=by[k]||[]).push(e);});
+    Object.entries(by).forEach(([k,es])=>{const [ix,st]=k.split('|');const who=[...new Set(es.map(e=>e.src_ip&&e.src_ip!==i.v?e.src_ip+(e.src_ip===WS_COMP.ip?' (WS-0142)':''):(e.user||e.host)))].slice(0,4).join(', ');
+      out.push({ioc:i.v,dec:S.ti.ioc[i.id],ix,st,n:es.length,who,first:es[0]._time.slice(11),last:es[es.length-1]._time.slice(11)});});});
+  return {iocs:iocs.length,out};}
+V.p4=()=>{let h=`<h2>🌐 Phase 4 · Threat Intelligence</h2><div class="card brief"><p>Days 18–21. Threat intel adds context: who is attacking companies like yours, and with what infrastructure. Garbage in, garbage out — choose trustworthy sources, triage indicators before they drive blocks, then hunt backwards through your data.</p></div>`;
+  let f='<p class="small muted">Select the feeds to integrate into your TI platform.</p>';
+  FEEDS.forEach(x=>{const on=!!S.ti.feeds[x.id];f+=`<label style="display:flex;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)"><input type="checkbox" data-chg="feed" data-id="${x.id}" ${on?'checked':''}><span><b>${esc(x.n)}</b><br><span class="small muted">${esc(x.d)}</span>${on&&!x.good?'<br><span class="pill bad">Untrusted source — remove it</span>':''}</span></label>`;});
+  f+='<details><summary>💡 Hint</summary><p class="small">Include your sector ISAC plus at least two other reputable sources, and no sources of unknown provenance.</p></details>';
+  h+=taskCard('p4_feeds','Task 1 — Choose intelligence sources',f);
+  let t='<div class="tbl" style="max-height:none"><table><thead><tr><th>Indicator</th><th>Type</th><th>Source</th><th>Confidence</th><th>Age</th><th>Context</th><th>Action</th></tr></thead><tbody>';
+  IOCS.forEach(i=>{const d=S.ti.ioc[i.id];t+=`<tr><td class="mono small" style="word-break:break-all;max-width:220px">${esc(i.v)}</td><td>${i.t}</td><td>${esc(i.src)}</td><td>${i.conf}</td><td>${i.age}</td><td class="small">${esc(i.ctx)}</td>
+   <td style="min-width:170px">${sel(`data-chg="ioc" data-id="${i.id}" aria-label="Action for ${esc(i.v)}"`,[['','— decide —'],['block','Block + alert'],['alert','Alert only (watchlist)'],['ignore','Ignore / do not import']],d)}${d?`<div class="small" style="margin-top:4px">${i.a.includes(d)?'<span class="pill ok">✔</span> '+esc(IOC_WHY[i.id]):'<span class="pill bad">✗ reconsider</span>'}</div>`:''}</td></tr>`;});
+  h+=taskCard('p4_triage','Task 2 — Triage incoming indicators',t+'</tbody></table></div>');
+  let r=`<p class="small muted">Retro-hunt sweeps all indexed data for indicators you marked <b>Block</b> or <b>Alert</b>.</p><button type="button" class="btn pri" data-act="hunt">🔍 Run retro-hunt (last 24h)</button>`;
+  if(S.ti.hunted){const hr=huntResults();
+    if(!hr.iocs)r+='<div class="warnbox">No indicators are marked Block/Alert — nothing to hunt for.</div>';
+    else if(!hr.out.length)r+='<div class="warnbox">No hits. Are the firewall and DNS logs onboarded (Phase 1)?</div>';
+    else{r+='<div class="tbl" style="margin-top:8px"><table><thead><tr><th>Indicator</th><th>Index / sourcetype</th><th>Hits</th><th>Internal sources / accounts</th><th>First → last seen</th></tr></thead><tbody>'+hr.out.map(o=>`<tr><td class="mono small" style="word-break:break-all">${esc(o.ioc)}</td><td class="small">${esc(o.ix)} / ${esc(o.st)}</td><td>${o.n}</td><td class="small">${esc(o.who)}</td><td class="mono small">${o.first} → ${o.last}</td></tr>`).join('')+'</tbody></table></div>';
+      if(S.ti.ioc.i8==='block'||S.ti.ioc.i8==='alert')r+='<div class="warnbox">⚠ You imported an internal IP from an untrusted feed — it matches thousands of your own events. Fix Task 2.</div>';
+      r+=quizHTML('q4a');}}
+  h+=taskCard('p4_hunt','Task 3 — Retro-hunt',r);
+  h+=taskCard('p4_quiz','Task 4 — Knowledge check',quizHTML('q4b'));
+  return h+`<div class="row">${goBtn('p5','Next → Phase 5 · SOAR Automation')}</div>`;};
+
+function fmtDur(s){return s<60?s+'s':Math.floor(s/60)+'m '+p2(s%60)+'s';}
+function simulate(){const T={trigger:0,ticket:5,enrich_ip:8,enrich_user:6,decision:1,approval:240,block_ip:10,kill_vpn:6,disable_acct:12,isolate:15,notify:3,close_fp:2,purge_mail:20};
+  const A=[{n:'Alert A — jdoe: 45 failures then success from 203.0.113.45',bad:true,ip:'203.0.113.45 → TI: malicious (Sector ISAC, high)',usr:'jdoe → member of "OT Jump Host Users", privileged'},{n:'Alert B — svc_scanner from 10.10.1.50 (authorized vulnerability scanner)',bad:false,ip:'10.10.1.50 → internal, known scanner, no TI hits',usr:'svc_scanner → service account, non-interactive'}];
+  return A.map(a=>{let t=0,dec=null,lines=[],cont=null;
+    S.pb.forEach((k,i)=>{const b=PB_BLOCKS[k];
+      if(dec===false&&!['close_fp','notify'].includes(k)){lines.push(['skip',`${i+1}. ${b.n} — skipped (benign path)`]);return;}
+      if(dec===true&&k==='close_fp'){lines.push(['skip',`${i+1}. ${b.n} — skipped (malicious path)`]);return;}
+      t+=T[k]||5;let note='';
+      if(k==='enrich_ip')note=a.ip;if(k==='enrich_user')note=a.usr;
+      if(k==='decision'){if(!S.pb.slice(0,i).includes('enrich_ip')){dec=true;note='⚠ no enrichment before decision — defaulted to MALICIOUS';}else{dec=a.bad;note=a.bad?'MALICIOUS path':'BENIGN path';}}
+      if(k==='approval')note='on-call analyst approved (simulated, 4 min)';
+      if(k==='disable_acct'&&!S.pb.slice(0,i).includes('approval'))note='⚠ privileged account disabled with no human approval';
+      if(['block_ip','kill_vpn','disable_acct'].includes(k)&&dec===null)note='⚠ executed before any decision — this would also fire on benign alerts';
+      if(['block_ip','kill_vpn','disable_acct'].includes(k)&&cont===null)cont=t;
+      lines.push(['run',`${i+1}. [+${fmtDur(t)}] ${b.n}${note?' — '+note:''}`]);});
+    return {a,lines,t,cont};});}
+V.p5=()=>{const pc=pbCheck();let h=`<h2>🤖 Phase 5 · SOAR Automation</h2><div class="card brief"><p>Days 22–25. Your VPN brute-force detection fires at 2 a.m. and nobody is on shift. Build a playbook that enriches, decides, contains — and keeps a human in the loop for high-impact actions. Then test it against a malicious alert and a benign one.</p></div>`;
+  let b=`<div class="grid2"><div><h4>Action library</h4><div class="palette">${Object.entries(PB_BLOCKS).map(([k,v])=>`<button type="button" class="btn sm ghost" data-act="pb-add" data-k="${k}">＋ ${esc(v.n)}</button>`).join('')}</div></div>
+  <div><h4>Your playbook: “VPN brute force → success” (${S.pb.length} steps)</h4>${S.pb.length?S.pb.map((k,i)=>`<div class="pb-step c-${PB_BLOCKS[k].c}"><span class="n">${i+1}</span><span class="t">${esc(PB_BLOCKS[k].n)}</span><button type="button" class="btn sm ghost" data-act="pb-up" data-i="${i}" aria-label="Move up">▲</button><button type="button" class="btn sm ghost" data-act="pb-down" data-i="${i}" aria-label="Move down">▼</button><button type="button" class="btn sm danger" data-act="pb-del" data-i="${i}" aria-label="Remove">✕</button></div>`).join(''):'<p class="muted small">Add steps from the library.</p>'}
+  ${S.pb.length?'<button type="button" class="btn sm ghost" data-act="pb-clear">Clear playbook</button>':''}</div></div>
+  <h4>Design review</h4><ul class="chk">${pc.r.map(([ok,m])=>`<li>${ok?'✅':'⬜'} ${esc(m)}</li>`).join('')}</ul>${pc.warn.map(w=>`<div class="warnbox">⚠ ${esc(w)}</div>`).join('')}
+  <details><summary>💡 Hint</summary><p class="small">A good shape: Trigger → Ticket → Enrich IP → Enrich user → Decision → Block IP → Kill VPN sessions → Human approval → Disable account → Notify → Close as benign (benign branch).</p></details>`;
+  h+=taskCard('p5_build','Task 1 — Build the playbook',b);
+  let s=`<button type="button" class="btn pri" data-act="pb-sim" ${S.pb.length?'':'disabled'}>▶ Run simulation on 2 test alerts</button>`;
+  if(S.pbRan&&S.pb.length){simulate().forEach(r=>{s+=`<h4>${esc(r.a.n)}</h4><pre>${r.lines.map(([k,l])=>k==='skip'?'   · '+esc(l):'   ▸ '+esc(l)).join('\n')}</pre><div class="small">${r.a.bad?(r.cont!=null?`<span class="pill ok">Contained in ${fmtDur(r.cont)}</span>`:'<span class="pill bad">Never contained</span>'):(r.cont!=null?'<span class="pill bad">Benign alert triggered containment!</span>':'<span class="pill ok">No disruptive action on benign alert</span>')} · total runtime ${fmtDur(r.t)}</div>`;});
+    if(!pc.ok)s+='<div class="warnbox">The simulation ran, but the design review has open items — fix them and re-run.</div>';}
+  h+=taskCard('p5_sim','Task 2 — Simulate',s);
+  h+=taskCard('p5_quiz','Task 3 — Automation guardrails',quizHTML('q5a')+quizHTML('q5b'));
+  return h+`<div class="row">${goBtn('p6','Next → Phase 6 · Incident Response')}</div>`;};
+
+V.p6=()=>{let h=`<h2>🧯 Phase 6 · Incident Response</h2><div class="card brief"><p>Days 26–29. Tools do not respond to incidents — people with a plan do. Define who does what, how severity is decided, then rehearse with a tabletop based on the activity hidden in your data.</p></div>`;
+  let r='<div class="tbl" style="max-height:none"><table><thead><tr><th>IR role</th><th>Assigned to</th><th></th></tr></thead><tbody>';
+  ROLES.forEach(x=>{const v=S.ir.roles[x.id];r+=`<tr><td><b>${x.n}</b></td><td>${sel(`data-chg="role" data-id="${x.id}" aria-label="${x.n}"`,PEOPLE,v)}</td><td>${v?(x.ok.includes(v)?'<span class="pill ok">✔</span>':'<span class="pill warn">reconsider</span>'):''}</td></tr>`;});
+  h+=taskCard('p6_roles','Task 1 — IR roles & responsibilities',r+'</tbody></table></div><p class="small muted">Tip: OT incidents need an operations liaison; regulatory reporting needs Legal/Compliance at the table early.</p>');
+  let s='<p class="small muted">SEV1 = critical/business-wide · SEV2 = high, potential major impact · SEV3 = moderate, contained · SEV4 = low.</p><div class="tbl" style="max-height:none"><table><thead><tr><th>Scenario</th><th>Severity</th><th></th></tr></thead><tbody>';
+  SEVS.forEach(x=>{const v=S.ir.sev[x.id];s+=`<tr><td>${esc(x.s)}</td><td>${sel(`data-chg="sev" data-id="${x.id}" aria-label="Severity"`,[['','—'],['SEV1','SEV1'],['SEV2','SEV2'],['SEV3','SEV3'],['SEV4','SEV4']],v)}</td><td>${v?(v===x.ok?'<span class="pill ok">✔</span>':'<span class="pill warn">reconsider</span>'):''}</td></tr>`;});
+  h+=taskCard('p6_sev','Task 2 — Severity matrix',s+'</tbody></table></div>');
+  let t='';
+  if(S.ir.done){t+=`<div class="${S.ir.score>=TT_PASS?'good':'warnbox'}">Tabletop complete — score <b>${S.ir.score}/${TT_MAX}</b>. ${S.ir.score>=TT_PASS?'Strong response.':'Review the feedback and try again (need '+TT_PASS+').'}</div><pre>${S.ir.ans.map((a,i)=>`${TT[i].t.padEnd(9)} ${a.p===3?'✔':a.p===1?'~':'✗'} ${TT[i].o[a.o][0]}`).map(esc).join('\n')}</pre><button type="button" class="btn" data-act="tt-restart">↺ Run again</button>`;}
+  else{const st=TT[S.ir.step],pend=S.ir.pend;
+    t+=`<div class="row small muted"><span>Inject ${S.ir.step+1} / ${TT.length}</span><span>· Score so far ${S.ir.score}</span></div><div class="quiz"><div class="q"><span class="pill info">${st.t}</span> ${st.s}</div>`;
+    st.o.forEach((o,i)=>{let c='';if(pend!=null&&pend===i)c=o[1]===3?'sel-ok':'sel-bad';t+=`<button type="button" class="opt ${c}" data-act="tt-opt" data-o="${i}" ${pend!=null?'disabled':''}>${String.fromCharCode(65+i)}. ${esc(o[0])}</button>`;});
+    if(pend!=null){const o=st.o[pend];t+=`<div class="${o[1]===3?'good':'warnbox'}">${o[1]===3?'✔':o[1]===1?'~ Partially right.':'✗'} ${esc(o[2])}</div><button type="button" class="btn pri" data-act="tt-next">${S.ir.step+1<TT.length?'Next inject →':'Finish tabletop'}</button>`;}
+    t+='</div>';}
+  h+=taskCard('p6_tt','Task 3 — Tabletop exercise: “Invoice Day”',t);
+  return h+`<div class="row">${goBtn('cap','Next → Capstone · Attack Day')}</div>`;};
+
+/* ============================================================
+   Part 5: Capstone, search, reference, controller
+   ============================================================ */
+function capEval(){
+  const pbOK=pbCheck().ok,irReady=rolesOk()&&sevOk(),ttGood=S.ir.done&&S.ir.score>=TT_PASS;
+  const g=S.edr.groups.ws||{},wsEdr=g.cov==='edr',wsPrev=wsEdr&&g.mode==='prevent'&&S.edr.excl.e1==='deny'&&S.edr.excl.e3==='deny';
+  const netVis=!!(srcIndex('fw')||srcIndex('dns'));const tiBlock=S.ti.ioc.i2==='block'&&S.ti.ioc.i3==='block';const tiDet=S.ti.hunted&&netVis&&feedsOk()&&['block','alert'].includes(S.ti.ioc.i2);
+  const delayA=(irReady?25:90)-(ttGood?10:0),delayB=pbOK?5:((irReady?40:120)-(ttGood?10:0));
+  const out=[];let stopA=false,contA=1e9,contB=1e9;
+  const P=(t,name,tac,st,note,fix,best)=>out.push({t,name,tac,st,note,fix,best});
+  // Chain A — phishing → workstation
+  if(wsPrev){P(489,'Macro document spawns encoded PowerShell on WS-0142','Execution (T1059.001)','prev','EDR prevention blocked the PowerShell → rundll32 chain and raised an alert.');stopA=true;}
+  else if(wsEdr&&covers('enc_ps')){P(489,'Macro document spawns encoded PowerShell on WS-0142','Execution (T1059.001)','det','Your encoded-PowerShell detection fired at 08:14.');contA=Math.min(contA,494+delayA);}
+  else P(489,'Macro document spawns encoded PowerShell on WS-0142','Execution (T1059.001)','miss',wsEdr?'EDR telemetry existed, but no detection was looking for it.':'No endpoint telemetry — legacy AV did not flag the script.','p3');
+  if(stopA)P(491,'C2 beaconing to update-msft-cdn.example','Command & Control (T1071.001)','na','Did not occur — the chain was stopped earlier.');
+  else if(tiBlock){P(491,'C2 beaconing to update-msft-cdn.example','Command & Control (T1071.001)','prev','DNS/firewall block lists from your TI triage stopped the beacon (the C2 infrastructure was reused).');stopA=true;}
+  else if(tiDet){P(491,'C2 beaconing to update-msft-cdn.example','Command & Control (T1071.001)','det','TI watchlist match on DNS/firewall logs.');contA=Math.min(contA,496+delayA);}
+  else P(491,'C2 beaconing to update-msft-cdn.example','Command & Control (T1071.001)','miss','No TI matching on network data.','p4');
+  if(stopA)P(540,'Password spray from WS-0142 against 36 accounts','Credential Access (T1110.003)','na','Did not occur — no hands-on-keyboard access.');
+  else if(540>=contA)P(540,'Password spray from WS-0142 against 36 accounts','Credential Access (T1110.003)','cont',`WS-0142 was already contained at ${hhmm(contA)}.`);
+  else if(covers('spray')){P(540,'Password spray from WS-0142 against 36 accounts','Credential Access (T1110.003)','det','Password-spray detection fired at 09:05.');contA=Math.min(contA,545+delayA);}
+  else P(540,'Password spray from WS-0142 against 36 accounts','Credential Access (T1110.003)','miss','No spray detection.','p2');
+  // Opportunistic
+  P(495,'SQL injection scanning against WEB01','Initial Access (T1190)',covers('sqli')?'det':'miss',covers('sqli')?'Web attack detection fired; WAF rule requested.':'Opportunistic scan went unnoticed (bonus detection).',covers('sqli')?null:'p2',true);
+  // Chain B — identity
+  if(covers('vpn_bf')){P(560,'VPN brute force → successful login as jdoe (attacker rotated to a NEW source IP)','Credential Access (T1110.001)','det','Your VPN brute-force rule fired at 09:51.'+(pbOK?' SOAR playbook enriched, blocked the IP, killed sessions and — after approval — disabled jdoe.':''),null,true);contB=591+delayB;}
+  else P(560,'VPN brute force → successful login as jdoe (attacker rotated to a NEW source IP)','Credential Access (T1110.001)','miss','No VPN brute-force detection. Note: the Sector ISAC IP block did not help — the attacker used fresh infrastructure (Pyramid of Pain).','p2');
+  const stB=(t,name,tac,tag,okNote,fix)=>{if(t>=contB)P(t,name,tac,'cont',`jdoe was already contained at ${hhmm(contB)}.`);else if(covers(tag)){P(t,name,tac,'det',okNote);contB=Math.min(contB,t+5+delayB);}else P(t,name,tac,'miss','Not detected.',fix);};
+  stB(605,'Backdoor account svc_backup2 added to Domain Admins','Persistence (T1098)','admin_add','Privileged-group detection fired.','p2');
+  stB(620,'SSH brute force → login to rhel-app-07 as svc_backup2','Lateral Movement (T1021.004)','ssh_bf','SSH brute-force detection fired.','p2');
+  stB(655,'Mailbox forwarding rule to freemail address (data theft)','Collection (T1114.003)','o365_rule','Forwarding-rule detection fired.','p2');
+  out.sort((a,b)=>a.t-b.t);
+  const pts={prev:3,cont:3,na:3,det:2,miss:0};const score=out.reduce((s,x)=>s+(x.st==='det'&&x.best?3:pts[x.st]),0),max=out.length*3,pct=Math.round(100*score/max);
+  const grade=pct>=90?'A':pct>=75?'B':pct>=60?'C':pct>=40?'D':'F';
+  const dets=out.filter(x=>x.st==='det'||x.st==='prev').map(x=>x.t);
+  return {out,score,max,pct,grade,first:dets.length?Math.min(...dets)+5:null,contA:stopA?null:contA,contB,pbOK,irReady,stopA};}
+V.cap=()=>{let h=`<h2>🎯 Capstone · Attack Day</h2><div class="card brief"><p>Day 30. An intrusion set known for targeting manufacturers hits Meridian: a macro-laden “invoice” lands in a finance inbox while, separately, the same group brute-forces the VPN. Launch the replay to see how the SOC you built performs. You can go back, improve, and re-run as often as you like.</p>
+  <button type="button" class="btn pri" data-act="cap-run">🚀 ${S.cap?'Re-run':'Launch'} Attack Day</button></div>`;
+  if(!S.cap)return h;
+  const c=capEval();const L={prev:['s-prev','pill ok','PREVENTED'],det:['s-det','pill info','DETECTED'],cont:['s-prev','pill ok','CONTAINED'],na:['s-na','pill','NOT REACHED'],miss:['s-miss','pill bad','MISSED']};
+  h+=`<div class="grid3"><div class="kpi"><div class="k">SOC grade</div><div class="v">${c.grade} <span class="small muted">(${c.pct}%)</span></div></div>
+   <div class="kpi"><div class="k">First alert</div><div class="v">${c.first?hhmm(c.first):'—'}</div><div class="small muted">first malicious activity 08:09</div></div>
+   <div class="kpi"><div class="k">Stages missed</div><div class="v">${c.out.filter(x=>x.st==='miss').length} / ${c.out.length}</div></div>
+   <div class="kpi"><div class="k">Workstation chain contained</div><div class="v">${c.stopA?'Blocked':c.contA<1e9?hhmm(c.contA):'Never'}</div></div>
+   <div class="kpi"><div class="k">Identity chain contained</div><div class="v">${c.contB<1e9?hhmm(c.contB):'Never'}</div><div class="small muted">${c.pbOK?'automated via SOAR':'manual response'}</div></div>
+   <div class="kpi"><div class="k">IR readiness</div><div class="v">${c.irReady?'Ready':'Ad hoc'}</div><div class="small muted">${S.ir.done?'tabletop '+S.ir.score+'/'+TT_MAX:'no tabletop'}</div></div></div>
+   <h3>Attack timeline</h3><div class="card">`;
+  c.out.forEach(x=>{const l=L[x.st];h+=`<div class="stage ${l[0]}"><span class="tm">${hhmm(x.t)}</span><div><b>${esc(x.name)}</b> <span class="${l[1]}">${l[2]}</span><div class="small muted">${esc(x.tac)}</div><div class="small">${esc(x.note)}</div>${x.fix?`<div style="margin-top:4px">${goBtn(x.fix,'Fix in '+PHASES.find(p=>p[0]===x.fix)[2])}</div>`:''}</div></div>`;});
+  h+='</div>';
+  const miss=c.out.filter(x=>x.st==='miss');
+  h+=miss.length?`<div class="warnbox"><b>After-action:</b> ${miss.length} stage(s) went undetected. Close the gaps above, then re-run. Real attackers rotate IPs and tools — behavior-based detections and fast containment are what change the outcome.</div>`:`<div class="good"><b>Outstanding.</b> Every stage was prevented, detected or contained. You have built a SOC that sees across identity, network, endpoint and cloud — and responds as a team.</div>`;
+  return h;};
+
+V.search=()=>{const vis=visibleEvents();const byIx={};vis.forEach(e=>byIx[e.index]=(byIx[e.index]||0)+1);
+  const ex=['index=* | stats count by index, sourcetype','index=wineventlog EventCode=4625 | stats count by user, src_ip | sort -count','index=network sourcetype=vpn:auth | stats count by action','index=network sourcetype=pan:traffic | top limit=10 dest_ip','index=network sourcetype=infoblox:dns | top limit=10 query','index=o365 Operation=New-InboxRule | table _time, user, RuleName, ForwardTo, MoveToFolder','index=edr | stats count by parent_process, process | sort -count','index=linux process=sshd | stats count by action, src_ip'];
+  return `<h2>🔎 SIEM Search</h2><div class="card brief"><p>Explore the data you have onboarded with a Splunk-style search language (subset). Find what “normal” looks like before you write detections.</p>
+  <div class="row small">${Object.keys(byIx).length?Object.entries(byIx).map(([k,v])=>`<span class="pill info">${esc(k)}: ${v}</span>`).join(' '):'<span class="pill bad">No data indexed — onboard sources in Phase 1</span>'}</div></div>
+  <div class="card">${searchBox(S.lastQ)}<details><summary>Example searches</summary>${ex.map(q=>`<div><button type="button" class="btn sm ghost mono" data-act="ex" data-q="${esc(q)}">${esc(q)}</button></div>`).join('')}</details></div>`;};
+
+V.ref=()=>`<h2>📚 Reference</h2>
+<div class="card"><h3>Mini-SPL supported in this lab</h3><div class="tbl" style="max-height:none"><table><thead><tr><th>Syntax</th><th>Example</th></tr></thead><tbody>
+<tr><td>Field match / wildcard / not equal</td><td class="mono">index=edr process=powershell.exe CommandLine=*-enc* user!=SYSTEM</td></tr>
+<tr><td>Boolean</td><td class="mono">index=wineventlog (EventCode=4728 OR EventCode=4732) NOT Group_Name="Helpdesk Operators"</td></tr>
+<tr><td>Keyword / phrase</td><td class="mono">index=linux "Failed password"</td></tr>
+<tr><td>stats (count, dc, values, sum, min, max)</td><td class="mono">| stats count, dc(user) as users, values(user) as accounts by src_ip</td></tr>
+<tr><td>where</td><td class="mono">| where users > 10</td></tr>
+<tr><td>table / top / sort / head / dedup / rename</td><td class="mono">| top limit=5 dest_ip &nbsp; | sort -count &nbsp; | head 20</td></tr></tbody></table></div>
+<p class="small muted">Without an <code>index=</code> term, searches only cover the default index (<code>main</code>), mirroring typical role defaults.</p></div>
+<div class="card"><h3>Windows Security Event IDs used</h3><div class="tbl" style="max-height:none"><table><tbody>
+<tr><td>4624</td><td>Successful logon</td></tr><tr><td>4625</td><td>Failed logon</td></tr><tr><td>4720</td><td>User account created</td></tr><tr><td>4728 / 4732 / 4756</td><td>Member added to security-enabled global / local / universal group</td></tr></tbody></table></div></div>
+<div class="card"><h3>Indexes & sourcetypes in this lab</h3><div class="tbl" style="max-height:none"><table><thead><tr><th>Index</th><th>Sourcetypes</th><th>Key fields</th></tr></thead><tbody>
+<tr><td>wineventlog</td><td>WinEventLog:Security</td><td class="mono">EventCode user src_ip action Group_Name member src_user</td></tr>
+<tr><td>linux</td><td>linux_secure</td><td class="mono">process user src_ip action host</td></tr>
+<tr><td>web</td><td>access_combined</td><td class="mono">clientip uri status useragent</td></tr>
+<tr><td>network</td><td>pan:traffic, vpn:auth, infoblox:dns</td><td class="mono">src_ip dest_ip dest_port action user query answer</td></tr>
+<tr><td>o365</td><td>o365:management:activity</td><td class="mono">Operation user ClientIP ForwardTo MoveToFolder RuleName</td></tr>
+<tr><td>edr</td><td>edr:process</td><td class="mono">host user process parent_process CommandLine file_hash</td></tr></tbody></table></div></div>
+<div class="card"><h3>Incident response lifecycle</h3><p>NIST SP 800-61 Rev. 2 describes Preparation → Detection &amp; Analysis → Containment, Eradication &amp; Recovery → Post-Incident Activity. Rev. 3 (2025) reorganizes IR guidance around the NIST Cybersecurity Framework 2.0 functions (Govern, Identify, Protect, Detect, Respond, Recover). Many industries also have their own incident reporting and response planning rules, so always involve Compliance.</p></div>
+<div class="card"><h3>Glossary</h3><p class="small"><b>UF</b> Universal Forwarder · <b>SC4S</b> Splunk Connect for Syslog · <b>HEC</b> HTTP Event Collector · <b>EDR</b> Endpoint Detection &amp; Response · <b>IOC</b> Indicator of Compromise · <b>TTP</b> Tactics, Techniques &amp; Procedures · <b>ISAC</b> Information Sharing &amp; Analysis Center · <b>SOAR</b> Security Orchestration, Automation &amp; Response · <b>TP/FP</b> True/False Positive · <b>MTTD/MTTR</b> Mean Time to Detect/Respond · <b>krbtgt</b> AD account whose key signs Kerberos tickets.</p></div>`;
+
+/* ---------- Controller ---------- */
+function renderNav(){let h='';PHASES.forEach(p=>{if(p[0]==='sep'){h+='<div class="sep"></div>';return;}
+  const g=TASKS.some(t=>t.ph===p[0])?phaseProg(p[0]):null;
+  h+=`<button type="button" class="${S.view===p[0]?'on':''}" data-act="go" data-v="${p[0]}"><span>${p[1]}</span><span>${p[2]}</span>${g?`<span class="cnt ${g.done===g.total?'done':''}">${g.done}/${g.total}</span>`:''}</button>`;});
+  $id('nav').innerHTML=h;
+  const d=TASKS.filter(t=>t.c()).length,pct=Math.round(100*d/TASKS.length);$id('progBar').style.width=pct+'%';$id('progTxt').textContent=pct+'% · '+d+'/'+TASKS.length+' tasks';}
+function render(keepScroll){RC={};const y=window.scrollY;$id('main').innerHTML=(V[S.view]||V.overview)();renderNav();if(keepScroll)window.scrollTo(0,y);else window.scrollTo(0,0);save();}
+const before=()=>new Set(TASKS.filter(t=>t.c()).map(t=>t.id));
+function celebrate(prev){RC={};TASKS.filter(t=>t.c()&&!prev.has(t.id)).forEach(t=>toast('✅ Task complete: '+esc(t.n),'ok'));}
+function doSearch(){const q=($id('sq')||{}).value||'';S.lastQ=q;const res=runSPL(q);$id('s-out').innerHTML=resultHTML(res,false);
+  if(!res.err&&res.type==='table'&&(res.cols||[]).includes('index')){const ix=new Set(res.rows.map(r=>r.index));if(['wineventlog','linux','web','network','o365'].every(i=>ix.has(i))&&!S.tasks.p1_verify){const pv=before();S.tasks.p1_verify=true;celebrate(pv);renderNav();}}
+  save();}
+const ACT={
+  go:b=>{S.view=b.dataset.v;render(false);$id('main').focus({preventScroll:true});},
+  reset:()=>{if(confirm('Reset all lab progress?')){S=defState();render(false);toast('Lab reset.');}},
+  quiz:b=>{const pv=before();S.quiz[b.dataset.q]=+b.dataset.o;render(true);celebrate(pv);},
+  'conf-check':()=>{const pv=before();S.conf=$id('conf').value;const r=checkConf(S.conf);const ok=r.every(x=>x[0]);
+    if(ok)S.tasks.p1_conf=true;render(true);$id('conf-out').innerHTML=`<ul class="chk">${r.map(([o,m])=>`<li>${o?'✅':'❌'} ${esc(m)}</li>`).join('')}</ul>`+(ok?'<div class="good">inputs.conf is valid. The deployment server would push this to the forwarder server classes.</div>':'');celebrate(pv);},
+  's-run':doSearch,
+  ex:b=>{S.lastQ=b.dataset.q;$id('sq').value=S.lastQ;doSearch();},
+  'rb-test':()=>{const spl=$id('rb-spl').value;S.draft.spl=spl;const e=evalRule(spl);
+    $id('rb-out').innerHTML=e.err?`<div class="err">⚠ ${esc(e.err)}</div>`:`<div class="row"><span class="pill ${e.tp?'bad':''}">${e.tp} result(s) matching attack activity</span><span class="pill ${e.fp>2?'warn':''}">${e.fp} likely false positive(s)</span>${e.fp>2?'<span class="small hl">Too noisy for a scheduled alert — tune it.</span>':''}</div>`+resultHTML(e.res,true);},
+  'rb-save':()=>{const d=S.draft;d.spl=$id('rb-spl').value;if(!d.name.trim()||!d.spl.trim()){toast('Give the rule a name and SPL first.','bad');return;}
+    const e=evalRule(d.spl);if(e.err){toast('Fix the search error before saving: '+esc(e.err),'bad');return;}
+    const pv=before();S.rules.push({name:d.name.trim(),spl:d.spl.trim(),sev:d.sev,mitre:d.mitre});
+    const hit=Object.keys(OBJ).filter(t=>e.tags.has(t));
+    if(!hit.length)toast('Saved, but this rule did not hit any known attack activity.','bad');
+    else hit.forEach(t=>{if(e.fp>2)toast('Rule hits “'+esc(OBJ[t].title)+'” but is too noisy ('+e.fp+' FP rows).','bad');else if(!OBJ[t].mitre.includes(d.mitre))toast('Rule hits “'+esc(OBJ[t].title)+'” but the ATT&amp;CK mapping does not fit that behavior.','bad');});
+    S.draft={name:'',spl:'',sev:'High',mitre:''};render(true);celebrate(pv);},
+  'rule-del':b=>{S.rules.splice(+b.dataset.i,1);render(true);},
+  'rule-load':b=>{const r=S.rules[+b.dataset.i];S.draft={name:r.name,spl:r.spl,sev:r.sev,mitre:r.mitre};S.rules.splice(+b.dataset.i,1);render(true);const el=$id('rb-spl');if(el){el.scrollIntoView({block:'center'});el.focus();}toast('Rule moved back into the builder for editing.');},
+  excl:b=>{const pv=before();S.edr.excl[b.dataset.id]=b.dataset.v;render(true);celebrate(pv);},
+  hunt:()=>{const pv=before();S.ti.hunted=true;render(true);celebrate(pv);},
+  'pb-add':b=>{const pv=before();S.pb.push(b.dataset.k);S.pbRan=false;render(true);celebrate(pv);},
+  'pb-up':b=>{const i=+b.dataset.i;if(i>0){[S.pb[i-1],S.pb[i]]=[S.pb[i],S.pb[i-1]];S.pbRan=false;}render(true);},
+  'pb-down':b=>{const i=+b.dataset.i;if(i<S.pb.length-1){[S.pb[i+1],S.pb[i]]=[S.pb[i],S.pb[i+1]];S.pbRan=false;}render(true);},
+  'pb-del':b=>{S.pb.splice(+b.dataset.i,1);S.pbRan=false;render(true);},
+  'pb-clear':()=>{S.pb=[];S.pbRan=false;render(true);},
+  'pb-sim':()=>{const pv=before();S.pbRan=true;render(true);celebrate(pv);},
+  'tt-opt':b=>{if(S.ir.pend!=null)return;const o=+b.dataset.o;S.ir.pend=o;const p=TT[S.ir.step].o[o][1];S.ir.score+=p;S.ir.ans.push({o,p});render(true);},
+  'tt-next':()=>{const pv=before();S.ir.pend=null;S.ir.step++;if(S.ir.step>=TT.length)S.ir.done=true;render(true);celebrate(pv);},
+  'tt-restart':()=>{S.ir.step=0;S.ir.score=0;S.ir.ans=[];S.ir.done=false;S.ir.pend=null;render(true);},
+  'cap-run':()=>{const pv=before();S.cap={at:Date.now()};render(true);celebrate(pv);const c=capEval();toast(`Attack Day complete — grade ${c.grade} (${c.pct}%)`,c.pct>=75?'ok':'');}
+};
+const CHG={
+  onb:el=>{const id=el.dataset.id;S.onb[id]=Object.assign({},S.onb[id],{[el.dataset.k]:el.value});},
+  edr:el=>{const id=el.dataset.id;S.edr.groups[id]=Object.assign({},S.edr.groups[id],{[el.dataset.k]:el.value});},
+  feed:el=>{S.ti.feeds[el.dataset.id]=el.checked;},
+  ioc:el=>{S.ti.ioc[el.dataset.id]=el.value;},
+  role:el=>{S.ir.roles[el.dataset.id]=el.value;},
+  sev:el=>{S.ir.sev[el.dataset.id]=el.value;},
+  dsev:el=>{S.draft.sev=el.value;save();return 'norender';},
+  dmitre:el=>{S.draft.mitre=el.value;save();return 'norender';}
+};
+function init(){
+  load();
+  document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||b.disabled)return;const f=ACT[b.dataset.act];if(f){e.preventDefault();f(b,e);}});
+  document.addEventListener('change',e=>{const el=e.target.closest('[data-chg]');if(!el)return;const f=CHG[el.dataset.chg];if(!f)return;const pv=before();if(f(el)==='norender')return;render(true);celebrate(pv);});
+  document.addEventListener('input',e=>{const el=e.target.closest('[data-inp]');if(!el)return;const k=el.dataset.inp;if(k==='conf')S.conf=el.value;else if(k==='lastQ')S.lastQ=el.value;else S.draft[k]=el.value;save();});
+  document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='sq'){e.preventDefault();doSearch();}
+    if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)&&e.target.id==='rb-spl'){e.preventDefault();ACT['rb-test']();}});
+  if(S.ir.pend===undefined)S.ir.pend=null;
+  render(false);}
+if(typeof document!=='undefined'&&document.getElementById('main'))init();
+</script>
+</body>
+</html>

@@ -1,0 +1,49 @@
+# Site-wide settings. Save this file and the whole site rebuilds.
+
+name: Cyber Training 4 All
+# The address the site is served from. It is used for search engines and social
+# previews, so it must be the real address (no slash at the end).
+# When cybertraining4all.com is set up as the custom domain (see README),
+# change this to https://cybertraining4all.com
+url: https://cybertraining4all.github.io
+
+tagline: Free cybersecurity training for students, employees, and leadership
+description: Free cybersecurity training with browser-based labs, security awareness guides, cheat sheets, and governance resources for students, employees, and leadership.
+author: Scott McCarthy
+email: scott@cybertraining4all.com
+google_analytics: G-TN12HBMZE7
+mission: Our mission is to empower individuals and organizations with free, accessible, and comprehensive cybersecurity training.
+
+# Top menu. Items with "children" become drop-downs.
+menu:
+  - {label: Labs, link: /labs/}
+  - label: Students
+    link: /students/
+    children:
+      - {label: Blue team, link: /students/blueteam/}
+      - {label: Red team, link: /students/redteam/}
+      - {label: DFIR resources, link: /students/dfir_resources/}
+      - {label: Cheat sheets, link: /students/cheat_sheets/}
+      - {label: Certifications, link: /students/certifications/}
+      - {label: Continuing skills, link: /students/skills/}
+      - {label: Practice platforms, link: /students/platforms/}
+      - {label: Home lab, link: /students/homelab/}
+  - label: Employees
+    link: /employees/
+    children:
+      - {label: Phishing, link: /employees/phishing/}
+      - {label: Physical security, link: /employees/physical/}
+      - {label: Scams, link: /employees/scams/}
+  - label: Leadership
+    link: /executive/
+    children:
+      - {label: Governance, link: /executive/governance/}
+      - {label: Frameworks, link: /executive/frameworks/}
+      - {label: Tooling, link: /executive/tooling/}
+  - {label: Posts, link: /posts/}
+  - {label: About, link: /about/}
+
+# Old addresses that should keep working: old -> new
+redirects:
+  /students/labs/: /students/platforms/
+  /executive/tool/: /executive/tooling/

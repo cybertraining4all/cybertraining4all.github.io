@@ -1,0 +1,398 @@
+# Hosted labs. Order here is the order on the site; the first one is featured
+# on the home page.
+#
+# TO ADD A LAB
+#   1. Put the lab's HTML file in content/labs/
+#   2. Copy the block below, paste it into this list, and fill it in.
+#
+# - file: my-new-lab.html          (required) the file name in content/labs/
+#   title: My New Lab              (required)
+#   slug: my-new-lab               the web address: /labs/my-new-lab/
+#   summary: One or two sentences. (required) shown on cards, in search and in previews
+#   topic: Networking              becomes a filter button; reuse one or invent a new one
+#   level: Beginner                Beginner, Intermediate or Advanced
+#   size: 12 tasks                 how much there is to do
+#   image: my-new-lab.webp         optional screenshot in assets/labs/ (960x600 works best)
+#   learn:                         what people will practice
+#     - First skill
+#     - Second skill
+#   tags: extra, search, words
+#
+# If you only do step 1, the lab still appears, using the <title> inside its HTML.
+
+- file: linux-networking-lab.html
+  title: Linux and Networking Fundamentals
+  slug: linux-networking
+  summary: Learn the Linux network toolkit on a simulated Kali workstation, from whoami to packet capture, with tasks that grade themselves as you work.
+  topic: Networking
+  level: Beginner
+  size: 15 lessons
+  image: linux-networking.webp
+  learn:
+    - Read interfaces and routes with ip, ifconfig, and route
+    - Test reachability with ping, arp, and traceroute
+    - Query DNS with nslookup and dig
+    - Inspect sockets and move data with netstat and netcat
+    - Make web requests with curl and capture packets with tcpdump
+    - Verify files with md5sum and sha256sum, then finish a capstone challenge
+  tags: linux, kali, terminal, hping3, dns, packets, networking fundamentals
+
+- file: soc-analyst-simulator.html
+  title: SOC Analyst Simulator
+  slug: soc-analyst
+  summary: Work a shift in a simulated security operations center. Triage alerts, search the logs, build cases, contain real threats, and get graded on your decisions.
+  topic: Security operations
+  level: Intermediate
+  size: 10 labs, 16 alerts
+  image: soc-analyst.webp
+  learn:
+    - Triage an alert queue by severity and context
+    - Search logs with a Splunk-style query language
+    - Tell true positives, benign true positives, and false positives apart
+    - Link related alerts into one case and record evidence
+    - Contain threats without disrupting normal business
+  tags: siem, splunk, spl, incident response, mitre att&ck, blue team, ransomware, insider threat
+
+- file: phishing-triage-lab.html
+  title: Phishing Triage Lab
+  slug: phishing-triage
+  summary: Judge 13 realistic emails the way an analyst would. Inspect the message, headers, links, and attachments, then decide whether each one is phishing, spam, or safe.
+  topic: Security operations
+  level: Beginner
+  size: 13 scenarios
+  image: phishing-triage.webp
+  learn:
+    - Read headers and check SPF, DKIM, and DMARC alignment
+    - Spot lookalike domains and hidden link destinations
+    - Recognize gift card, invoice, QR code, and callback scams
+    - Clear legitimate email with confidence
+    - Choose the right containment steps after a click
+  tags: email security, bec, quishing, aitm, security awareness, soc
+
+- file: nmap-lab.html
+  title: Nmap Lab and Tutorial
+  slug: nmap
+  summary: Scan a simulated corporate network and DMZ from a root shell. Lessons run from host discovery to firewall mapping, with flags to capture along the way.
+  topic: Networking
+  level: Beginner
+  size: 32 tasks, 15 flags
+  image: nmap.webp
+  learn:
+    - Find live hosts with ping sweeps
+    - Choose ports and scan techniques for TCP and UDP
+    - Detect services, versions, and operating systems
+    - Run scripts with the Nmap Scripting Engine
+    - Tune timing, save output, and parse results
+    - Map a firewall and work through a full methodology
+  tags: port scanning, reconnaissance, red team, NSE, host discovery
+
+- file: docker-lab.html
+  title: Docker Container Lab
+  slug: docker
+  summary: Run a simulated Docker host on RHEL 9. Build images, connect containers, write Compose files, and repair a broken stack.
+  topic: Cloud and DevOps
+  level: Beginner
+  size: 19 labs
+  image: docker.webp
+  learn:
+    - Manage images, containers, volumes, and networks
+    - Write a Dockerfile and speed up builds with caching
+    - Troubleshoot crashing containers and failed builds
+    - Run multi-container apps with Docker Compose
+  tags: containers, compose, dockerfile, devops, registry, nginx
+
+- file: powershell-lab.html
+  title: PowerShell Fundamentals
+  slug: powershell
+  summary: Learn PowerShell 5.1 on a simulated Windows 11 machine with guided lessons, hands-on labs, a script editor, and a quiz.
+  topic: Scripting and automation
+  level: Beginner
+  size: 19 lessons, 12 labs
+  image: powershell.webp
+  learn:
+    - Discover commands and work with objects in the pipeline
+    - Manage files, services, processes, and event logs
+    - Write scripts and functions with error handling
+    - Understand execution policy and script signing
+  tags: windows, scripting, cmdlet, sysadmin, active directory, execution policy
+
+- file: siem-triage-lab.html
+  title: SIEM Incident Triage Lab
+  slug: siem-triage
+  summary: Investigate 13 incidents with a searchable log platform, from password spraying to ransomware, then submit your determination and see a full debrief.
+  topic: Security operations
+  level: Intermediate
+  size: 13 incidents
+  image: siem-triage.webp
+  learn:
+    - Pivot between VPN, email, proxy, endpoint, and Active Directory logs
+    - Find beaconing, Kerberoasting, and data exfiltration
+    - Check change tickets and asset records before you escalate
+    - Decode PowerShell and URL-encoded payloads
+    - Write a clear analyst summary
+  tags: siem, splunk, spl, blue team, threat hunting, mfa fatigue, dcsync, sql injection, modbus
+
+- file: build-a-soc.html
+  title: Build Your Own SOC
+  slug: build-a-soc
+  summary: You have 30 days to build a security operations center from nothing. Collect logs, write detections, deploy EDR, and automate response, then face an attack that tests what you built.
+  topic: Security operations
+  level: Intermediate
+  size: 25 tasks
+  image: build-a-soc.webp
+  learn:
+    - Choose the right collection method and index for each log source
+    - Write and tune detections mapped to MITRE ATT&CK
+    - Roll out EDR and review risky exclusion requests
+    - Sort trustworthy threat intelligence from noise
+    - Design a safe automated response playbook
+    - Run an incident response tabletop exercise
+  tags: siem, soar, edr, splunk, threat intelligence, detection engineering, blue team, incident response
+
+- file: ot-security-lab.html
+  title: OT Security Lab
+  slug: ot-security
+  summary: Investigate attacks on industrial control systems, where safety and uptime come first. Triage alerts, hunt through protocol events, and choose a response that keeps the process safe.
+  topic: OT security
+  level: Intermediate
+  size: 3 scenarios
+  image: ot-security.webp
+  learn:
+    - Read a Purdue model network and its normal traffic
+    - Recognize dangerous Modbus, DNP3, S7comm, and CIP commands
+    - Trace an intrusion from IT into the control network
+    - Pick response actions that are safe for operations
+  tags: ics, scada, industrial, plc, purdue, modbus, dnp3, critical infrastructure, blue team
+
+- file: sqli-lab.html
+  title: SQL Injection Training Lab
+  slug: sql-injection
+  summary: Attack a deliberately vulnerable app backed by a fake database, watch the query change as you type, then switch on defenses and see which ones hold.
+  topic: Web security
+  level: Beginner
+  size: 15 challenges
+  image: sql-injection.webp
+  learn:
+    - See how string concatenation turns input into code
+    - Bypass a login and extract data from other tables
+    - Compare vulnerable code with parameterized queries
+    - Test input validation, least privilege, and generic errors
+  tags: sqli, owasp, web application, database, secure coding, injection
+
+- file: metasploit-lab.html
+  title: Metasploit Simulator
+  slug: metasploit
+  summary: Learn the Metasploit console against four simulated hosts, from finding a module to managing sessions, with a remediation question at the end of every lab.
+  topic: Red team
+  level: Beginner
+  size: 6 labs
+  image: metasploit.webp
+  learn:
+    - Search, configure, and check modules
+    - Store reconnaissance results in the database
+    - Understand payloads, LHOST, and sessions
+    - Explain how each weakness should be fixed
+  tags: penetration testing, exploit, meterpreter, eternalblue, tomcat, red team, msfconsole
+
+- file: c2-detection-lab.html
+  title: Command and Control Detection Lab
+  slug: c2-detection
+  summary: See how an intrusion run from an open-source C2 framework looks from start to finish, using scripted output only, and learn which logs and controls catch each step.
+  topic: Red team
+  level: Intermediate
+  size: 6 stages and a quiz
+  image: c2-detection.webp
+  learn:
+    - Follow a macro-based attack from email to credential theft
+    - Understand listeners, stagers, agents, and modules
+    - Map each step to MITRE ATT&CK
+    - Match every technique to the telemetry that detects it
+  tags: empire, starkiller, c2, command and control, mimikatz, uac, red team, detection, sysmon
+
+- file: cisco-simulator.html
+  title: Cisco IOS Practice Lab
+  slug: cisco-ios-basics
+  summary: Configure two routers and a switch from a simulated Cisco IOS console, with a live topology and a task list that checks your work.
+  topic: Networking
+  level: Beginner
+  size: 13 tasks
+  image: cisco-ios-basics.webp
+  learn:
+    - Set hostnames, secrets, banners, and SSH-only access
+    - Address and enable router interfaces
+    - Create a VLAN and assign access ports
+    - Bring up a serial link and route between networks
+    - Save the configuration on every device
+  tags: ccna, router, switch, vlan, cli
+
+- file: cisco-advanced-simulator.html
+  title: Cisco IOS Advanced Lab
+  slug: cisco-ios-advanced
+  summary: Work a branch-and-edge network with three routers, two switches, and four hosts, covering routing, NAT, access lists, spanning tree, and logging.
+  topic: Networking
+  level: Advanced
+  size: 15 tasks
+  image: cisco-ios-advanced.webp
+  learn:
+    - Build EIGRP adjacencies and advertise a default route
+    - Configure PAT and static NAT to reach the internet
+    - Write extended ACLs and lock down VTY access
+    - Tune spanning tree across two switches
+    - Send device logs to a syslog server
+  tags: ccna, ccnp, ospf, eigrp, nat, acl, stp, syslog, router, switch
+
+- file: shell-simulator.html
+  title: RHEL 9 Bash Simulator
+  slug: rhel-shell
+  summary: A Red Hat Enterprise Linux 9 shell in your browser. Explore, break things, and reset the machine whenever you like. No virtual machine needed.
+  topic: Linux
+  level: Beginner
+  size: Open practice
+  image: rhel-shell.webp
+  learn:
+    - Move around a Linux file system and manage files
+    - Use sudo, permissions, and services without risk
+    - Chain commands with pipes, redirection, and scripts
+    - Look up any command with its man page
+  tags: linux, bash, red hat, rhcsa, command line, terminal, sysadmin
+
+- file: linux-troubleshooting-lab.html
+  title: Linux Troubleshooting Simulator
+  slug: linux-troubleshooting
+  summary: Fix broken RHEL 9 servers from a real-looking ticket queue. Work across networking, logging, Splunk, web servers, storage, SELinux, and accounts.
+  topic: Linux
+  level: Intermediate
+  size: 29 tickets
+  image: linux-troubleshooting.webp
+  learn:
+    - Work a problem layer by layer, from link to permissions
+    - Diagnose with journalctl, ss, tcpdump, and namei
+    - Fix SELinux denials without turning SELinux off
+    - Repair rsyslog and Splunk forwarding
+    - Grow disks online with LVM and recover a failed boot
+  tags: rhel, red hat, sysadmin, nginx, haproxy, rsyslog, splunk, selinux, lvm, systemd, rhcsa
+
+- file: python-training-lab.html
+  title: Python Training Lab
+  slug: python
+  summary: Write real Python 3 in your browser. Start with variables and finish by building an API client that signs in, follows pages, and handles errors.
+  topic: Scripting and automation
+  level: Beginner
+  size: 13 labs
+  image: python.webp
+  learn:
+    - Use strings, lists, dictionaries, loops, and functions
+    - Filter data with comprehensions
+    - Handle errors and parse JSON
+    - Call an API with authentication, pagination, and retries
+  tags: python, requests, api, scripting, soar, programming, json
+
+- file: api-lab.html
+  title: API Training Lab
+  slug: rest-api
+  summary: Send requests to a simulated REST API and see how methods, authentication, pagination, and error codes behave.
+  topic: Scripting and automation
+  level: Beginner
+  size: 10 exercises
+  image: rest-api.webp
+  learn:
+    - Use GET, POST, PUT, PATCH, and DELETE
+    - Sign in with a bearer token or an API key
+    - Follow pages and filter results
+    - Read status codes such as 401, 404, 409, and 429
+  tags: rest, http, postman, json, web services
+
+- file: git-cli-lab.html
+  title: Git Command Line Lab
+  slug: git
+  summary: Practice Git in a simulated terminal with a pretend GitHub. Commit, branch, resolve conflicts, rebase, and recover from mistakes.
+  topic: Cloud and DevOps
+  level: Beginner
+  size: 12 labs
+  image: git.webp
+  learn:
+    - Configure Git and set up an SSH key
+    - Stage, commit, and review changes
+    - Branch, merge, and resolve conflicts
+    - Push, pull, and rebase with a teammate
+    - Undo mistakes and recover lost commits
+  tags: github, version control, ssh keys, merge conflict, devops, source control
+
+- file: kubernetes-lab.html
+  title: Kubernetes on RHEL 9
+  slug: kubernetes
+  summary: Build a three-node cluster with kubeadm, deploy applications to it, then secure, troubleshoot, and back it up.
+  topic: Cloud and DevOps
+  level: Intermediate
+  size: 14 modules, 94 tasks
+  image: kubernetes.webp
+  learn:
+    - Prepare nodes and initialize a control plane
+    - Work with pods, deployments, services, and ingress
+    - Use ConfigMaps, Secrets, and persistent storage
+    - Apply RBAC and pod security
+    - Troubleshoot failures and back up etcd
+  tags: k8s, kubectl, kubeadm, helm, containers, devops, cluster, etcd
+
+- file: ansible-lab.html
+  title: Ansible Automation Lab
+  slug: ansible
+  summary: Write playbooks and run them against 13 simulated servers from a controller like Ansible Automation Platform, with a checker that inspects the results.
+  topic: Cloud and DevOps
+  level: Beginner
+  size: 32 labs
+  image: ansible.webp
+  learn:
+    - Target hosts with inventories and patterns
+    - Manage packages, files, users, and services
+    - Use variables, loops, conditions, and handlers
+    - Write templates and roles
+    - Launch job templates and read their output
+  tags: ansible automation platform, aap, playbook, yaml, configuration management, devops, rhel, ubuntu
+
+- file: terraform-lab.html
+  title: Terraform Server Build Labs
+  slug: terraform
+  summary: Describe servers as code, then plan and apply them to a simulated AWS account. Nothing is created and nothing costs money.
+  topic: Cloud and DevOps
+  level: Beginner
+  size: 10 labs, 96 tasks
+  image: terraform.webp
+  learn:
+    - Follow the init, plan, apply, and destroy workflow
+    - Use variables, validation, data sources, and outputs
+    - Build networks and fleets of servers
+    - Write modules and manage state safely
+  tags: infrastructure as code, iac, aws, ec2, hcl, devops, cloud
+
+- file: devsecops-lab.html
+  title: DevSecOps Pipeline Lab
+  slug: devsecops
+  summary: Take over an insecure Flask project in a simulated GitLab and turn its pipeline into one that finds secrets, vulnerable code, and risky dependencies before they ship.
+  topic: Cloud and DevOps
+  level: Advanced
+  size: 12 missions
+  image: devsecops.webp
+  learn:
+    - Add secret, code, dependency, and container scanning
+    - Respond properly to a leaked credential
+    - Fix findings without breaking the build
+    - Protect branches, variables, and runners
+    - Catch a malicious merge request
+  tags: gitlab, ci/cd, sast, sca, dast, supply chain, application security, sbom, owasp
+
+- file: assembly-lab.html
+  title: x86-16 Register Lab
+  slug: x86-assembly
+  summary: Step through assembly one instruction at a time and watch registers, flags, memory, and the stack change. A gentle first step toward reverse engineering.
+  topic: Reverse engineering
+  level: Intermediate
+  size: 10 lessons
+  image: x86-assembly.webp
+  learn:
+    - Move and calculate values with MOV, ADD, and SUB
+    - Loop with CX and read arrays from memory
+    - Follow the stack through PUSH, POP, CALL, and RET
+    - Compare, branch, and read the CPU flags
+    - Understand signed numbers and overflow
+  tags: assembly, cpu, registers, malware analysis, debugging, 8086
